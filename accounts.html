@@ -82,6 +82,16 @@ canvas{max-width:100%}
 tr.cl td{background:var(--soft);font-weight:600;color:var(--navy);border-top:2px solid var(--line)}
 tr.cl td .muted{font-weight:400}
 .stat{display:inline-block;margin:2px 6px 2px 0}
+tr.pf td{background:#fffaf3;border-bottom:2px solid var(--amber)}
+.pform{display:grid;grid-template-columns:150px 150px 1fr;gap:6px 10px;align-items:end}
+.pform .amts{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
+.pform .amts>div{width:170px}
+.pform .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip.topay{background:#fff4e5;color:#8a5200}.chip.paid{background:#e8f5ee;color:#1d5e40}
+td.acts{white-space:nowrap}
+.bulk{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;background:#fffaf3;border:1px solid #f3d9b8;border-radius:10px;padding:8px 10px;margin-top:8px}
+.bulk>div{min-width:140px}
+@media (max-width:600px){.pform{grid-template-columns:1fr 1fr}.pform .ref{grid-column:1/-1}}
 td.wrap{min-width:140px}
 </style>
 </head>
@@ -90,11 +100,12 @@ td.wrap{min-width:140px}
   <div class="wrap">
     <div class="hrow">
       <img class="brand" src="logo.png" alt="QInsight Consol Pvt Ltd">
-      <div class="grow"><div class="ttl">Accounts</div><div class="who" id="who">Client bills and claims reports</div></div>
+      <div class="grow"><div class="ttl">Accounts</div><div class="who" id="who">Claim payments, client bills and reports</div></div>
       <button class="btn sm hidden" id="signout">Sign out</button>
     </div>
     <nav class="tabs hidden" id="tabs">
-      <button data-tab="bills" class="on">Client bills</button>
+      <button data-tab="pay" class="on">Payments</button>
+      <button data-tab="bills">Client bills</button>
       <button data-tab="report">Claims report</button>
     </nav>
   </div>
@@ -149,6 +160,38 @@ td.wrap{min-width:140px}
       <div class="row" style="margin-top:10px"><button class="btn pri fit" id="bMake" disabled>Make document</button></div>
       <div class="prog hidden" id="bProg"><i></i></div>
       <div id="bMakeMsg"></div>
+    </div>
+  </section>
+
+  <!-- payments -->
+  <section id="tab-pay" class="hidden">
+    <div class="card">
+      <h2>Payments</h2>
+      <p class="sub">Claims and advances approved by the manager wait here. Mark them as paid with the payment date, mode and reference: the employee gets the usual "paid" email, and the sheet and totals update. A payment entered by mistake can be corrected or undone.</p>
+      <div class="kpis" id="pKpis"></div>
+      <div class="row">
+        <div style="min-width:260px"><label>Show</label><div class="seg" id="pShow"><button data-v="topay" class="on">To pay</button><button data-v="paid">Paid</button><button data-v="all">Both</button></div></div>
+        <div style="max-width:190px"><label>Type</label><select id="pKind"><option value="">Claims and advances</option><option value="claim">Claims</option><option value="advance">Advances</option></select></div>
+      </div>
+      <div class="row">
+        <div><label>Employee name or claim / advance number</label><input type="text" id="pQ" placeholder="e.g. Priya or CLM-2627-0012"></div>
+        <div style="max-width:170px"><label id="pFromL">Approved from</label><input type="date" id="pFrom"></div>
+        <div style="max-width:170px"><label>To</label><input type="date" id="pTo"></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn pri fit" id="pRun">Refresh list</button></div>
+      <div id="pMsg"></div>
+    </div>
+    <div class="card hidden" id="pBox">
+      <div class="row" style="align-items:center"><div class="grow"><b id="pCount"></b></div></div>
+      <div class="tbl" style="margin-top:8px"><table><thead><tr><th style="width:28px"><input type="checkbox" id="pAllCb" title="Select all to pay"></th><th>No</th><th>Employee</th><th>Approved</th><th class="n">Amount due</th><th>Payment</th><th></th></tr></thead><tbody id="pList"></tbody></table></div>
+      <div class="bulk hidden" id="pBulk">
+        <div style="flex:1;min-width:200px"><b id="pBulkInfo"></b><div class="small muted">Each is paid its full amount due, with the same date, mode and reference.</div></div>
+        <div style="max-width:160px"><label>Paid on</label><input type="date" id="pbDate"></div>
+        <div style="max-width:160px"><label>Mode</label><select id="pbMode"></select></div>
+        <div style="flex:1"><label>Reference (UTR / cheque no.)</label><input type="text" id="pbRef" maxlength="150"></div>
+        <button class="btn pri" id="pbGo" style="flex:none">Mark as paid</button>
+      </div>
+      <div id="pBulkMsg"></div>
     </div>
   </section>
 
@@ -222,7 +265,7 @@ td.wrap{min-width:140px}
   function signOut(why) {
     if (S.session) call('acLogout').catch(function () {});
     S.session = null; try { localStorage.removeItem(KEY); } catch (e) {}
-    show('tabs', false); show('signout', false); ['bills', 'report'].forEach(function (t) { show('tab-' + t, false); });
+    show('tabs', false); show('signout', false); ['pay', 'bills', 'report'].forEach(function (t) { show('tab-' + t, false); });
     $('who').textContent = 'Client bills and claims reports';
     show('login', true); show('stepEmail', true); show('stepCode', false);
     msg('loginMsg', why ? 'info' : '', why ? esc(why) : '');
@@ -254,17 +297,133 @@ td.wrap{min-width:140px}
     call('acHello').then(function (r) {
       S.email = r.email; S.today = r.today; S.cfg = { company: r.company }; S.options = r.options;
       $('who').textContent = r.email; show('signout', true); show('tabs', true);
-      initBills(); initReport();
-      tab(location.hash.replace('#', '') || 'bills');
-    }).catch(function (x) { if (S.session) msg('bMsg', 'err', esc(x.message)); });
+      initPay(); initBills(); initReport();
+      tab(location.hash.replace('#', '') || 'pay');
+    }).catch(function (x) { if (S.session) msg('pMsg', 'err', esc(x.message)); });
   }
   function tab(t) {
-    if (['bills', 'report'].indexOf(t) < 0) t = 'bills';
+    if (['pay', 'bills', 'report'].indexOf(t) < 0) t = 'pay';
     [].forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === t); });
-    ['bills', 'report'].forEach(function (x) { show('tab-' + x, x === t); });
+    ['pay', 'bills', 'report'].forEach(function (x) { show('tab-' + x, x === t); });
     if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
   }
   $('tabs').onclick = function (ev) { var b = ev.target.closest('button'); if (b) tab(b.dataset.tab); };
+
+  // ---------------- payments ----------------
+  var MODES = ['Bank transfer', 'UPI', 'Cheque', 'Cash', 'Other'];
+  var P = { rows: [], sel: {}, open: '', inited: false };
+  function initPay() {
+    if (P.inited) return; P.inited = true;
+    segInit('pShow');
+    $('pShow').addEventListener('click', function () { msg('pBulkMsg'); $('pFromL').textContent = segVal('pShow') === 'topay' ? 'Approved from' : segVal('pShow') === 'paid' ? 'Paid from' : 'Approved / paid from'; runPay(); });
+    $('pKind').onchange = runPay; $('pRun').onclick = runPay;
+    $('pQ').onkeydown = function (ev) { if (ev.key === 'Enter') runPay(); };
+    $('pbMode').innerHTML = MODES.map(function (m) { return '<option>' + m + '</option>'; }).join('');
+    $('pbDate').value = $('pbDate').max = S.today;
+    $('pAllCb').onchange = function () { P.sel = {}; if (this.checked) P.rows.forEach(function (r) { if (r.status === 'Approved') P.sel[r.no] = true; }); renderPay(); };
+    $('pList').onchange = function (ev) { var c = ev.target; if (c.dataset.p) { if (c.checked) P.sel[c.dataset.p] = true; else delete P.sel[c.dataset.p]; renderBulk(); syncAll(); } };
+    $('pList').onclick = function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      var no = b.dataset.no, a = b.dataset.a;
+      if (a === 'pay' || a === 'edit') { P.open = P.open === no + '|' + a ? '' : no + '|' + a; renderPay(); var f = $('pf_date'); if (f) f.focus(); }
+      else if (a === 'cancel') { P.open = ''; renderPay(); }
+      else if (a === 'save') savePay(no, b);
+      else if (a === 'undo') undoPay(no, b);
+    };
+    $('pbGo').onclick = bulkPay;
+    runPay();
+  }
+  function payArgs() { return { show: segVal('pShow'), kind: $('pKind').value, q: $('pQ').value.trim(), from: $('pFrom').value, to: $('pTo').value }; }
+  function runPay() {
+    $('pRun').disabled = true; msg('pMsg', 'info', 'Loading…');
+    return call('acPayList', { args: payArgs() }).then(function (r) {
+      $('pRun').disabled = false; msg('pMsg');
+      P.rows = r.rows; var keep = {}; r.rows.forEach(function (x) { if (P.sel[x.no] && x.status === 'Approved') keep[x.no] = true; }); P.sel = keep;
+      if (P.open && !r.rows.some(function (x) { return P.open.indexOf(x.no + '|') === 0; })) P.open = '';
+      var t = r.toPay.totals, ks = Object.keys(t).sort();
+      $('pKpis').innerHTML = '<div class="kpi"><b>' + r.toPay.count + '</b><span>waiting to be paid' + (segVal('pShow') !== 'paid' && ($('pQ').value || $('pKind').value || $('pFrom').value || $('pTo').value) ? ' (in this filter)' : '') + '</span></div>' +
+        (ks.length ? ks.map(function (k) { return '<div class="kpi"><b>' + esc(money(k, t[k]).replace(/\.00$/, '')) + '</b><span>to pay in ' + esc(k) + '</span></div>'; }).join('') : (segVal('pShow') === 'paid' ? '' : '<div class="kpi"><b>✓</b><span>nothing waiting</span></div>'));
+      $('pCount').textContent = r.rows.length ? r.rows.length + (r.more ? '+ (first 500 shown — narrow the filter)' : '') + ' ' + (r.rows.length === 1 ? 'item' : 'items') : '';
+      show('pBox', true); renderPay();
+    }).catch(function (x) { $('pRun').disabled = false; msg('pMsg', 'err', esc(x.message)); });
+  }
+  function amtText(o) { return Object.keys(o || {}).sort().map(function (k) { return money(k, o[k]); }).join(' + '); }
+  function pd(d) { return d ? prettyDate(d) : ''; }
+  function splitRef(ref) { var m = String(ref || '').match(/^(.+?) – (.*)$/); if (m && MODES.indexOf(m[1]) >= 0) return { mode: m[1], ref: m[2] }; if (MODES.indexOf(ref) >= 0) return { mode: ref, ref: '' }; return { mode: ref ? 'Other' : 'Bank transfer', ref: ref || '' }; }
+  function renderPay() {
+    if (!P.rows.length) { $('pList').innerHTML = '<tr><td colspan="7" class="muted">' + (segVal('pShow') === 'topay' ? 'Nothing is waiting to be paid.' : 'Nothing found.') + '</td></tr>'; renderBulk(); syncAll(); return; }
+    $('pList').innerHTML = P.rows.map(function (r) {
+      var paid = r.status === 'Paid';
+      var main = '<tr data-row="' + esc(r.no) + '">' +
+        '<td>' + (paid ? '' : '<input type="checkbox" data-p="' + esc(r.no) + '"' + (P.sel[r.no] ? ' checked' : '') + '>') + '</td>' +
+        '<td style="white-space:nowrap"><b>' + esc(r.no) + '</b><div class="small muted">' + esc(r.kind === 'Advance' ? 'Advance' : r.type + ' claim') + (r.dates ? ' · ' + esc(String(r.dates).replace(/\d{4}-\d{2}-\d{2}/g, pd)) : '') + '</div></td>' +
+        '<td class="wrap">' + esc(r.name) + '<div class="small muted">' + esc(r.dept) + (r.customers ? ' · ' + esc(r.customers) : '') + '</div></td>' +
+        '<td class="small">' + esc(pd(r.decidedOn)) + '<div class="muted">' + esc(r.decidedBy) + '</div></td>' +
+        '<td class="n">' + esc(amtText(r.due)) + (r.kind === 'Claim' && r.net && r.net !== r.approved ? '<div class="small muted">approved ' + esc(r.approved) + ', less advance</div>' : '') + '</td>' +
+        '<td class="small">' + (paid ? '<span class="chip paid">Paid</span> ' + esc(pd(r.paidOn)) + '<div><b>' + esc(r.paidText) + '</b></div><div class="muted">' + esc(r.ref || '') + '</div>' + (r.settledBy ? '<div class="muted">adjusted in ' + esc(r.settledBy) + '</div>' : '') : '<span class="chip topay">To pay</span>') + '</td>' +
+        '<td class="acts">' + (paid ? '<button class="btn sm" data-a="edit" data-no="' + esc(r.no) + '">Edit</button> <button class="btn sm warn" data-a="undo" data-no="' + esc(r.no) + '">Undo</button>'
+          : '<button class="btn sm pri" data-a="pay" data-no="' + esc(r.no) + '">Mark paid</button>') +
+        (r.view ? ' <a class="small" href="' + esc(r.view) + '" target="_blank" rel="noopener">Details &amp; receipts</a>' : '') + '</td></tr>';
+      var form = '';
+      if (P.open === r.no + '|pay' || P.open === r.no + '|edit') {
+        var ed = P.open.slice(-4) === 'edit', sr = splitRef(ed ? r.ref : ''), vals = ed ? r.paid : r.due;
+        form = '<tr class="pf"><td></td><td colspan="6"><div class="pform">' +
+          '<div><label>Paid on</label><input type="date" id="pf_date" max="' + esc(S.today) + '" value="' + esc(ed ? r.paidOn : S.today) + '"></div>' +
+          '<div><label>Mode</label><select id="pf_mode">' + MODES.map(function (m) { return '<option' + (m === sr.mode ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select></div>' +
+          '<div class="ref"><label>Reference / details (UTR, cheque no., bank)</label><input type="text" id="pf_ref" maxlength="150" value="' + esc(sr.ref) + '"></div>' +
+          '<div class="amts">' + Object.keys(r.due).sort().map(function (k) { return '<div><label>Amount paid (' + esc(k) + ')</label><input type="number" min="0" step="0.01" data-cur="' + esc(k) + '" class="pf_amt" value="' + esc(fmtN(vals && vals[k] !== undefined ? vals[k] : r.due[k])) + '"><div class="small muted">due ' + esc(money(k, r.due[k])) + '</div></div>'; }).join('') + '</div>' +
+          '<div class="acts"><button class="btn pri" data-a="save" data-no="' + esc(r.no) + '">' + (ed ? 'Save correction' : 'Confirm payment') + '</button><button class="btn" data-a="cancel">Cancel</button>' +
+          '<span class="small muted">' + (ed ? 'No email is sent for a correction.' : 'The employee will get an email that ' + esc(r.no) + ' is paid.') + '</span></div>' +
+          '<div id="pf_msg" style="grid-column:1/-1"></div></div></td></tr>';
+      }
+      return main + form;
+    }).join('');
+    renderBulk(); syncAll();
+  }
+  function syncAll() { var n = P.rows.filter(function (r) { return r.status === 'Approved'; }).length, k = Object.keys(P.sel).length; $('pAllCb').checked = n > 0 && k === n; $('pAllCb').indeterminate = k > 0 && k < n; $('pAllCb').disabled = !n; }
+  function renderBulk() {
+    var ns = Object.keys(P.sel), t = {};
+    P.rows.forEach(function (r) { if (P.sel[r.no]) Object.keys(r.due).forEach(function (k) { t[k] = r2((t[k] || 0) + r.due[k]); }); });
+    show('pBulk', ns.length > 0);
+    $('pBulkInfo').textContent = ns.length + ' selected · ' + amtText(t);
+    $('pbGo').textContent = 'Mark ' + ns.length + ' as paid'; $('pbGo').dataset.confirm = '';
+  }
+  function savePay(no, btn) {
+    var ed = P.open === no + '|edit', paid = {};
+    [].forEach.call(document.querySelectorAll('.pf_amt'), function (i) { paid[i.dataset.cur] = i.value; });
+    var a = { no: no, paidOn: $('pf_date').value, mode: $('pf_mode').value, ref: $('pf_ref').value.trim(), paid: paid };
+    if (!a.paidOn) { msg('pf_msg', 'err', 'Please enter the payment date.'); return; }
+    if (a.paidOn > S.today) { msg('pf_msg', 'err', 'The payment date cannot be in the future.'); return; }
+    if (Object.keys(paid).some(function (k) { return paid[k] === '' || !(Number(paid[k]) >= 0); })) { msg('pf_msg', 'err', 'Please enter the amount paid.'); return; }
+    msg('pBulkMsg');
+    btn.disabled = true; msg('pf_msg', 'info', 'Saving…');
+    call(ed ? 'acPayEdit' : 'acPay', { args: a }).then(function () {
+      P.open = ''; delete P.sel[no];
+      return runPay().then(function () { msg('pMsg', 'ok', esc(no) + (ed ? ': payment corrected.' : ' marked as paid. The employee has been emailed.')); });
+    }).catch(function (x) { btn.disabled = false; msg('pf_msg', 'err', esc(x.message)); });
+  }
+  function undoPay(no, btn) {
+    if (btn.dataset.confirm !== '1') { btn.dataset.confirm = '1'; btn.textContent = 'Confirm undo?'; setTimeout(function () { if (btn.isConnected) { btn.dataset.confirm = ''; btn.textContent = 'Undo'; } }, 5000); return; }
+    msg('pBulkMsg');
+    btn.disabled = true;
+    call('acPayUndo', { args: { no: no } }).then(function () {
+      return runPay().then(function () { msg('pMsg', 'ok', esc(no) + ' is back to "approved, to pay". No email was sent.'); });
+    }).catch(function (x) { btn.disabled = false; msg('pMsg', 'err', esc(x.message)); });
+  }
+  function bulkPay() {
+    var nos = Object.keys(P.sel), btn = $('pbGo');
+    if (!nos.length) return;
+    if (!$('pbDate').value || $('pbDate').value > S.today) { msg('pBulkMsg', 'err', 'Please enter a payment date (today or earlier).'); return; }
+    if (btn.dataset.confirm !== '1') { btn.dataset.confirm = '1'; btn.textContent = 'Confirm: mark ' + nos.length + ' paid and email the employees'; return; }
+    btn.disabled = true; msg('pBulkMsg', 'info', 'Marking ' + nos.length + ' as paid…');
+    call('acPay', { args: { nos: nos, paidOn: $('pbDate').value, mode: $('pbMode').value, ref: $('pbRef').value.trim() } }).then(function (r) {
+      btn.disabled = false; P.sel = {}; r.failed.forEach(function (f) { P.sel[f.no] = true; });
+      return runPay().then(function () {
+        msg('pBulkMsg', r.failed.length ? 'warn' : 'ok', r.done.length + ' marked as paid.' + (r.failed.length ? '<br>Not done: ' + r.failed.map(function (f) { return esc(f.no) + ' — ' + esc(f.error); }).join('<br>') : ''));
+        if (!r.failed.length) $('pbRef').value = '';
+      });
+    }).catch(function (x) { btn.disabled = false; renderBulk(); msg('pBulkMsg', 'err', esc(x.message)); });
+  }
 
   // ---------------- client bills ----------------
   var B = { items: [], sel: {}, files: {}, inited: false };
