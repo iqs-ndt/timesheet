@@ -271,6 +271,25 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
   .co-row .s b{display:block;color:var(--ink);font-size:14px}
   .co-empty{padding:14px;color:var(--muted);font-size:13px}
   .b-co{background:#f6f1fb;color:#6a4a8c} .b-no{background:#fdecea;color:#9a2a1c}
+  /* leave */
+  .lvcard{border-left-color:#17694a}
+  .lvf{padding:12px 14px}
+  .lvf label{display:block;font-size:13px;font-weight:700;color:var(--navy,#0e2841);margin:8px 0 3px}
+  .lvf input[type=date],.lvf textarea{width:100%;font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  .lvf .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .lvf .chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0;color:var(--ink);font-weight:400}
+  .lvf .chk input{width:18px;height:18px;margin:0}
+  .lvsplit{margin:10px 0 4px;padding:9px 11px;border-radius:9px;background:#f4f8fa;font-size:14px;color:var(--ink)}
+  .lvsplit b{display:inline;font-size:inherit;margin:0;color:inherit}
+  .lvsplit .lwp{color:#9a2a1c}
+  .lvsplit small{display:block;color:var(--muted);margin-top:3px;font-size:12px}
+  .lvacts{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .lvst{width:100%;border-collapse:collapse;font-size:13px}
+  .lvst th,.lvst td{padding:6px 8px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+  .lvst th:first-child,.lvst td:first-child{text-align:left}
+  .lvst th{color:var(--muted);font-weight:700;border-top:0;font-size:12px}
+  .lvst tr.tot td{font-weight:700;color:var(--navy,#0e2841)}
+  .lvst td.lwp{color:#9a2a1c}
 </style>
 </head>
 <body>
@@ -284,7 +303,7 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
         <button class="install" id="installBtn" hidden>Install</button>
         <button class="pill" id="pill" title="Tap to sync now"><i></i><span>…</span></button>
       </div>
-      <nav class="tabs"><button data-tab="log" class="on">Log my day</button><button data-tab="hist">My history</button><button data-tab="co">Comp-off</button><button data-tab="claims" id="claimsTab" hidden>Claims</button></nav>
+      <nav class="tabs"><button data-tab="log" class="on">Log my day</button><button data-tab="hist">My history</button><button data-tab="co">Leave &amp; Comp-off</button><button data-tab="claims" id="claimsTab" hidden>Claims</button></nav>
     </div>
   </header>
 
@@ -295,6 +314,7 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
       <button class="nav" id="next" aria-label="Next day">›</button>
     </div>
     <div id="notice" class="notice"></div>
+    <div class="card cocard lvcard" id="lvCard" hidden></div>
     <div class="card cocard" id="coCard" hidden></div>
     <button type="button" class="copyprev" id="copyPrev" hidden>⧉ Copy previous day</button>
     <div class="types" id="types"></div>
@@ -442,8 +462,8 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
     return api('hello').then(function (r) {
       if (S.prevProfileId && S.prevProfileId !== r.profile.id) { S.entries = {}; S.history = null; }
       delete S.prevProfileId;
-      S.profile = r.profile; S.config = r.config; if (r.compOff) S.co = r.compOff; persist();
-      if (tab === 'co') renderCo(); else if (tab === 'log' && started) renderCoCard();
+      S.profile = r.profile; S.config = r.config; if (r.compOff) S.co = r.compOff; if (r.leaveDays) S.lvDays = r.leaveDays; persist();
+      if (tab === 'co') renderCo(); else if (tab === 'log' && started) { renderCoCard(); renderLvCard(); }
       return r;
     });
   }
@@ -914,7 +934,7 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
   }
 
   function renderLog() {
-    renderDate(); renderCopy(); renderCoCard(); renderTypes(); renderSlots(); refreshSameButtons();
+    renderDate(); renderCopy(); renderLvCard(); renderCoCard(); renderTypes(); renderSlots(); refreshSameButtons();
     var s = $('summary'); s.value = viewEntry().summary || ''; autosize(s);
     renderNotice(); renderBar();
   }
@@ -1067,9 +1087,9 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
     tab = t;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
     $('tab-log').hidden = t !== 'log'; $('tab-hist').hidden = t !== 'hist'; $('tab-claims').hidden = t !== 'claims'; $('tab-co').hidden = t !== 'co';
-    $('ttl').textContent = t === 'claims' ? 'Claims' : t === 'co' ? 'Comp-off' : 'Daily log';
+    $('ttl').textContent = t === 'claims' ? 'Claims' : t === 'co' ? 'Leave & Comp-off' : 'Daily log';
     if (t !== 'claims' && window.QTSClaims) QTSClaims.hide();
-    if (t === 'hist') { renderHist(); loadHistory(); } else if (t === 'co') { renderCo(); coRefresh(true); loadHistory(); } else if (t === 'claims') { if (window.QTSClaims) QTSClaims.show(); else toast('Claims are loading… try again in a moment.'); } else renderLog();
+    if (t === 'hist') { renderHist(); loadHistory(); } else if (t === 'co') { renderCo(); lvRefresh(true); loadHistory(); } else if (t === 'claims') { if (window.QTSClaims) QTSClaims.show(); else toast('Claims are loading… try again in a moment.'); } else renderLog();
     renderBar(); window.scrollTo(0, 0);
   }
 
@@ -1153,19 +1173,142 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
     var b = el.querySelector('[data-coc]'); if (b) b.onclick = function () { coClaim(b.dataset.coc); };
     var w = el.querySelector('[data-cow]'); if (w) w.onclick = function () { coWithdraw(w.dataset.cow); };
   }
+  // ---------- leave ----------
+  function fmtD(n) { n = Math.round((Number(n) || 0) * 100) / 100; return String(n); }
+  function lvPol() { return (S.lv && S.lv.policy) || { monthly: 1.75, cap: 21, start: '2026-12-01' }; }
+  var LF = { open: false, from: '', to: '', half: '', startHalf: false, endHalf: false, reason: '', preview: null, err: '', busy: false, seq: 0 };
+  var lvLast = 0, lvBusy = false;
+  function lvRefresh(force) {
+    if (!navigator.onLine) return Promise.resolve();
+    if (!force && Date.now() - lvLast < 10000 && S.lv) return Promise.resolve();
+    lvLast = Date.now();
+    return api('lvList').then(function (r) { S.lv = r.leave; S.co = r.compOff; S.lvDays = r.leave.covered; persist(); if (tab === 'co') renderCo(); else if (tab === 'log') renderLvCard(); })
+      .catch(function (e) { if (tab === 'co' && !S.lv) toast(e.network ? 'Could not load your leave. Check the connection.' : e.message); });
+  }
+  function lvStatusBadge(st) { var c = { Pending: 'b-wait', Approved: 'b-ok', Rejected: 'b-no', Withdrawn: 'b-miss', Cancelled: 'b-miss' }[st] || 'b-miss'; return '<span class="badge ' + c + '">' + esc(st) + '</span>'; }
+  function lvSpan(a) { return a.from === a.to ? pretty(a.from) : pretty(a.from) + ' – ' + pretty(a.to); }
+  function lvParts(co, paid, lwp) {
+    var p = []; if (co) p.push('<b>' + fmtD(co) + '</b> comp-off'); if (paid) p.push('<b>' + fmtD(paid) + '</b> from leave balance'); if (lwp) p.push('<b class="lwp">' + fmtD(lwp) + ' LWP</b>');
+    return p.join(' + ');
+  }
+  function lvPartsTxt(co, paid, lwp) {
+    var p = []; if (co) p.push(fmtD(co) + ' comp-off'); if (paid) p.push(fmtD(paid) + ' from leave balance'); if (lwp) p.push('<span style="color:#9a2a1c;font-weight:700">' + fmtD(lwp) + ' LWP</span>');
+    return p.join(' + ');
+  }
+  function lvHtml() {
+    var V = S.lv, h = '<div class="co-sec">Apply for leave</div>';
+    if (!LF.open) h += '<div class="card lvf"><div class="lvacts" style="margin:0"><button type="button" class="cobtn" id="lvOpen">+ Apply for leave</button><span class="muted" style="font-size:13px">Goes to your manager for approval.</span></div></div>';
+    else {
+      var min = addDays(today(), -cfg().editWindowDays); if (min < lvPol().start) min = lvPol().start;
+      var max = addDays(today(), 365), single = LF.from && LF.to && LF.from === LF.to;
+      h += '<div class="card lvf"><div class="two"><div><label for="lvFrom">First day</label><input type="date" id="lvFrom" min="' + min + '" max="' + max + '" value="' + esc(LF.from) + '"></div>' +
+        '<div><label for="lvTo">Last day</label><input type="date" id="lvTo" min="' + min + '" max="' + max + '" value="' + esc(LF.to) + '"></div></div>';
+      if (single) h += '<label>How long</label><div class="seg hf">' + [['', 'Full day'], ['First', 'First half'], ['Second', 'Second half']].map(function (o) { return '<button type="button" data-lvh="' + o[0] + '"' + (LF.half === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>';
+      else if (LF.from && LF.to) h += '<label class="chk"><input type="checkbox" id="lvSH"' + (LF.startHalf ? ' checked' : '') + '> First day: off after lunch only (half day)</label>' +
+        '<label class="chk"><input type="checkbox" id="lvEH"' + (LF.endHalf ? ' checked' : '') + '> Last day: back after lunch (half day)</label>';
+      h += '<label for="lvReason">Reason</label><textarea id="lvReason" rows="2" maxlength="500" placeholder="e.g. Family function in Nagpur">' + esc(LF.reason) + '</textarea>';
+      var P = LF.preview;
+      if (LF.err) h += '<div class="lvsplit lwp">' + esc(LF.err) + '</div>';
+      else if (P) h += '<div class="lvsplit"><b>' + fmtD(P.total) + ' working day' + (P.total === 1 ? '' : 's') + '</b>' + (P.coDays || P.paid || P.lwp ? ' = ' + lvParts(P.coDays, P.paid, P.lwp) : '') +
+        (P.logged ? '<small>' + fmtD(P.logged) + ' day(s) already in your daily log count as logged there.</small>' : '') +
+        (P.lwp ? '<small class="lwp">Your leave balance and comp-offs do not cover ' + fmtD(P.lwp) + ' day(s): these would be leave without pay.</small>' : '') +
+        '<small>Estimate from today’s balance; the final split is fixed when your manager approves.</small></div>';
+      else if (LF.from && LF.to) h += '<div class="lvsplit"><small>Working it out…</small></div>';
+      h += '<div class="lvacts"><button type="button" class="cobtn" id="lvSend"' + (LF.busy || !P || LF.err ? ' disabled' : '') + '>' + (LF.busy ? 'Sending…' : 'Send to my manager') + '</button><button type="button" class="cobtn alt" id="lvClose">Cancel</button></div></div>';
+    }
+    var apps = V ? V.apps.filter(function (a) { return a.status !== 'Withdrawn' || a.applied >= addDays(today(), -14); }) : [];
+    h += '<div class="co-sec">My leave applications</div><div class="card co-list">' + (!V ? '<div class="co-empty">Loading…</div>' : apps.length ? apps.map(function (a) {
+      var line = a.status === 'Approved' ? (lvPartsTxt(a.coDays, a.paid, a.lwp) || 'Counted in your daily log') : a.status === 'Rejected' ? 'Not approved' + (a.note ? ': ' + esc(a.note) : '') : a.status === 'Pending' ? 'Waiting for your manager' : esc(a.status);
+      var btn = a.status === 'Pending' ? '<button type="button" class="cobtn alt" data-lvw="' + esc(a.no) + '">Withdraw</button>' : (a.status === 'Approved' && a.from > today() ? '<button type="button" class="cobtn alt" data-lvc="' + esc(a.no) + '">Cancel</button>' : '');
+      return '<div class="co-row"><div class="s"><b>' + esc(lvSpan(a)) + ' · ' + fmtD(a.days) + ' day' + (a.days === 1 ? '' : 's') + '</b>' + esc(a.no) + (a.half ? ' · ' + esc(a.half) : '') + ' · ' + line + (a.reason ? '<br>' + esc(a.reason) : '') + '</div>' + lvStatusBadge(a.status) + btn + '</div>';
+    }).join('') : '<div class="co-empty">No leave applications yet.</div>') + '</div>';
+    if (V && V.months && V.months.length) {
+      var t = { credit: 0, leave: 0, comp: 0, lwp: 0, enc: 0 };
+      h += '<div class="co-sec">Leave statement · FY ' + esc(V.fy.fy) + '</div><div class="card co-list" style="overflow-x:auto"><table class="lvst"><tr><th>Month</th><th>Credited</th><th>Leave</th><th>Comp-off</th><th>LWP</th><th>Balance</th></tr>' +
+        '<tr><td>Opening</td><td></td><td></td><td></td><td></td><td>' + fmtD(V.fy.opening) + '</td></tr>' +
+        V.months.map(function (mo) {
+          ['credit', 'leave', 'comp', 'lwp', 'enc'].forEach(function (k) { t[k] += mo[k]; });
+          var p = mo.m.split('-'), fut = mo.m > today().slice(0, 7);
+          return '<tr' + (fut ? ' style="color:var(--muted)"' : '') + '><td>' + MON[+p[1] - 1] + ' ' + p[0].slice(2) + (fut ? ' (planned)' : '') + '</td><td>+' + fmtD(mo.credit) + '</td><td>' + (mo.leave ? '−' + fmtD(mo.leave) : '') + '</td><td>' + (mo.comp ? fmtD(mo.comp) : '') + '</td><td class="lwp">' + (mo.lwp ? fmtD(mo.lwp) : '') + '</td><td>' + fmtD(mo.close) + (mo.enc ? ' <small>(' + fmtD(mo.enc) + ' paid out)</small>' : '') + '</td></tr>';
+        }).join('') +
+        '<tr class="tot"><td>Total</td><td>+' + fmtD(t.credit) + '</td><td>' + (t.leave ? '−' + fmtD(t.leave) : '0') + '</td><td>' + fmtD(t.comp) + '</td><td class="lwp">' + fmtD(t.lwp) + '</td><td></td></tr></table></div>';
+    }
+    return h;
+  }
+  var lvTimer = null;
+  function lvPreview() {
+    LF.preview = null; LF.err = '';
+    if (!LF.from || !LF.to) { renderCo(); return; }
+    if (LF.to < LF.from) { LF.err = 'The last day is before the first day.'; renderCo(); return; }
+    renderCo();
+    clearTimeout(lvTimer);
+    var seq = ++LF.seq;
+    lvTimer = setTimeout(function () {
+      api('lvPreview', { args: { from: LF.from, to: LF.to, half: LF.half, startHalf: LF.startHalf, endHalf: LF.endHalf } })
+        .then(function (r) { if (seq !== LF.seq) return; LF.preview = r.preview; LF.err = ''; })
+        .catch(function (e) { if (seq !== LF.seq) return; LF.err = e.network ? 'You are offline. Connect to apply.' : e.message; })
+        .then(function () { if (seq === LF.seq && tab === 'co') renderCo(); });
+    }, 250);
+  }
+  function lvBind() {
+    var b = $('lvOpen'); if (b) b.onclick = function () { LF.open = true; if (!LF.from) { LF.from = LF.to = addDays(today(), 1) < lvPol().start ? lvPol().start : addDays(today(), 1); } lvPreview(); };
+    b = $('lvClose'); if (b) b.onclick = function () { LF = { open: false, from: '', to: '', half: '', startHalf: false, endHalf: false, reason: '', preview: null, err: '', busy: false, seq: LF.seq + 1 }; renderCo(); };
+    var f = $('lvFrom'), t = $('lvTo');
+    if (f) f.onchange = function () { var one = LF.from === LF.to; LF.from = this.value; if (!LF.to || LF.to < LF.from || one) LF.to = LF.from; LF.half = ''; lvPreview(); };
+    if (t) t.onchange = function () { LF.to = this.value; if (LF.from && LF.to < LF.from) LF.from = LF.to; LF.half = ''; lvPreview(); };
+    Array.prototype.forEach.call($('coBody').querySelectorAll('[data-lvh]'), function (x) { x.onclick = function () { LF.half = x.dataset.lvh; lvPreview(); }; });
+    b = $('lvSH'); if (b) b.onchange = function () { LF.startHalf = this.checked; lvPreview(); };
+    b = $('lvEH'); if (b) b.onchange = function () { LF.endHalf = this.checked; lvPreview(); };
+    var r = $('lvReason'); if (r) r.oninput = function () { LF.reason = this.value; };
+    b = $('lvSend'); if (b) b.onclick = function () {
+      if (!LF.reason.trim()) { toast('Please write a short reason.'); $('lvReason').focus(); return; }
+      LF.busy = true; renderCo();
+      api('lvApply', { args: { from: LF.from, to: LF.to, half: LF.half, startHalf: LF.startHalf, endHalf: LF.endHalf, reason: LF.reason } }).then(function (res) {
+        S.lv = res.leave; S.lvDays = res.leave.covered; persist();
+        LF = { open: false, from: '', to: '', half: '', startHalf: false, endHalf: false, reason: '', preview: null, err: '', busy: false, seq: LF.seq + 1 };
+        toast('Leave application ' + res.no + ' sent to your manager.');
+      }).catch(function (e) { LF.busy = false; toast(e.network ? 'Could not reach the server. Try again.' : e.message); })
+        .then(function () { renderCo(); });
+    };
+    Array.prototype.forEach.call($('coBody').querySelectorAll('[data-lvw],[data-lvc]'), function (x) {
+      x.onclick = function () {
+        var no = x.dataset.lvw || x.dataset.lvc, w = !!x.dataset.lvw;
+        if (!navigator.onLine) return toast('You are offline. Try again when you are connected.');
+        if (!confirm(w ? 'Withdraw leave application ' + no + '? Your manager will be told.' : 'Cancel approved leave ' + no + '? Your manager and HR will be told.')) return;
+        x.disabled = true;
+        api(w ? 'lvWithdraw' : 'lvCancel', { args: { no: no } }).then(function (res) { S.lv = res.leave; S.lvDays = res.leave.covered; persist(); toast(w ? 'Withdrawn.' : 'Leave cancelled.'); return lvRefresh(true); })
+          .catch(function (e) { toast(e.network ? 'Could not reach the server. Try again.' : e.message); }).then(function () { renderCo(); });
+      };
+    });
+  }
+  function renderLvCard() {
+    var el = $('lvCard'); if (!el) return;
+    var c = (S.lvDays || {})[cur];
+    if (!c) { el.hidden = true; return; }
+    var e = entry(cur), done = e && isOff(e.type);
+    var what = c.a === 1 ? 'full day' : (c.h === 'First' ? 'first half' : 'second half');
+    el.innerHTML = '<div class="t">🌴 <b>Approved leave ' + esc(c.no) + ' · ' + what + '</b><small>' + (c.co ? 'Taken as comp-off ' + esc(c.co) + '. ' : '') + (done ? 'This day is marked in your log.' : 'You don’t have to log this day; it is not counted as missing. To record it, tap the button and submit.') + '</small></div>' +
+      (!done && cur <= today() ? '<button type="button" class="cobtn alt" id="lvFill">Mark as ' + (c.co ? 'comp-off' : 'leave') + '</button>' : '');
+    el.hidden = false;
+    var b = $('lvFill'); if (b) b.onclick = function () {
+      touch(function (x) { if (!isOff(x.type)) x.workType = x.type; x.type = c.co ? 'Comp Off' : 'Leave'; x.half = c.a === 1 ? '' : c.h; if (c.co) x.coAgainst = c.co; if (x.half && !x.workType) x.workType = 'Office'; if (x.half && x.block === 'day') x.block = 120; rebucket(x); });
+      renderLog();
+    };
+  }
   function renderCo() {
     var D = coData(), min = coCfg().minHours, exp = coCfg().expiryDays;
     var live = D.items.filter(function (x) { return x.status === 'Approved' && x.left > 0; }).sort(function (a, b) { return a.expires < b.expires ? -1 : 1; });
-    $('coHead').innerHTML = '<div class="card"><b>' + D.balance + '</b><small>comp-off days available</small></div>' +
-      '<div class="card"><b>' + D.pending + '</b><small>waiting for approval</small></div>' +
-      '<div class="card"><b>' + (live.length ? esc(pretty(live[0].expires).split(', ')[1]) : '–') + '</b><small>' + (live.length ? 'next one expires' : 'nothing expiring') + '</small></div>';
+    var V = S.lv;
+    $('coHead').innerHTML = '<div class="card"><b>' + (V ? fmtD(V.balance) : '…') + '</b><small>leave balance today</small></div>' +
+      '<div class="card"><b>' + D.balance + '</b><small>comp-off days' + (live.length ? ' · next expires ' + esc(pretty(live[0].expires).split(', ')[1]) : '') + '</small></div>' +
+      '<div class="card"><b>' + (V ? fmtD(V.upcoming) : '…') + '</b><small>days of approved leave ahead</small></div>';
     // days that can still be claimed
     var claimable = [];
     for (var k = 0; k <= cfg().editWindowDays; k++) {
       var d = addDays(today(), -k), why = coReason(d); if (!why || coItemFor(d)) continue;
       var hrs = dayHours(d); if (hrs != null && hrs >= min) claimable.push({ d: d, why: why, hrs: hrs });
     }
-    var h = '';
+    var h = lvHtml();
     if (claimable.length) h += '<div class="co-sec">Days you can claim</div><div class="card co-list">' + claimable.map(function (c) {
       return '<div class="co-row"><div class="s"><b>' + esc(pretty(c.d, true)) + '</b>' + esc(c.why) + ' · ' + (Math.round(c.hrs * 100) / 100) + ' h worked</div><button type="button" class="cobtn" data-coc="' + c.d + '"' + (coBusy ? ' disabled' : '') + '>Claim</button></div>'; }).join('') + '</div>';
     var shown = D.items.filter(function (x) { return x.status !== 'Withdrawn'; });
@@ -1174,9 +1317,10 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
         (x.status === 'Pending' ? '<button type="button" class="cobtn alt" data-cow="' + esc(x.no) + '">Withdraw</button>' : '') + '</div>'; }).join('')
       : '<div class="co-empty">No comp-offs yet. When you work ' + min + ' h or more on a Sunday or a holiday, submit the day and claim it here or on that day’s log.</div>') + '</div>';
     $('coBody').innerHTML = h;
+    lvBind();
     Array.prototype.forEach.call($('coBody').querySelectorAll('[data-coc]'), function (b) { b.onclick = function () { coClaim(b.dataset.coc); }; });
     Array.prototype.forEach.call($('coBody').querySelectorAll('[data-cow]'), function (b) { b.onclick = function () { coWithdraw(b.dataset.cow); }; });
-    $('coRules').innerHTML = 'Work <b>' + min + ' h or more</b> on a Sunday or a holiday to earn <b>1 comp-off</b>. Your manager approves it (HR is copied). Use it within <b>' + exp + ' days</b> of the day worked, as a full day or two half days: on the day off, choose <b>Leave / Comp-Off → Comp-Off</b> and pick which comp-off to use.';
+    $('coRules').innerHTML = 'Leave: <b>' + fmtD(lvPol().monthly) + ' days</b> are credited on the 1st of every month and unused leave adds up. On 31 March anything above <b>' + lvPol().cap + ' days</b> is paid out and the balance goes back to ' + lvPol().cap + '. Approved leave uses your comp-offs first (the ones expiring soonest), then the leave balance; days beyond both are leave without pay (LWP). Sundays and holidays inside a leave are not counted.<br><br>Comp-off: work <b>' + min + ' h or more</b> on a Sunday or a holiday to earn <b>1 comp-off</b>. Your manager approves it (HR is copied). Use it within <b>' + exp + ' days</b> of the day worked, as a full day or two half days: on the day off, choose <b>Leave / Comp-Off → Comp-Off</b> and pick which comp-off to use.';
   }
 
   var toastTimer;
