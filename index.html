@@ -64,6 +64,7 @@ if (!window.QTS_IOS) document.write('<link rel="manifest" href="manifest.webmani
   .time em{display:block;font-style:normal;font-size:11px;color:var(--orange);font-weight:600;white-space:nowrap}
   .slot.nt textarea{background:#f1f3f8}
   .fold.nt{background:#eef0f7;color:#1f2f4a}
+  .xh{color:var(--muted);font-weight:400}
   .offsel{display:block;margin:12px auto 10px;font-weight:600;color:var(--ink)}
   .offsel select{font:inherit;font-weight:700;font-size:16px;margin-left:8px;padding:8px 10px;border:1px solid var(--teal2);border-radius:10px;background:#fff;color:var(--teal)}
   .time small{display:block;color:var(--muted);font-size:12px}
@@ -479,23 +480,40 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
   function dayMode(e) { return blk(e) === 'day' && fullDayOK(effType(e)) && !e.half; }
   function unitMin(e, s) { return blk(e) === 'day' ? 120 : blk(e); }   // night blocks stay 2-hour in Full day mode
   function firstCore() { var sl = cfg().slots; for (var j = 0; j < sl.length; j++) if (isCore(sl[j])) return j; return 0; }
+  // normal day: 9:00 am → 5:30 pm (dayEnd). Blocks are cut at 5:30 so normal hours stop there; later blocks are "extra hours".
+  function CS() { return cfg().coreStart || '09:00'; }
+  function DE() { return cfg().dayEnd || '17:30'; }
   function units(e) {
-    var out = [], sl = cfg().slots, fc = firstCore(), dm = dayMode(e);
+    var out = [], sl = cfg().slots, fc = firstCore(), dm = dayMode(e), de = posOf(DE()), cs = posOf(CS());
     sl.forEach(function (s, i) {
-      if (dm && !s.night) {
-        if (i === fc) out.push({ key: 'day', start: cfg().coreStart || '09:00', end: cfg().coreEnd || '19:00', minutes: mins(cfg().coreEnd || '19:00') - mins(cfg().coreStart || '09:00'), slot: i, day: true });
-        return;
-      }
       var um = unitMin(e, s), n = Math.max(1, Math.round(SMin(i) / um));
-      for (var j = 0; j < n; j++) { var a = mins(s.start) + j * um; out.push({ key: hm(a), start: hm(a), end: hm(a + um), minutes: um, slot: i, night: !!s.night }); }
+      for (var j = 0; j < n; j++) {
+        var a = posOf(s.start) + j * um, b = a + um, cuts = (!s.night && a < de && de < b) ? [[a, de], [de, b]] : [[a, b]];
+        cuts.forEach(function (c) {
+          if (dm && !s.night && c[0] >= cs && c[1] <= de) return;        // inside the full-day box
+          var st = hm(gridStart() + c[0]);
+          out.push({ key: st, start: st, end: hm(gridStart() + c[1]), minutes: c[1] - c[0], slot: i, night: !!s.night });
+        });
+      }
+      if (dm && i === fc) out.push({ key: 'day', start: CS(), end: DE(), minutes: mins(DE()) - mins(CS()), slot: i, day: true });
     });
+    out.sort(function (x, y) { return (x.day ? cs : posOf(x.start)) - (y.day ? cs : posOf(y.start)); });
     return out;
   }
   // older entries (2-hour keys, or another block size) are folded into the block each time falls in
   function unitKeyOf(e, k) {
-    var i = slotIdxOf(k); if (i < 0) return null;
-    var s = cfg().slots[i], um = unitMin(e, s), off = posOf(k) - posOf(s.start);
-    return hm(mins(s.start) + Math.floor(off / um) * um);
+    var p = posOf(k), us = units(e);
+    for (var j = 0; j < us.length; j++) { var u = us[j]; if (u.day) continue; var a = posOf(u.start); if (p >= a && p < a + u.minutes) return u.key; }
+    return null;
+  }
+  function extraMinutes(e) {
+    var t = 0, cs = posOf(CS()), de = posOf(DE());
+    units(e).forEach(function (u) {
+      if (u.day || !countsU(e, u)) return;
+      var a = posOf(u.start), b = a + u.minutes;
+      t += u.night ? u.minutes : u.minutes - Math.max(0, Math.min(b, de) - Math.max(a, cs));
+    });
+    return t;
   }
   function rebucket(e) {
     var keys = Object.keys(e.map || {}); if (!keys.length) return;
@@ -547,7 +565,7 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
   function workMinutes(e) { var t = 0; units(e).forEach(function (u) { if (countsU(e, u)) t += u.minutes - lunchOverlapU(e, u); }); return t; }
   function fmtH(m) { return String(Math.round(m / 60 * 100) / 100); }
   function filledCount(e) { var c = 0; units(e).forEach(function (u) { if (countsU(e, u)) c++; }); return c; }
-  function coreMinutes(e) { var t = 0; cfg().slots.forEach(function (s, i) { if (isCore(s)) t += SMin(i); }); t = Math.max(60, t - LC().minutes); return e && e.half ? t / 2 : t; }
+  function coreMinutes(e) { var t = Math.max(60, mins(DE()) - mins(CS()) - LC().minutes); return e && e.half ? t / 2 : t; }
   // ----- day types -----
   function isOff(t) { return /^(leave|comp)/i.test(t || ''); }
   function normType(t) { t = String(t || ''); if (/^comp/i.test(t)) return 'Comp Off'; if (/^leave/i.test(t)) return 'Leave'; return t || 'Office'; }
@@ -559,9 +577,10 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
   function groupOfU(u) {
     if (u.night) return 'night';
     if (u.day) return 'core';
-    var sl = cfg().slots, s = sl[u.slot];
-    if (isCore(s)) return 'core';
-    return u.slot < firstCore() ? 'early' : 'late';
+    var a = posOf(u.start);
+    if (a < posOf(CS())) return 'early';
+    if (a >= posOf(DE())) return 'late';
+    return 'core';
   }
   function workTotal(e) { return Math.round((e.work || []).reduce(function (t, w) { return t + (Number(w.md) || 0); }, 0) * 100) / 100; }
   var openGroups = {};
@@ -741,7 +760,7 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
       var first = us[ks[0]], last = us[ks[ks.length - 1]], open = openGroups[g + cur];
       var n = ks.filter(function (k) { return uv(e, us[k]).trim(); }).length;
       var b = document.createElement('button'); b.type = 'button'; b.className = 'fold' + (open ? ' open' : '') + (g === 'night' ? ' nt' : '');
-      var name = g === 'early' ? 'Earlier slots' : g === 'late' ? 'Later slots' : '🌙 Night shift';
+      var name = g === 'early' ? 'Before 9 am' : g === 'late' ? '➕ Extra hours' : '🌙 Night shift';
       b.innerHTML = '<span>' + name + ' <small>' + clock(first.start) + ' – ' + clock(last.end) + (g === 'night' ? ' next morning' : '') + (n ? ' · ' + n + ' filled' : '') + '</small></span><span class="chev">▾</span>';
       b.onclick = function () { openGroups[g + cur] = !open; renderSlots(); refreshSameButtons(); };
       box.appendChild(b);
@@ -793,7 +812,7 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
       (lo > 0 ? '<em title="Lunch is inside this block; it is not counted as work time">−' + lo + ' min lunch</em>' : '') + '</div>';
     var ta = document.createElement('textarea'); ta.rows = u.day ? 3 : 1; ta.value = uv(e, u);
     ta.setAttribute('enterkeyhint', 'enter');
-    ta.placeholder = u.day ? 'What did you do today? (one note for the whole day)' : (u.start === (cfg().coreStart || '09:00') ? 'What did you work on?' : (u.night && !uv(e, u) ? 'Night shift work (if any)' : ''));
+    ta.placeholder = u.day ? 'What did you do today? (one note for the whole day, 9 am – 5:30 pm)' : (u.start === (cfg().coreStart || '09:00') ? 'What did you work on?' : (u.night && !uv(e, u) ? 'Night shift work (if any)' : ''));
     ta.setAttribute('aria-label', 'Work from ' + clock(u.start) + ' to ' + clock(u.end));
     ta.oninput = function () {
       autosize(ta);
@@ -845,7 +864,8 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
     if (isOff(e.type) && !e.half) { prog.innerHTML = '<b>' + esc(e.type.replace('Comp Off', 'Comp-off')) + '</b><div>No slots needed</div>'; }
     else {
       var wm = workMinutes(e), f = filledCount(e), md = e.invoiceable === 'Yes' ? workTotal(e) : 0;
-      prog.innerHTML = '<b>' + fmtH(wm) + ' h</b> logged · ' + (dayMode(e) && f ? 'full day' : f + ' block' + (f === 1 ? '' : 's')) + (md ? ' · ' + md + ' md' : '') + '<div class="meter"><i style="width:' + Math.min(100, Math.round(100 * wm / coreMinutes(e))) + '%"></i></div>';
+      var xm = extraMinutes(e);
+      prog.innerHTML = '<b>' + fmtH(wm) + ' h</b> logged' + (xm ? ' <span class="xh">(' + fmtH(wm - xm) + ' normal + ' + fmtH(xm) + ' extra)</span>' : '') + ' · ' + (dayMode(e) && f ? 'full day' : f + ' block' + (f === 1 ? '' : 's')) + (md ? ' · ' + md + ' md' : '') + '<div class="meter"><i style="width:' + Math.min(100, Math.round(100 * wm / coreMinutes(e))) + '%"></i></div>';
     }
     var st = entry(cur) ? entry(cur).state : 'new';
     btn.disabled = st === 'pending' && syncing;
