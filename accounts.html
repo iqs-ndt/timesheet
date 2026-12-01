@@ -139,6 +139,7 @@ td.wrap{min-width:140px}
     </div>
     <nav class="tabs hidden" id="tabs">
       <button data-tab="pay" class="on">Payments</button>
+      <button data-tab="pend">Awaiting approval</button>
       <button data-tab="adv">Advances to settle</button>
       <button data-tab="bills">Client bills</button>
       <button data-tab="report">Claims report</button>
@@ -233,6 +234,28 @@ td.wrap{min-width:140px}
   </section>
 
   <!-- advances to settle -->
+  <section id="tab-pend" class="hidden">
+    <div class="card">
+      <h2>Awaiting approval</h2>
+      <p class="sub">Claims and advance requests that managers have not approved or rejected yet. The app re-sends each one to the manager every few days on its own. To nudge now, tick the items and send: each manager gets one email listing all their selected items, each with its own Review button.</p>
+      <div class="kpis" id="wKpis"></div>
+      <div class="row">
+        <div><label>Employee, manager or claim number</label><input type="text" id="wQ" placeholder="e.g. Priya, rahul@ or CLM-2627-0012"></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn pri fit" id="wRun">Refresh list</button></div>
+      <div id="wMsg"></div>
+    </div>
+    <div class="card hidden" id="wBox">
+      <div class="tbl"><table><thead><tr><th style="width:28px"><input type="checkbox" id="wAllCb" title="Select all"></th><th>Claim / advance</th><th>Employee</th><th>Manager</th><th class="n">Amount</th><th>Waiting</th><th>Last reminder</th></tr></thead><tbody id="wList"></tbody></table></div>
+      <div class="bulk hidden" id="wBulk">
+        <div style="flex:1;min-width:220px"><b id="wBulkInfo"></b><div class="small muted">One email per manager, listing all their selected items. Replies come to you.</div></div>
+        <div style="flex:2;min-width:240px"><label>Message to add (optional)</label><input type="text" id="wNote" maxlength="300" placeholder="e.g. Please approve by Thursday so we can pay this week"></div>
+        <button class="btn pri" id="wGo" style="flex:none">Remind managers</button>
+      </div>
+      <div id="wBulkMsg"></div>
+    </div>
+  </section>
+
   <section id="tab-adv" class="hidden">
     <div class="card">
       <h2>Advances to settle</h2>
@@ -328,7 +351,7 @@ td.wrap{min-width:140px}
   function signOut(why) {
     if (S.session) call('acLogout').catch(function () {});
     S.session = null; try { localStorage.removeItem(KEY); } catch (e) {}
-    show('tabs', false); show('signout', false); $('lay').classList.remove('on'); document.body.classList.remove('wide'); $('sideL').innerHTML = $('sideR').innerHTML = ''; ['pay', 'adv', 'bills', 'report'].forEach(function (t) { show('tab-' + t, false); });
+    show('tabs', false); show('signout', false); $('lay').classList.remove('on'); document.body.classList.remove('wide'); $('sideL').innerHTML = $('sideR').innerHTML = ''; ['pay', 'pend', 'adv', 'bills', 'report'].forEach(function (t) { show('tab-' + t, false); });
     $('who').textContent = 'Client bills and claims reports';
     show('login', true); show('stepEmail', true); show('stepCode', false);
     msg('loginMsg', why ? 'info' : '', why ? esc(why) : '');
@@ -360,17 +383,18 @@ td.wrap{min-width:140px}
     call('acHello').then(function (r) {
       S.email = r.email; S.today = r.today; S.cfg = { company: r.company }; S.options = r.options;
       $('who').textContent = r.email; show('signout', true); show('tabs', true);
-      initPay(); initAdv(); initBills(); initReport();
+      initPay(); initPend(); initAdv(); initBills(); initReport();
       sideStart();
       tab(location.hash.replace('#', '') || 'pay');
     }).catch(function (x) { if (S.session) msg('pMsg', 'err', esc(x.message)); });
   }
   function tab(t) {
-    if (['pay', 'adv', 'bills', 'report'].indexOf(t) < 0) t = 'pay';
+    if (['pay', 'pend', 'adv', 'bills', 'report'].indexOf(t) < 0) t = 'pay';
     [].forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === t); });
-    ['pay', 'adv', 'bills', 'report'].forEach(function (x) { show('tab-' + x, x === t); });
+    ['pay', 'pend', 'adv', 'bills', 'report'].forEach(function (x) { show('tab-' + x, x === t); });
     if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
     if (t === 'adv' && A.inited && !A.loaded) { A.loaded = true; runAdv(); }
+    if (t === 'pend' && W.inited && !W.loaded) { W.loaded = true; runPend(); }
   }
   $('tabs').onclick = function (ev) { var b = ev.target.closest('button'); if (b) tab(b.dataset.tab); };
 
@@ -624,6 +648,63 @@ td.wrap{min-width:140px}
         if (!r.skipped.length) $('aNote').value = '';
       });
     }).catch(function (x) { btn.disabled = false; aBulk(); msg('aBulkMsg', 'err', esc(x.message)); });
+  }
+
+
+  // ---------------- awaiting approval ----------------
+  var W = { rows: [], sel: {}, inited: false };
+  function initPend() {
+    if (W.inited) return; W.inited = true;
+    $('wRun').onclick = function () { msg('wBulkMsg'); runPend(); };
+    $('wQ').onkeydown = function (ev) { if (ev.key === 'Enter') runPend(); };
+    $('wAllCb').onchange = function () { W.sel = {}; if (this.checked) W.rows.forEach(function (r) { if (r.mgr) W.sel[r.no] = true; }); renderPend(); };
+    $('wList').onchange = function (ev) { var c = ev.target; if (c.dataset.w) { if (c.checked) W.sel[c.dataset.w] = true; else delete W.sel[c.dataset.w]; wBulk(); wSync(); } };
+    $('wGo').onclick = sendPend;
+  }
+  function runPend() {
+    $('wRun').disabled = true; msg('wMsg', 'info', 'Loading…');
+    return call('acPendList', { args: { q: $('wQ').value.trim() } }).then(function (r) { $('wRun').disabled = false; msg('wMsg'); setPend(r); })
+      .catch(function (x) { $('wRun').disabled = false; msg('wMsg', 'err', esc(x.message)); });
+  }
+  function setPend(r) {
+    W.rows = r.rows; var keep = {}; r.rows.forEach(function (x) { if (W.sel[x.no]) keep[x.no] = true; }); W.sel = keep;
+    var old = r.rows.filter(function (x) { return x.days >= 3; }).length;
+    $('wKpis').innerHTML = '<div class="kpi"><b>' + r.rows.length + '</b><span>waiting for approval</span></div><div class="kpi"><b>' + old + '</b><span>waiting 3 days or more</span></div><div class="kpi"><b>' + r.managers + '</b><span>manager' + (r.managers === 1 ? '' : 's') + ' involved</span></div>';
+    show('wBox', true); renderPend();
+  }
+  function renderPend() {
+    if (!W.rows.length) { $('wList').innerHTML = '<tr><td colspan="7" class="muted">Nothing is waiting for approval.</td></tr>'; wBulk(); wSync(); return; }
+    $('wList').innerHTML = W.rows.map(function (r) {
+      var today = r.lastReminder && r.lastReminder === S.today;
+      return '<tr><td><input type="checkbox" data-w="' + esc(r.no) + '"' + (W.sel[r.no] ? ' checked' : '') + (r.mgr ? '' : ' disabled title="No manager email"') + '></td>' +
+        '<td style="white-space:nowrap"><b>' + esc(r.no) + '</b><div class="small muted">' + esc(r.kind === 'Advance' ? 'Advance' : (r.type || 'Claim')) + ' · ' + esc(String(r.dates || '').replace(/\d{4}-\d{2}-\d{2}/g, function (d) { return prettyDate(d); })) + '</div></td>' +
+        '<td class="wrap">' + esc(r.name) + '<div class="small muted">' + esc(r.dept) + '</div></td>' +
+        '<td class="small">' + (r.mgr ? esc(r.mgr) : '<span style="color:var(--red)">no manager email</span>') + '</td>' +
+        '<td class="n">' + esc(r.amount) + '</td>' +
+        '<td><b' + (r.days >= 3 ? ' style="color:var(--red)"' : '') + '>' + (r.days === 0 ? 'today' : r.days + ' day' + (r.days === 1 ? '' : 's')) + '</b><div class="small muted">since ' + esc(prettyDate(r.submitted)) + '</div></td>' +
+        '<td class="small">' + (r.lastReminder ? esc(prettyDate(r.lastReminder)) : '<span class="muted">none yet</span>') + (today ? '<div style="color:var(--amber)">reminded today</div>' : '') + '</td></tr>';
+    }).join('');
+    wBulk(); wSync();
+  }
+  function wSync() { var n = W.rows.filter(function (r) { return r.mgr; }).length, k = Object.keys(W.sel).length; $('wAllCb').checked = n > 0 && k === n; $('wAllCb').indeterminate = k > 0 && k < n; $('wAllCb').disabled = !n; }
+  function wMgrs() { var m = {}; W.rows.forEach(function (r) { if (W.sel[r.no] && r.mgr) m[r.mgr.toLowerCase()] = 1; }); return Object.keys(m).length; }
+  function wBulk() {
+    var ns = Object.keys(W.sel), again = W.rows.filter(function (r) { return W.sel[r.no] && r.lastReminder === S.today; }).length, mg = wMgrs();
+    show('wBulk', ns.length > 0);
+    $('wBulkInfo').textContent = ns.length + ' selected · ' + mg + ' manager' + (mg === 1 ? '' : 's') + (again ? ' · ' + again + ' already reminded today' : '');
+    $('wGo').textContent = 'Remind ' + mg + ' manager' + (mg === 1 ? '' : 's'); $('wGo').dataset.confirm = '';
+  }
+  function sendPend() {
+    var nos = Object.keys(W.sel), btn = $('wGo'), mg = wMgrs(); if (!nos.length) return;
+    if (btn.dataset.confirm !== '1') { btn.dataset.confirm = '1'; btn.textContent = 'Confirm: email ' + mg + ' manager' + (mg === 1 ? '' : 's') + ' about ' + nos.length + ' item' + (nos.length === 1 ? '' : 's'); return; }
+    btn.disabled = true; msg('wBulkMsg', 'info', 'Sending…');
+    call('acPendRemind', { args: { nos: nos, note: $('wNote').value.trim(), again: true } }).then(function (r) {
+      btn.disabled = false; W.sel = {}; r.skipped.forEach(function (x) { W.sel[x.no] = true; });
+      setPend(r.list);
+      msg('wBulkMsg', r.skipped.length ? 'warn' : 'ok', (r.managers ? r.managers + ' manager' + (r.managers === 1 ? '' : 's') + ' reminded about ' + r.done.length + ' item' + (r.done.length === 1 ? '' : 's') + '.' : 'No reminders sent.') +
+        (r.skipped.length ? '<br>Not sent: ' + r.skipped.map(function (x) { return esc(x.no) + ' — ' + esc(x.why); }).join('<br>') : ''));
+      if (!r.skipped.length) $('wNote').value = '';
+    }).catch(function (x) { btn.disabled = false; wBulk(); msg('wBulkMsg', 'err', esc(x.message)); });
   }
 
   // ---------------- client bills ----------------
