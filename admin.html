@@ -65,6 +65,11 @@ tr.tot td{font-weight:700;background:var(--soft)}
 .member:last-child{border-bottom:0}
 .member .nm{font-weight:700;color:var(--navy)}
 .member .acts{display:flex;gap:6px;flex-wrap:wrap}
+.medit{flex-basis:100%;background:#f6f8fa;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px}
+.medit .row{margin:0}
+.hol{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.hol .d{min-width:150px;font-weight:700;color:var(--navy)}.hol .d small{font-weight:400;color:var(--muted)}
+.hol .grow{flex:1;min-width:160px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
 .kpi{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
 .kpi b{display:block;font-size:22px;color:var(--navy);line-height:1.1}
@@ -93,6 +98,7 @@ canvas{max-width:100%}
       <button data-tab="upload">Bulk upload</button>
       <button data-tab="reports">Reports</button>
       <button data-tab="leave">Leave</button>
+      <button data-tab="hols">Holidays</button>
     </nav>
   </div>
 </header>
@@ -130,6 +136,11 @@ canvas{max-width:100%}
         <div class="row">
           <div><label>Email (for link, reminders, weekly summary)</label><input type="email" id="aEmail"></div>
           <div><label>Manager email (gets challenge alerts)</label><input type="email" id="aMgr"></div>
+        </div>
+        <div class="row">
+          <div><label>Birthday</label><input type="date" id="aBday"></div>
+          <div><label>Date of joining</label><input type="date" id="aDoj"></div>
+          <div><label>Biometric ID (code on the eSSL machine)</label><input type="text" id="aBio" maxlength="30"></div>
         </div>
         <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="aSend" checked> Email the personal link to them now</label>
         <div class="row" style="margin-top:6px"><button class="btn pri fit" id="aSave">Add member</button><button class="btn fit" id="aCancel">Cancel</button></div>
@@ -219,6 +230,22 @@ canvas{max-width:100%}
     <div id="rOut"></div>
   </section>
 
+  <section id="tab-hols" class="hidden">
+    <div class="card">
+      <h2>Holidays</h2>
+      <p class="sub">Holidays are skipped for reminders, missing-log alerts, leave counting and comp-off (work on a holiday earns one). Sundays are off anyway. Type the date as DD/MM/YYYY or pick it from the calendar, and pick a description from the list or type your own.</p>
+      <div class="row">
+        <div style="max-width:190px"><label>Date</label><input type="date" id="hDate"></div>
+        <div><label>Description</label><input type="text" id="hName" list="holNames" maxlength="80" placeholder="e.g. Diwali (Lakshmi Pujan)"></div>
+        <button class="btn pri fit" id="hAdd" style="align-self:flex-end">Add holiday</button>
+      </div>
+      <datalist id="holNames"><option>New Year's Day</option><option>Makar Sankranti</option><option>Republic Day</option><option>Maha Shivratri</option><option>Holi</option><option>Gudi Padwa</option><option>Ram Navami</option><option>Mahavir Jayanti</option><option>Good Friday</option><option>Dr. Ambedkar Jayanti</option><option>Maharashtra Day</option><option>Buddha Purnima</option><option>Ramzan Eid (Id-ul-Fitr)</option><option>Bakri Eid (Id-ul-Zuha)</option><option>Muharram</option><option>Independence Day</option><option>Parsi New Year</option><option>Raksha Bandhan</option><option>Ganesh Chaturthi</option><option>Id-e-Milad</option><option>Gandhi Jayanti</option><option>Dussehra</option><option>Diwali (Lakshmi Pujan)</option><option>Diwali (Balipratipada)</option><option>Bhai Dooj</option><option>Guru Nanak Jayanti</option><option>Christmas</option><option>Company holiday</option></datalist>
+      <div class="row" style="margin-top:6px"><div style="max-width:170px"><label>Show year</label><select id="hYear"></select></div></div>
+      <div id="hMsg"></div>
+      <div id="hList" style="margin-top:6px"></div>
+    </div>
+  </section>
+
   <section id="tab-leave" class="hidden">
     <div class="card">
       <h2>Leave dashboard</h2>
@@ -282,7 +309,7 @@ canvas{max-width:100%}
   function signOut(why) {
     if (S.session) call('edLogout').catch(function () {});
     S.session = null; try { localStorage.removeItem('qiAdmin'); } catch (e) {}
-    show('tabs', false); show('signout', false); ['team', 'fill', 'upload', 'reports', 'leave'].forEach(function (t) { show('tab-' + t, false); });
+    show('tabs', false); show('signout', false); ['team', 'fill', 'upload', 'reports', 'leave', 'hols'].forEach(function (t) { show('tab-' + t, false); });
     $('who').textContent = 'Editors of the master sheet';
     show('login', true); show('stepEmail', true); show('stepCode', false);
     msg('loginMsg', why ? 'info' : '', why ? esc(why) : '');
@@ -323,10 +350,11 @@ canvas{max-width:100%}
     }).catch(function (x) { if (S.session) msg('teamMsg', 'err', esc(x.message)); });
   }
   function tab(t) {
-    if (['team', 'fill', 'upload', 'reports', 'leave'].indexOf(t) < 0) t = 'team';
+    if (['team', 'fill', 'upload', 'reports', 'leave', 'hols'].indexOf(t) < 0) t = 'team';
+    if (t === 'hols' && S.cfg && !HOL) setTimeout(loadHols, 0);
     if (t === 'leave' && S.cfg && !LVD) setTimeout(runLeave, 0);
     [].forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === t); });
-    ['team', 'fill', 'upload', 'reports', 'leave'].forEach(function (x) { show('tab-' + x, x === t); });
+    ['team', 'fill', 'upload', 'reports', 'leave', 'hols'].forEach(function (x) { show('tab-' + x, x === t); });
     if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
   }
   $('tabs').onclick = function (ev) { var b = ev.target.closest('button'); if (b) tab(b.dataset.tab); };
@@ -343,22 +371,40 @@ canvas{max-width:100%}
     $('teamList').innerHTML = list.map(function (m) {
       return '<div class="member"><div class="grow"><div class="nm">' + esc(m.name) + (m.active ? '' : ' <span class="chip off">switched off</span>') + '</div>' +
         '<div class="small muted">' + esc(m.id) + ' · ' + esc(m.dept) + (m.email ? ' · ' + esc(m.email) : ' · <i>no email</i>') + '</div>' +
-        '<div class="small muted">Last logged: ' + (m.last && m.last !== '—' ? esc(prettyDate(m.last)) : '—') + ' · days logged in last 30: ' + m.days30 + '</div></div>' +
+        '<div class="small muted">Last logged: ' + (m.last && m.last !== '—' ? esc(prettyDate(m.last)) : '—') + ' · days logged in last 30: ' + m.days30 + '</div>' +
+        '<div class="small muted">' + [m.bday ? '🎂 ' + esc(dayMon(m.bday)) : '<i>no birthday</i>', m.doj ? 'joined ' + esc(prettyDate(m.doj)) : '<i>no joining date</i>', m.bio ? 'biometric ID ' + esc(m.bio) : '<i>no biometric ID</i>'].join(' · ') + '</div></div>' +
         '<div class="acts">' + (m.link ? '<button class="btn sm" data-a="copy" data-id="' + esc(m.id) + '">Copy link</button>' +
         '<button class="btn sm" data-a="mail" data-id="' + esc(m.id) + '"' + (m.email ? '' : ' disabled title="No email in the Team tab"') + '>Email link</button>' : '') +
-        '<button class="btn sm warn" data-a="new" data-id="' + esc(m.id) + '">' + (m.link ? 'New link' : 'Make link') + '</button></div></div>';
+        '<button class="btn sm warn" data-a="new" data-id="' + esc(m.id) + '">' + (m.link ? 'New link' : 'Make link') + '</button>' +
+        '<button class="btn sm" data-a="edit" data-id="' + esc(m.id) + '">Edit details</button>' +
+        '<button class="btn sm' + (m.active ? ' warn' : '') + '" data-a="status" data-id="' + esc(m.id) + '">' + (m.active ? 'Mark inactive' : 'Mark active') + '</button></div>' + memberPanel(m) + '</div>';
     }).join('') || '<p class="muted">No team members match.</p>';
+  }
+  var PANEL = { id: '', mode: '' };
+  function dayMon(d) { var p = d.split('-'); return (+p[2]) + ' ' + MON[+p[1] - 1]; }
+  function memberPanel(m) {
+    if (PANEL.id !== m.id) return '';
+    if (PANEL.mode === 'edit') return '<div class="medit"><div class="row">' +
+      '<div><label>Birthday</label><input type="date" id="eBday" value="' + esc(m.bday) + '" max="' + esc(S.today) + '"></div>' +
+      '<div><label>Date of joining</label><input type="date" id="eDoj" value="' + esc(m.doj) + '"></div>' +
+      '<div><label>Biometric ID</label><input type="text" id="eBio" maxlength="30" value="' + esc(m.bio) + '"></div></div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn pri fit" data-a="esave" data-id="' + esc(m.id) + '">Save</button><button class="btn fit" data-a="ecancel" data-id="' + esc(m.id) + '">Cancel</button>' +
+      '<span class="small muted" style="align-self:center">Birthday wishes and work-anniversary emails go out at about 8 am on the day; HR and the manager hear about anniversaries 3 days ahead.</span></div></div>';
+    return '<div class="medit"><b>' + (m.active ? 'Mark ' + esc(m.name) + ' inactive?' : 'Mark ' + esc(m.name) + ' active again?') + '</b>' +
+      '<div class="small muted" style="margin:2px 0 6px">' + (m.active ? 'Daily reminders, missing-log alerts and birthday / anniversary emails stop. Past entries stay.' : 'Reminders and alerts start again.') + ' Their manager (' + esc(m.mgr || 'default manager') + ') gets an email.</div>' +
+      '<div class="row"><div style="flex:2"><label>Note for the manager (optional)</label><input type="text" id="eNote" maxlength="300" placeholder="' + (m.active ? 'e.g. Resigned, last working day 30 Nov' : 'e.g. Back from long leave') + '"></div>' +
+      '<button class="btn pri fit" data-a="ssave" data-id="' + esc(m.id) + '" style="align-self:flex-end">' + (m.active ? 'Mark inactive' : 'Mark active') + '</button><button class="btn fit" data-a="ecancel" data-id="' + esc(m.id) + '" style="align-self:flex-end">Cancel</button></div></div>';
   }
   $('teamSearch').oninput = renderTeam;
   $('addToggle').onclick = function () { show('addForm', $('addForm').classList.contains('hidden')); $('aName').focus(); };
   $('aCancel').onclick = function () { show('addForm', false); };
   $('aSave').onclick = function () {
-    var v = { name: $('aName').value.trim(), dept: $('aDept').value.trim(), email: $('aEmail').value.trim(), mgr: $('aMgr').value.trim(), send: $('aSend').checked };
+    var v = { name: $('aName').value.trim(), dept: $('aDept').value.trim(), email: $('aEmail').value.trim(), mgr: $('aMgr').value.trim(), send: $('aSend').checked, bday: $('aBday').value, doj: $('aDoj').value, bio: $('aBio').value.trim() };
     if (!v.name || !v.dept) return msg('teamMsg', 'err', 'Name and department are required.');
     $('aSave').disabled = true; msg('teamMsg', 'info', 'Adding…');
     call('edAdd', { args: v }).then(function (r) {
       $('aSave').disabled = false; S.team = r.team; renderTeam(); fillMemberSelects();
-      ['aName', 'aEmail', 'aMgr'].forEach(function (id) { $(id).value = ''; });
+      ['aName', 'aEmail', 'aMgr', 'aBday', 'aDoj', 'aBio'].forEach(function (id) { $(id).value = ''; });
       msg('teamMsg', 'ok', '<b>' + esc(v.name) + '</b> added as ' + esc(r.member.id) + (r.member.sent ? ' · link emailed to ' + esc(v.email) : v.send && !v.email ? ' · no email given, so the link was not sent' : '') +
         '.<br><span class="small">Personal link: <a href="' + esc(r.member.link) + '" target="_blank" rel="noopener">' + esc(r.member.link) + '</a></span>');
     }).catch(function (x) { $('aSave').disabled = false; msg('teamMsg', 'err', esc(x.message)); });
@@ -374,6 +420,17 @@ canvas{max-width:100%}
       b.disabled = true;
       call('edEmailLink', { args: { id: m.id } }).then(function (r) { b.disabled = false; msg('teamMsg', r.sent ? 'ok' : 'err', r.sent ? 'Link emailed to <b>' + esc(r.to) + '</b>.' : 'The email could not be sent.'); })
         .catch(function (x) { b.disabled = false; msg('teamMsg', 'err', esc(x.message)); });
+    } else if (b.dataset.a === 'edit' || b.dataset.a === 'status') {
+      PANEL = PANEL.id === m.id && PANEL.mode === b.dataset.a ? { id: '', mode: '' } : { id: m.id, mode: b.dataset.a }; renderTeam();
+    } else if (b.dataset.a === 'ecancel') {
+      PANEL = { id: '', mode: '' }; renderTeam();
+    } else if (b.dataset.a === 'esave' || b.dataset.a === 'ssave') {
+      var st = b.dataset.a === 'ssave', args = st ? { id: m.id, active: !m.active, note: $('eNote').value.trim() } : { id: m.id, bday: $('eBday').value, doj: $('eDoj').value, bio: $('eBio').value.trim() };
+      b.disabled = true;
+      call('edUpdate', { args: args }).then(function (r) {
+        S.team = r.team; PANEL = { id: '', mode: '' }; renderTeam(); fillMemberSelects();
+        msg('teamMsg', 'ok', st ? '<b>' + esc(m.name) + '</b> is now ' + (args.active ? 'active' : 'inactive') + '; their manager has been emailed.' : 'Details saved for <b>' + esc(m.name) + '</b>.');
+      }).catch(function (x) { b.disabled = false; msg('teamMsg', 'err', esc(x.message)); });
     } else if (b.dataset.a === 'new') {
       if (m.link && armed !== b) { if (armed) armed.textContent = 'New link'; armed = b; b.textContent = 'Sure? Old link stops'; setTimeout(function () { if (armed === b) { b.textContent = 'New link'; armed = null; } }, 5000); return; }
       armed = null; b.disabled = true;
@@ -617,6 +674,56 @@ canvas{max-width:100%}
       saveBlob(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' }), 'upload check.csv');
     };
   }
+
+  // ---------------- holidays ----------------
+  var HOL = null, HEDIT = '';
+  function fmtD(d) { var p = d.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function loadHols() {
+    msg('hMsg', 'info', 'Loading…');
+    return call('edHolidays').then(function (r) { msg('hMsg'); HOL = r.holidays; renderHols(); }).catch(function (x) { msg('hMsg', 'err', esc(x.message)); });
+  }
+  function renderHols() {
+    var ys = {}, cy = S.today.slice(0, 4); ys[cy] = 1; ys[String(+cy + 1)] = 1; HOL.forEach(function (h) { ys[h.date.slice(0, 4)] = 1; });
+    var cur = $('hYear').value || cy;
+    $('hYear').innerHTML = Object.keys(ys).sort().map(function (y) { return '<option>' + y + '</option>'; }).join(''); $('hYear').value = cur;
+    var list = HOL.filter(function (h) { return h.date.slice(0, 4) === $('hYear').value; });
+    $('hList').innerHTML = (list.length ? list.map(function (h) {
+      var wd = DOW[new Date(h.date + 'T00:00:00Z').getUTCDay()], past = h.date < S.today;
+      if (HEDIT === h.date) return '<div class="hol"><input type="date" id="heDate" value="' + esc(h.date) + '" style="max-width:180px"><input type="text" id="heName" list="holNames" maxlength="80" value="' + esc(h.name) + '" class="grow">' +
+        '<button class="btn sm pri" data-h="save" data-d="' + esc(h.date) + '">Save</button><button class="btn sm" data-h="cancel">Cancel</button></div>';
+      return '<div class="hol"' + (past ? ' style="opacity:.6"' : '') + '><div class="d">' + esc(fmtD(h.date)) + ' <small>' + esc(wd) + '</small></div><div class="grow">' + esc(h.name) + (wd === 'Sun' ? ' <span class="small muted">(falls on a Sunday)</span>' : '') + '</div>' +
+        '<button class="btn sm" data-h="edit" data-d="' + esc(h.date) + '">Edit</button><button class="btn sm warn" data-h="del" data-d="' + esc(h.date) + '">Delete</button></div>';
+    }).join('') : '<p class="muted">No holidays entered for ' + esc($('hYear').value) + ' yet.</p>') + '<p class="small muted">' + list.length + ' holiday' + (list.length === 1 ? '' : 's') + ' in ' + esc($('hYear').value) + '.</p>';
+  }
+  var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  $('hYear').onchange = function () { HEDIT = ''; renderHols(); };
+  $('hAdd').onclick = function () {
+    var d = $('hDate').value, n = $('hName').value.trim();
+    if (!d) return msg('hMsg', 'err', 'Please enter the date (DD/MM/YYYY) or pick it from the calendar.');
+    if (!n) return msg('hMsg', 'err', 'Please add a description.');
+    $('hAdd').disabled = true;
+    call('edHolidaySave', { args: { date: d, name: n } }).then(function (r) {
+      $('hAdd').disabled = false; HOL = r.holidays; $('hYear').value = d.slice(0, 4); renderHols(); $('hDate').value = ''; $('hName').value = '';
+      msg('hMsg', r.sunday ? 'warn' : 'ok', esc(fmtD(d)) + ' added: ' + esc(n) + '.' + (r.sunday ? ' Note: it falls on a Sunday, which is off anyway.' : ''));
+    }).catch(function (x) { $('hAdd').disabled = false; msg('hMsg', 'err', esc(x.message)); });
+  };
+  var hArmed = null;
+  $('hList').onclick = function (ev) {
+    var b = ev.target.closest('button[data-h]'); if (!b) return;
+    var a = b.dataset.h, d = b.dataset.d;
+    if (a === 'edit') { HEDIT = d; renderHols(); }
+    else if (a === 'cancel') { HEDIT = ''; renderHols(); }
+    else if (a === 'save') {
+      b.disabled = true;
+      call('edHolidaySave', { args: { old: d, date: $('heDate').value, name: $('heName').value.trim() } }).then(function (r) { HOL = r.holidays; HEDIT = ''; renderHols(); msg('hMsg', 'ok', 'Holiday updated.'); })
+        .catch(function (x) { b.disabled = false; msg('hMsg', 'err', esc(x.message)); });
+    } else if (a === 'del') {
+      if (hArmed !== b) { hArmed = b; b.textContent = 'Sure?'; setTimeout(function () { if (hArmed === b) { b.textContent = 'Delete'; hArmed = null; } }, 4000); return; }
+      hArmed = null; b.disabled = true;
+      call('edHolidayDelete', { args: { date: d } }).then(function (r) { HOL = r.holidays; renderHols(); msg('hMsg', 'ok', esc(fmtD(d)) + ' is no longer a holiday.'); })
+        .catch(function (x) { b.disabled = false; msg('hMsg', 'err', esc(x.message)); });
+    }
+  };
 
   // ---------------- leave dashboard ----------------
   var LVD = null;
