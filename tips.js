@@ -1,4 +1,6 @@
 // NDT tip of the day: one per day in turn. Each tip is [method, tip, topic]. Add, edit or reorder freely.
+// Set to true once the tips have been reviewed; until then the card shows "Coming soon".
+window.QTS_TIPS_ON = false;
 window.QTS_TIPS = [
   ['UT', 'Calibrate on a block of the same material (or the same sound velocity) as the job, at a similar temperature. A wrong velocity puts every depth reading off.', 'Calibration'],
   ['UT', 'Use the same couplant for calibration and for the scan. A change of couplant changes the transfer and the signal height.', 'Couplant'],
