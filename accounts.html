@@ -71,6 +71,40 @@ tr.tot td{font-weight:700;background:var(--soft)}
 .act{display:grid;grid-template-columns:110px 110px 1fr 34px;gap:6px;margin-bottom:6px;align-items:start}
 .wk{display:grid;grid-template-columns:110px 1fr 34px;gap:6px;margin-bottom:6px}
 .x{border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;height:34px;color:var(--muted)}
+
+/* ----- side panels on wide screens ----- */
+.side{display:none}
+@media (min-width:1280px){
+  body.wide header .wrap{max-width:1632px}
+  .lay.on{display:grid;grid-template-columns:minmax(230px,280px) minmax(0,1fr) minmax(240px,310px);gap:18px;max-width:1660px;margin:0 auto;padding:0 14px;align-items:start}
+  .lay.on>main{max-width:none;margin:0;padding-left:0;padding-right:0;min-width:0}
+  .lay.on>.side{display:flex;flex-direction:column;gap:12px;position:sticky;top:calc(var(--hh,100px) + 4px);max-height:calc(100vh - var(--hh,100px) - 8px);overflow-y:auto;padding:12px 2px 24px;scrollbar-width:thin}
+}
+.sd{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;flex:none}
+.sd h4{margin:0 0 6px;font-size:16px;color:var(--navy);display:flex;align-items:center;gap:6px}.sd h4 span{flex:1}
+.sd .sub2{font-size:12px;color:var(--muted);margin:-2px 0 6px}
+.sd .big{font-size:26px;font-weight:700;color:var(--navy);line-height:1.1}
+.sd .ln{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.sd .ln:last-child{border-bottom:0}
+.sd .nt{font-size:12px;color:var(--muted);margin-top:6px}
+.sd a.lk{font-size:13px;font-weight:700;cursor:pointer}
+.bars{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:8px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+.bars i{display:block;width:100%;max-width:30px;border-radius:4px 4px 0 0;background:var(--navy);min-height:2px}
+.bars i.cur{background:var(--orange)}
+.bars span{font-size:11px;color:var(--muted)}.bars b{font-size:12px;color:var(--muted)}
+.stack{height:10px;display:flex;border-radius:99px;overflow:hidden;background:#f3c9b1;margin:6px 0 8px}.stack i{background:var(--navy)}
+.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.age{margin-top:8px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.age .tr{height:6px;background:#eef2f5;border-radius:99px;margin-top:3px}.age .tr i{display:block;height:6px;border-radius:99px}
+.fl{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.fl:last-child{border-bottom:0}
+.fl .top{display:flex;justify-content:space-between;gap:8px}
+.fl .why{font-size:13px;color:#8e3a0c;margin-top:2px}
+.fl .why.n{color:var(--muted)}
+.fl .btn{margin-top:5px}
+.kp{display:flex;gap:8px;text-align:center}.kp div{flex:1;border-radius:8px;padding:8px 4px}.kp b{display:block;font-size:20px}.kp span{font-size:12px}
+.kp .g{background:#eaf5ee;color:#1e6b3a}.kp .o{background:#fdebdd;color:#8e3a0c}
+.billed{font-size:12px;font-weight:700;color:#1e6b3a;white-space:nowrap}
 .hidden{display:none!important}
 .center{max-width:420px;margin:40px auto}
 .prog{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;background:var(--teal);width:0}
@@ -111,6 +145,8 @@ td.wrap{min-width:140px}
     </nav>
   </div>
 </header>
+<div class="lay" id="lay">
+<aside class="side" id="sideL" aria-label="Money at a glance"></aside>
 <main class="wrap">
   <!-- sign in -->
   <section id="login" class="center hidden">
@@ -243,6 +279,8 @@ td.wrap{min-width:140px}
     <div id="rOut"></div>
   </section>
 </main>
+<aside class="side" id="sideR" aria-label="Checks and client bills"></aside>
+</div>
 
 <script>
 (function () {
@@ -290,7 +328,7 @@ td.wrap{min-width:140px}
   function signOut(why) {
     if (S.session) call('acLogout').catch(function () {});
     S.session = null; try { localStorage.removeItem(KEY); } catch (e) {}
-    show('tabs', false); show('signout', false); ['pay', 'adv', 'bills', 'report'].forEach(function (t) { show('tab-' + t, false); });
+    show('tabs', false); show('signout', false); $('lay').classList.remove('on'); document.body.classList.remove('wide'); $('sideL').innerHTML = $('sideR').innerHTML = ''; ['pay', 'adv', 'bills', 'report'].forEach(function (t) { show('tab-' + t, false); });
     $('who').textContent = 'Client bills and claims reports';
     show('login', true); show('stepEmail', true); show('stepCode', false);
     msg('loginMsg', why ? 'info' : '', why ? esc(why) : '');
@@ -323,6 +361,7 @@ td.wrap{min-width:140px}
       S.email = r.email; S.today = r.today; S.cfg = { company: r.company }; S.options = r.options;
       $('who').textContent = r.email; show('signout', true); show('tabs', true);
       initPay(); initAdv(); initBills(); initReport();
+      sideStart();
       tab(location.hash.replace('#', '') || 'pay');
     }).catch(function (x) { if (S.session) msg('pMsg', 'err', esc(x.message)); });
   }
@@ -334,6 +373,71 @@ td.wrap{min-width:140px}
     if (t === 'adv' && A.inited && !A.loaded) { A.loaded = true; runAdv(); }
   }
   $('tabs').onclick = function (ev) { var b = ev.target.closest('button'); if (b) tab(b.dataset.tab); };
+
+
+  // ---------------- client bills: billed to the client ----------------
+  var BILL_OPEN = '';
+  function billCell(c) {
+    if (c.status !== 'Approved' && c.status !== 'Paid') return '';
+    if (c.billed) return '<span class="billed">✓ Billed ' + esc(prettyDate(c.billed.on)) + (c.billed.ref ? ' · ' + esc(c.billed.ref) : '') + '</span> <a href="#" class="small" data-unbill="' + esc(c.no) + '">undo</a>';
+    if (BILL_OPEN === c.no) return '<span style="display:inline-flex;gap:4px;align-items:center"><input type="text" id="billRef" placeholder="Bill / invoice no." maxlength="80" style="width:150px;min-height:28px;padding:2px 6px"><button class="btn sm pri" data-billsave="' + esc(c.no) + '">Save</button><button class="btn sm" data-billx="1">×</button></span>';
+    return '<button class="btn sm" data-bill="' + esc(c.no) + '">Mark billed to client</button>';
+  }
+  function billClick(ev) {
+    var t = ev.target.closest('[data-bill],[data-billsave],[data-billx],[data-unbill]'); if (!t) return;
+    ev.preventDefault();
+    if (t.dataset.bill) { BILL_OPEN = t.dataset.bill; renderBills(); var i = $('billRef'); if (i) { i.focus(); i.onkeydown = function (e) { if (e.key === 'Enter') { var sb = document.querySelector('[data-billsave]'); if (sb) sb.click(); } }; } return; }
+    if (t.dataset.billx) { BILL_OPEN = ''; renderBills(); return; }
+    var no = t.dataset.billsave || t.dataset.unbill, undo = !!t.dataset.unbill, ref = undo ? '' : ($('billRef') ? $('billRef').value.trim() : '');
+    t.disabled = true;
+    call('acBillMark', { args: { nos: [no], ref: ref, undo: undo } }).then(function () {
+      (B.claims || []).forEach(function (c) { if (c.no === no) c.billed = undo ? null : { on: S.today, ref: ref }; });
+      BILL_OPEN = ''; renderBills(); sideLoad(); msg('bMsg', 'ok', undo ? no + ' is no longer marked as billed.' : no + ' marked as billed to the client' + (ref ? ' (' + esc(ref) + ')' : '') + '.');
+    }).catch(function (x) { t.disabled = false; msg('bMsg', 'err', esc(x.message)); });
+  }
+
+  // ---------------- side panels (wide screens) ----------------
+  var SIDE = null, FL_OK = {};
+  try { FL_OK = JSON.parse(localStorage.getItem('qiAcFlagsOk') || '{}'); } catch (e) {}
+  function sideHH() { var h = document.querySelector('header'); if (h) document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px'); }
+  function sideStart() { $('lay').classList.add('on'); document.body.classList.add('wide'); sideHH(); window.addEventListener('resize', sideHH); sideLoad(); }
+  function sideLoad() { return call('acSide').then(function (r) { SIDE = r; renderSide(); }).catch(function (x) { $('sideL').innerHTML = '<div class="sd"><div class="msg err">' + esc(x.message) + '</div></div>'; }); }
+  function inr(v) { return '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN'); }
+  function k(v) { v = (Number(v) || 0) / 1000; return v >= 100 ? String(Math.round(v)) : String(Math.round(v * 10) / 10); }
+  function dS(d) { var p = d.split('-'); return (+p[2]) + ' ' + MON[+p[1] - 1]; }
+  function renderSide() {
+    if (!SIDE) return;
+    var X = SIDE, mx = Math.max.apply(null, X.months.map(function (m) { return m.amount; }).concat([1]));
+    var h = '<div class="sd"><h4><span>Monthly spend</span></h4><div class="sub2">Claims approved each month · ₹ thousand</div><div class="bars">' + X.months.map(function (m, i) {
+      return '<div title="' + esc(MON[+m.m.slice(5) - 1] + ' ' + m.m.slice(0, 4) + ': ' + inr(m.amount) + ' · ' + m.count + ' claim' + (m.count === 1 ? '' : 's')) + '"><span>' + k(m.amount) + '</span><i class="' + (i === X.months.length - 1 ? 'cur' : '') + '" style="height:' + Math.round(m.amount / mx * 84) + 'px"></i><b>' + MON[+m.m.slice(5) - 1] + '</b></div>';
+    }).join('') + '</div></div>';
+    var out = X.cash.approved + X.cash.pending, pct = out ? Math.round(X.cash.approved / out * 100) : 0;
+    h += '<div class="sd"><h4><span>Cash going out · next 2 weeks</span></h4><div class="big">' + inr(out) + '</div><div class="stack"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="ln"><span><i class="sw" style="background:var(--navy)"></i>Approved, not yet paid (' + X.cash.approvedCount + ')</span><b>' + inr(X.cash.approved) + '</b></div>' +
+      '<div class="ln"><span><i class="sw" style="background:#f3c9b1"></i>Waiting for approval (' + X.cash.pendingCount + ')</span><b>' + inr(X.cash.pending) + '</b></div>' +
+      '<div class="nt">Claims and advances in INR. <a class="lk" data-go="pay">Open Payments</a></div></div>';
+    var amx = Math.max.apply(null, X.advances.buckets.map(function (b) { return b.amount; }).concat([1])), col = ['#8fa3b8', '#3e5a78', 'var(--orange)', '#8e3a0c'];
+    h += '<div class="sd"><h4><span>Advances outstanding</span><b style="color:var(--navy)">' + inr(X.advances.total) + '</b></h4><div class="sub2">Paid and not yet adjusted in a claim</div><div class="age">' + X.advances.buckets.map(function (b, i) {
+      return '<div><div style="display:flex;justify-content:space-between"><span' + (i === 3 && b.count ? ' style="color:#8e3a0c;font-weight:700"' : '') + '>' + esc(b.label) + '</span><b>' + inr(b.amount) + ' · ' + b.count + '</b></div><div class="tr"><i style="width:' + Math.round(b.amount / amx * 100) + '%;background:' + col[i] + '"></i></div></div>';
+    }).join('') + '</div><a class="lk" data-go="adv" style="display:inline-block;margin-top:8px">Open Advances to settle</a></div>';
+    $('sideL').innerHTML = h;
+    var fl = X.flags.filter(function (f) { return !FL_OK[f.no + '|' + f.kind]; });
+    var r = '<div class="sd"><h4><span>Flagged for a second look</span></h4><div class="sub2">Open claims that look unusual</div>' + (fl.length ? fl.map(function (f) {
+      return '<div class="fl"><div class="top"><b style="color:var(--navy)">' + esc(f.no) + ' · ' + esc(f.name) + '</b><span>' + inr(f.amount) + '</span></div><div class="why">' + esc(f.why) + '</div>' +
+        '<button class="btn sm" data-ok="' + esc(f.no + '|' + f.kind) + '">Looks fine</button> ' + (f.status === 'Approved' ? '<button class="btn sm" data-find="' + esc(f.no) + '">Open in Payments</button>' : '<span class="small muted">waiting for manager</span>') + '</div>';
+    }).join('') : '<div class="small muted" style="padding:4px 0">Nothing flagged right now.</div>') + '<div class="nt">Possible duplicates, claims well above the person’s usual, and expenses on Sundays or holidays.</div></div>';
+    r += '<div class="sd"><h4><span>Claims vs timesheet</span></h4><div class="sub2">Where an open claim and that day’s log don’t agree</div>' + (X.vsTs.length ? X.vsTs.map(function (v) {
+      return '<div class="fl"><div class="top"><b style="color:var(--navy)">' + esc(v.name) + ' · ' + esc(dS(v.day)) + '</b><span>' + esc(v.cur === 'INR' ? inr(v.amount) : v.cur + ' ' + v.amount) + '</span></div><div class="why n">' + esc(v.head) + ' in ' + esc(v.no) + ', but ' + esc(v.why) + '</div></div>';
+    }).join('') + (X.vsCount > X.vsTs.length ? '<div class="nt">+ ' + (X.vsCount - X.vsTs.length) + ' more</div>' : '') : '<div class="small muted" style="padding:4px 0">Every open claim matches the timesheet.</div>') + '</div>';
+    var B2 = X.bills;
+    r += '<div class="sd"><h4><span>Client bills</span></h4><div class="kp"><div class="g"><b>' + B2.billed.count + '</b><span>billed this month · ' + inr(B2.billed.amount) + '</span></div><div class="o"><b>' + B2.pendingCount + '</b><span>still to bill · ' + inr(B2.pendingAmount) + '</span></div></div>' +
+      (B2.pending.length ? '<div style="margin-top:6px">' + B2.pending.map(function (p) { return '<div class="ln"><span>' + esc(p.customers || p.name) + ' <span class="small muted">' + esc(p.no) + '</span></span><b>' + inr(p.amount) + '</b></div>'; }).join('') + '</div>' : '') +
+      '<div class="nt">Approved invoiceable claims. Mark them billed in <a class="lk" data-go="bills">Client bills</a>.</div></div>';
+    $('sideR').innerHTML = r;
+    [].forEach.call(document.querySelectorAll('.side [data-go]'), function (a) { a.onclick = function () { tab(a.dataset.go); }; });
+    [].forEach.call($('sideR').querySelectorAll('[data-ok]'), function (b) { b.onclick = function () { FL_OK[b.dataset.ok] = 1; try { localStorage.setItem('qiAcFlagsOk', JSON.stringify(FL_OK)); } catch (e) {} renderSide(); }; });
+    [].forEach.call($('sideR').querySelectorAll('[data-find]'), function (b) { b.onclick = function () { tab('pay'); [].forEach.call(document.querySelectorAll('#pShow button'), function (x) { x.classList.toggle('on', x.dataset.v === 'topay'); }); $('pQ').value = b.dataset.find; $('pFrom').value = ''; $('pTo').value = ''; $('pKind').value = ''; runPay(); }; });
+  }
 
   // ---------------- payments ----------------
   var MODES = ['Bank transfer', 'UPI', 'Cheque', 'Cash', 'Other'];
@@ -541,7 +645,7 @@ td.wrap{min-width:140px}
       if (c.dataset.k) { if (c.checked) B.sel[c.dataset.k] = true; else delete B.sel[c.dataset.k]; renderBills(); }
       else if (c.dataset.c) { B.items.forEach(function (it) { if (it.no === c.dataset.c) { if (c.checked) B.sel[it.key] = true; else delete B.sel[it.key]; } }); renderBills(); }
     };
-    $('bList').onclick = function (ev) { var a = ev.target.closest('[data-view]'); if (a) { ev.preventDefault(); viewBill(a.dataset.view, +a.dataset.f); } };
+    $('bList').onclick = function (ev) { var a = ev.target.closest('[data-view]'); if (a) { ev.preventDefault(); viewBill(a.dataset.view, +a.dataset.f); return; } billClick(ev); };
     $('bMake').onclick = makePack;
   }
   function runBills() {
@@ -562,7 +666,7 @@ td.wrap{min-width:140px}
       var n = c.items.filter(function (it) { return B.sel[it.key]; }).length;
       var head = '<tr class="cl"><td><input type="checkbox" data-c="' + esc(c.no) + '"' + (n && n === c.items.length ? ' checked' : '') + ' aria-label="Select all lines of ' + esc(c.no) + '"></td>' +
         '<td colspan="3">' + esc(c.no) + ' · ' + esc(c.name) + ' <span class="muted small">' + esc(c.dept) + ' · ' + esc(String(c.dates).replace(/\d{4}-\d{2}-\d{2}/g, function (d) { return prettyDate(d); })) + '</span>' +
-        (c.status !== 'Approved' ? ' <span class="chip exists">' + esc(c.status.replace(' approval', '')) + '</span>' : '') + '</td>' +
+        (c.status !== 'Approved' ? ' <span class="chip exists">' + esc(c.status.replace(' approval', '')) + '</span>' : '') + ' ' + billCell(c) + '</td>' +
         '<td class="n">' + esc(Object.keys(c.totals).sort().map(function (k) { return money(k, c.totals[k]); }).join(' + ')) + '</td><td class="small muted">' + (n ? n + ' of ' + c.items.length : '') + '</td></tr>';
       return head + c.items.map(function (it) {
         return '<tr><td><input type="checkbox" data-k="' + esc(it.key) + '"' + (B.sel[it.key] ? ' checked' : '') + ' aria-label="Select"></td>' +
