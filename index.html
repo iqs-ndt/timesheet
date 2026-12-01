@@ -1499,8 +1499,9 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
       rows += '<div><span>' + DAYS[wday(dd)].slice(0, 3) + '</span><em><b class="' + (off ? 'lv' : '') + '" style="width:' + (off ? 100 : Math.min(100, Math.round(hr / 8 * 100))) + '%"></b></em><small>' + (off ? 'Leave' : hol[dd] ? 'Holiday' : x ? fmtH(hr * 60) + ' h' : dd > t ? '' : '–') + '</small></div>';
     }
     h += '<div class="sc"><h3><span>This week</span></h3><div class="wk">' + rows + '</div><div class="sm" style="margin-top:8px">' + (Math.round(tot * 10) / 10) + ' h logged · ' + logged + ' of ' + work + ' work days so far</div></div>';
-    var T = window.QTS_TIPS || [];
-    if (T.length && !hideTip()) {
+    var T = window.QTS_TIPS || [], tipsOn = window.QTS_TIPS_ON !== false;
+    if (!tipsOn && !hideTip()) h += '<div class="sc tip"><h3><span>NDT tip of the day</span></h3><p>Coming soon.</p></div>';
+    else if (T.length && !hideTip()) {
       var n = (((dnum(t) + tipShift) % T.length) + T.length) % T.length, tp = T[n];
       h += '<div class="sc tip"><h3><span>NDT tip of the day</span><small class="sm">' + (n + 1) + ' of ' + T.length + '</small></h3><span class="mth">' + esc(tp[0]) + '</span><p>' + esc(tp[1]) + '</p>' +
         '<div class="ft"><span class="sm">Topic: ' + esc(tp[2]) + '</span><button type="button" id="tipN">Next tip</button></div></div>';
