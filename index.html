@@ -137,6 +137,67 @@ if (!window.QTS_IOS) document.write('<link rel="manifest" href="manifest.webmani
   .muted{color:var(--muted);font-size:13px}
   .foot{text-align:center;margin-top:16px}
 
+
+  /* ===== side panels on wide screens (laptops); phones and tablets keep the single column ===== */
+  .side{display:none}
+  @media (min-width:1280px){
+    .side{display:flex;flex-direction:column;gap:14px;position:fixed;top:calc(var(--hh,118px) + 16px);bottom:86px;width:min(300px,calc(50vw - 392px));overflow-y:auto;z-index:3;padding:0 4px 10px;scrollbar-width:thin}
+    .side-l{left:calc(50% - 376px - min(300px,calc(50vw - 392px)))}
+    .side-r{right:calc(50% - 376px - min(300px,calc(50vw - 392px)))}
+  }
+  .sc{background:#fff;border:1px solid #e6ebf0;border-radius:10px;box-shadow:-3px 3px 13px rgba(0,0,0,.05);padding:12px 14px;flex:none}
+  .sc h3{margin:0 0 8px;font-size:15px;color:var(--navy);display:flex;align-items:center;gap:6px}
+  .sc h3 span{flex:1}
+  .sc .sm{font-size:12px;color:var(--muted)}
+  .sc .nv{border:0;background:#eef2f6;color:var(--navy);border-radius:7px;width:28px;height:26px;font-size:16px;line-height:1}
+  .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+  .cal .h{font-size:11px;font-weight:700;color:var(--muted);padding-bottom:2px}
+  .cal button{border:0;border-radius:6px;height:30px;font-size:13px;font-weight:700;background:#f4f6f8;color:var(--navy);padding:0}
+  .cal button.x{background:transparent;color:#c5ced8;cursor:default}
+  .cal button.ok{background:#dff3e9;color:#17694a}
+  .cal button.off{background:#e3ecfa;color:#2b5aa8}
+  .cal button.hol,.cal button.rest{background:transparent;color:#8a9aab;font-weight:400}
+  .cal button.miss{background:#fde6d8;color:#a8430f}
+  .cal button.today{box-shadow:inset 0 0 0 2px var(--orange)}
+  .cal button.sel{background:var(--navy);color:#fff}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:11px;color:var(--muted)}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  .wk{display:flex;flex-direction:column;gap:6px;font-size:13px}
+  .wk div{display:flex;align-items:center;gap:8px}
+  .wk span{width:30px;color:var(--muted);font-weight:700}
+  .wk em{flex:1;height:8px;background:#eef2f5;border-radius:99px;overflow:hidden;font-style:normal}
+  .wk em b{display:block;height:8px;background:var(--navy);border-radius:99px}
+  .wk em b.lv{background:#9db6e0}
+  .wk small{width:44px;text-align:right;color:var(--ink)}
+  .tip{background:var(--navy);color:#fff;border:0;position:relative;overflow:hidden}
+  .tip::after{content:"";position:absolute;right:0;top:0;width:64px;height:6px;background:var(--amber)}
+  .tip h3{color:#fff}
+  .tip .sm{color:#c9d4e0}
+  .tip .mth{display:inline-block;background:var(--orange);color:#fff;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;margin:2px 0 6px}
+  .tip p{margin:0;font-size:14px;line-height:1.45}
+  .tip .ft{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+  .tip button{background:transparent;color:#fff;border:1px solid #5b7590;border-radius:8px;padding:6px 11px;font-size:13px}
+  .nums{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .nums div{background:#f8f9fb;border-radius:8px;padding:9px 10px;border-top:4px solid var(--navy)}
+  .nums div.o{border-top-color:var(--orange)}
+  .nums b{display:block;font-size:22px;color:var(--navy)}
+  .nums small{font-size:12px;color:var(--muted)}
+  .lst{display:flex;flex-direction:column;font-size:13px;margin-top:8px}
+  .lst div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #eef2f5}
+  .lst div:last-child{border-bottom:0}
+  .lst .w{font-weight:700;white-space:nowrap}
+  .st-p{color:#8a5a00}.st-a{color:#17694a}
+  .settle{margin-top:8px;background:#fff4ec;border-radius:8px;padding:9px 10px;display:flex;align-items:center;gap:8px;font-size:13px;color:#8e3a0c}
+  .settle button{background:var(--orange);color:#fff;border:0;border-radius:8px;padding:7px 10px;font-weight:700;font-size:13px;white-space:nowrap}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 11px;font-size:13px;color:var(--navy);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chips button:hover{border-color:var(--navy)}
+  .up{display:flex;flex-direction:column;font-size:13px}
+  .up div{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid #eef2f5}
+  .up div:last-child{border-bottom:0}
+  .up b{width:52px;flex:none;color:var(--navy)}
+  .up b.t{color:var(--orange)}
+  .ann{margin-top:8px;background:#eef4f8;border-radius:8px;padding:9px 10px;font-size:13px;color:#2c5566;white-space:pre-line}
   /* ===== QInsight brand theme (QInsight design system: navy + orange, amber corner bars, Arial) ===== */
   :root{--ink:#2c3e50;--navy:#0e2841;--muted:#5a6a7a;--line:#dde3ea;--bg:#f8f9fb;--card:#fff;--teal:#0e2841;--teal2:#156082;--orange:#e97132;--amber:#f59a35;--green:#1f8a5b}
   html,body{font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;color:var(--ink)}
@@ -307,6 +368,9 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
     </div>
   </header>
 
+  <aside class="side side-l" id="sideL" aria-label="Calendar and tip of the day"></aside>
+  <aside class="side side-r" id="sideR" aria-label="My numbers and what is coming up"></aside>
+
   <main id="tab-log" class="wrap">
     <div class="datebar">
       <button class="nav" id="prev" aria-label="Previous day">‹</button>
@@ -363,6 +427,7 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
 <div id="toast"></div>
 <div class="ios" id="iosTip" hidden><button type="button" id="iosX" aria-label="Close">×</button><b>Install on your iPhone:</b> tap the <b>Share</b> button (square with an arrow ⬆︎) in Safari, then <b>Add to Home Screen</b>. Open it from the new QInsight Log icon from then on.</div>
 
+<script src="tips.js"></script>
 <script>
 (function () {
   'use strict';
@@ -939,12 +1004,12 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
     renderNotice(); renderBar();
   }
 
-  function renderAll() { renderHeader(); if (tab === 'log') renderLog(); else if (tab === 'hist') renderHist(); else if (tab === 'co') renderCo(); renderBar(); }
+  function renderAll() { renderHeader(); if (tab === 'log') renderLog(); else if (tab === 'hist') renderHist(); else if (tab === 'co') renderCo(); renderBar(); renderSide(); }
 
   // ---------- open a date ----------
   function openDate(d) {
     if (d > today()) d = today(); if (d < minDay()) d = minDay();
-    cur = d; renderLog(); window.scrollTo(0, 0);
+    cur = d; renderLog(); renderSide(); window.scrollTo(0, 0);
     if (navigator.onLine && (coReason(d) || (entry(d) && normType(entry(d).type) === 'Comp Off'))) coRefresh();
     var local = entry(d);
     if (!navigator.onLine || (local && (local.state === 'draft' || local.state === 'pending'))) return;
@@ -1027,7 +1092,7 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
     if (!navigator.onLine) return;
     api('history').then(function (r) {
       var h = {}; r.history.forEach(function (e) { h[e.date] = e; });
-      S.history = h; persist();
+      S.history = h; persist(); renderSide();
       // refresh local synced copies that may have been changed on another device
       if (tab === 'hist') renderHist(); else if (tab === 'co') renderCo();
     }).catch(function () {});
@@ -1090,7 +1155,7 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
     $('ttl').textContent = t === 'claims' ? 'Claims' : t === 'co' ? 'Leave & Comp-off' : 'Daily log';
     if (t !== 'claims' && window.QTSClaims) QTSClaims.hide();
     if (t === 'hist') { renderHist(); loadHistory(); } else if (t === 'co') { renderCo(); lvRefresh(true); loadHistory(); } else if (t === 'claims') { if (window.QTSClaims) QTSClaims.show(); else toast('Claims are loading… try again in a moment.'); } else renderLog();
-    renderBar(); window.scrollTo(0, 0);
+    renderBar(); renderSide(); window.scrollTo(0, 0);
   }
 
 
@@ -1357,6 +1422,7 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
     setInterval(function () { sync(); }, 60000);
     openDate(today());
     sync();
+    sideInit();
   }
   var lastToday = today();
 
@@ -1377,6 +1443,151 @@ textarea{padding:6px 9px;font-size:16px;min-height:46px;border-radius:8px}
     }
   }
   $('iosX').onclick = function () { $('iosTip').hidden = true; };
+
+
+  // ---------- side panels (wide screens only) ----------
+  var sideLast = 0, tipShift = 0, calMonth = '', lastSlotTa = null;
+  function wide() { return window.matchMedia && matchMedia('(min-width:1280px)').matches; }
+  function sideHeader() { var h = document.querySelector('#app header'); if (h) document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px'); }
+  function sideLoad(force) {
+    if (!navigator.onLine || !S.token || (!force && Date.now() - sideLast < 600000)) return;
+    sideLast = Date.now();
+    api('side').then(function (r) { S.side = { leave: r.leave, claims: r.claims || [], adv: r.adv || [], events: r.events || [], ann: r.ann || null, at: r.today }; persist(); renderSide(); }).catch(function () { sideLast = 0; });
+  }
+  function sideInit() {
+    sideHeader(); renderSide(); sideLoad(true);
+    if (wide()) loadHistory();
+    window.addEventListener('resize', function () { sideHeader(); renderSide(); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') sideLoad(); });
+    document.addEventListener('focusin', function (ev) { var t = ev.target; if (t && t.tagName === 'TEXTAREA' && t.closest && t.closest('.slot')) lastSlotTa = t; });
+  }
+  function srcOf(d) {
+    var loc = S.entries[d], srv = (S.history || {})[d];
+    if (loc && (loc.state === 'pending' || loc.state === 'synced' || loc.state === 'error')) return loc;
+    return srv || null;
+  }
+  function hoursOf(x) { return x.hours != null && x.state === undefined ? Number(x.hours) : workMinutes(normalize(x)) / 60; }
+  function firstLogged() { var f = null; Object.keys(S.history || {}).concat(Object.keys(S.entries)).forEach(function (d) { if (srcOf(d) && (!f || d < f)) f = d; }); return f; }
+  function dayClass(d, first) {
+    var hol = cfg().holidays || {}, x = srcOf(d), work = cfg().workDays.indexOf(wday(d)) >= 0 && !hol[d];
+    if (x) return isOff(x.type) && !x.half ? 'off' : 'ok';
+    if ((S.lvDays || {})[d]) return 'off';
+    if (hol[d]) return 'hol';
+    if (!work) return 'rest';
+    if (first && d >= first && d < today() && d >= minDay()) return 'miss';
+    return '';
+  }
+  function hideTip() { return /admin|\bhr\b|human resource|account|finance/i.test((S.profile && S.profile.dept) || ''); }
+  function renderSideL() {
+    var t = today(), ym = calMonth || t.slice(0, 7), y = +ym.slice(0, 4), mo = +ym.slice(5, 7), first = firstLogged(), hol = cfg().holidays || {};
+    var d1 = ym + '-01', lead = (wday(d1) + 6) % 7, days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    var h = '<div class="sc"><h3><span>' + MON[mo - 1] + ' ' + y + '</span><button class="nv" id="calP" aria-label="Previous month">‹</button><button class="nv" id="calN" aria-label="Next month"' + (ym >= t.slice(0, 7) ? ' disabled' : '') + '>›</button></h3><div class="cal">';
+    ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach(function (c) { h += '<div class="h">' + c + '</div>'; });
+    for (var i = 0; i < lead; i++) h += '<button class="x" tabindex="-1" aria-hidden="true"></button>';
+    for (var k = 1; k <= days; k++) {
+      var d = ym + '-' + pad(k), c = dayClass(d, first), tip = hol[d] || (c === 'ok' ? 'Logged' : c === 'off' ? 'Leave / comp-off' : c === 'miss' ? 'Not logged' : '');
+      h += '<button data-cd="' + d + '" class="' + c + (d === t ? ' today' : '') + (d === cur && tab === 'log' ? ' sel' : '') + '" title="' + esc(pretty(d) + (tip ? ' · ' + tip : '')) + '">' + k + '</button>';
+    }
+    h += '</div><div class="legend"><span><i style="background:#dff3e9"></i>Logged</span><span><i style="background:#e3ecfa"></i>Leave</span><span><i style="background:#fde6d8"></i>Not logged</span><span><i style="background:#fff;box-shadow:inset 0 0 0 2px var(--orange)"></i>Today</span></div></div>';
+    // this week, Monday to Saturday
+    var mon = addDays(t, -((wday(t) + 6) % 7)), tot = 0, logged = 0, work = 0, rows = '';
+    for (var j = 0; j < 6; j++) {
+      var dd = addDays(mon, j), x = srcOf(dd), isW = cfg().workDays.indexOf(wday(dd)) >= 0 && !hol[dd], off = x && isOff(x.type) && !x.half, hr = x && !off ? hoursOf(x) : 0;
+      if (isW && dd <= t) work++;
+      if (x) logged++;
+      tot += hr;
+      rows += '<div><span>' + DAYS[wday(dd)].slice(0, 3) + '</span><em><b class="' + (off ? 'lv' : '') + '" style="width:' + (off ? 100 : Math.min(100, Math.round(hr / 8 * 100))) + '%"></b></em><small>' + (off ? 'Leave' : hol[dd] ? 'Holiday' : x ? fmtH(hr * 60) + ' h' : dd > t ? '' : '–') + '</small></div>';
+    }
+    h += '<div class="sc"><h3><span>This week</span></h3><div class="wk">' + rows + '</div><div class="sm" style="margin-top:8px">' + (Math.round(tot * 10) / 10) + ' h logged · ' + logged + ' of ' + work + ' work days so far</div></div>';
+    var T = window.QTS_TIPS || [];
+    if (T.length && !hideTip()) {
+      var n = (((dnum(t) + tipShift) % T.length) + T.length) % T.length, tp = T[n];
+      h += '<div class="sc tip"><h3><span>NDT tip of the day</span><small class="sm">' + (n + 1) + ' of ' + T.length + '</small></h3><span class="mth">' + esc(tp[0]) + '</span><p>' + esc(tp[1]) + '</p>' +
+        '<div class="ft"><span class="sm">Topic: ' + esc(tp[2]) + '</span><button type="button" id="tipN">Next tip</button></div></div>';
+    }
+    $('sideL').innerHTML = h;
+    $('calP').onclick = function () { calMonth = addMonthsYm(ym, -1); renderSideL(); };
+    $('calN').onclick = function () { calMonth = addMonthsYm(ym, 1); renderSideL(); };
+    Array.prototype.forEach.call($('sideL').querySelectorAll('[data-cd]'), function (b) {
+      b.onclick = function () {
+        var d = b.dataset.cd;
+        if (d > today()) return toast('That day is still ahead.');
+        if (d < minDay()) return toast('You can open days from the last ' + cfg().editWindowDays + ' days.');
+        if (tab !== 'log') setTab('log'); openDate(d);
+      };
+    });
+    if ($('tipN')) $('tipN').onclick = function () { tipShift++; renderSideL(); };
+  }
+  function addMonthsYm(ym, n) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + pad(m + 1); }
+  function recentTasks() {
+    var seen = {}, out = [], t = today();
+    for (var k = 0; k <= 21 && out.length < 8; k++) {
+      var d = addDays(t, -k), x = srcOf(d) || (d === cur ? null : entry(d)); if (!x) continue;
+      var mp = x.map || {}, texts = (x.dayText ? [x.dayText] : []).concat(Object.keys(mp).sort(function (a, b) { return posOf(b) - posOf(a); }).map(function (q) { return mp[q]; }));
+      texts.forEach(function (v) {
+        v = String(v || '').split('\n')[0].trim(); var key = v.toLowerCase();
+        if (v.length < 3 || v === 'Lunch' || seen[key] || out.length >= 8) return;
+        seen[key] = 1; out.push(v.slice(0, 200));
+      });
+    }
+    return out;
+  }
+  function useTask(text) {
+    if (tab !== 'log') setTab('log');
+    var e = viewEntry(); if (isOff(e.type) && !e.half) return toast('This day is marked as leave. Change the day type first.');
+    var tas = Array.prototype.slice.call(document.querySelectorAll('#slots .slot textarea'));
+    var ta = lastSlotTa && document.body.contains(lastSlotTa) && !lastSlotTa.value.trim() ? lastSlotTa : null;
+    if (!ta) ta = tas.filter(function (x) { return !x.value.trim() && x.offsetParent !== null; })[0];
+    if (!ta) return toast('All visible time blocks are filled for this day.');
+    ta.value = text; ta.oninput(); ta.focus(); lastSlotTa = null;
+    var row = ta.closest('.slot'); toast('Added to the ' + (row ? row.querySelector('.time b').textContent : '') + ' block.');
+  }
+  function renderSideR() {
+    var V = S.side || {}, co = coData(), h = '', t = today();
+    var lvBal = V.leave && typeof V.leave.balance === 'number' ? V.leave.balance : (S.lv ? S.lv.balance : null);
+    var coExp = (co.items || []).filter(function (c) { return c.left > 0 && c.expires; }).map(function (c) { return c.expires; }).sort()[0];
+    h += '<div class="sc"><h3><span>My numbers</span></h3><div class="nums"><div><b>' + (lvBal == null ? '–' : fmtD(lvBal)) + '</b><small>leave days</small></div>' +
+      '<div class="o"><b>' + fmtD(co.balance || 0) + '</b><small>comp-off' + (coExp ? ' · use by ' + esc(pretty(coExp).split(', ')[1]) : '') + '</small></div></div>';
+    if (cfg().claimsOn) {
+      if ((V.claims || []).length) h += '<div class="lst">' + V.claims.map(function (c) {
+        var a = c.status === 'Approved'; return '<div><span>' + esc(c.no) + (c.amount ? ' · ' + esc(c.amount) : '') + '</span><span class="w ' + (a ? 'st-a' : 'st-p') + '">' + (a ? 'Approved · to be paid' : 'Waiting for approval') + '</span></div>';
+      }).join('') + '</div>';
+      (V.adv || []).filter(function (a) { return a.since !== null && a.since >= 0; }).slice(0, 2).forEach(function (a) {
+        h += '<div class="settle"><div style="flex:1"><b>Advance ' + esc(a.no) + '</b><br>' + (a.since === 0 ? 'Trip ended today' : 'Trip ended ' + a.since + ' day' + (a.since === 1 ? '' : 's') + ' ago') + (a.amount ? ' · ' + esc(a.amount) : '') + '</div><button type="button" data-settle="1">Settle now</button></div>';
+      });
+    }
+    h += '</div>';
+    var tasks = recentTasks();
+    if (tasks.length) h += '<div class="sc"><h3><span>Recent tasks</span></h3><div class="sm" style="margin:-4px 0 8px">Click a task to put it in the selected (or next empty) time block</div><div class="chips">' +
+      tasks.map(function (x, i) { return '<button type="button" data-task="' + i + '" title="' + esc(x) + '">' + esc(x.length > 38 ? x.slice(0, 36) + '…' : x) + '</button>'; }).join('') + '</div></div>';
+    // coming up (next 3 weeks)
+    var hol = cfg().holidays || {}, end = addDays(t, 21), up = [], me = S.profile && S.profile.name, lv = S.lvDays || {}, seenLv = {};
+    Object.keys(hol).forEach(function (d) { if (d >= t && d <= end) up.push({ d: d, h: 'Holiday · ' + esc(hol[d]) }); });
+    Object.keys(lv).sort().forEach(function (d) {
+      if (d < t || d > end || seenLv[lv[d].no]) return; seenLv[lv[d].no] = 1;
+      var last = d; while (lv[addDays(last, 1)] && lv[addDays(last, 1)].no === lv[d].no) last = addDays(last, 1);
+      up.push({ d: d, h: 'Your approved leave' + (last !== d ? ' till ' + esc(pretty(last)) : '') + ' (' + esc(lv[d].no) + ')' });
+    });
+    (V.events || []).forEach(function (e) {
+      if (e.date < t || e.date > end) return;
+      var mine = e.name === me;
+      up.push({ d: e.date, h: e.kind === 'bday' ? (mine ? 'Your birthday 🎂' : 'Birthday: <b>' + esc(e.name) + '</b>') : (mine ? 'You complete ' + e.years + ' year' + (e.years === 1 ? '' : 's') + ' 🎉' : '<b>' + esc(e.name) + '</b> completes ' + e.years + ' year' + (e.years === 1 ? '' : 's')) });
+    });
+    up.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+    if (up.length || V.ann) {
+      h += '<div class="sc"><h3><span>Coming up</span></h3>' + (up.length ? '<div class="up">' + up.slice(0, 6).map(function (u) {
+        return '<div><b class="' + (u.d === t ? 't' : '') + '">' + (u.d === t ? 'Today' : esc(pretty(u.d).replace(/^(\w{3}), (\d+) (\w{3})$/, '$1 $2'))) + '</b><span>' + u.h + '</span></div>';
+      }).join('') + '</div>' : '<div class="sm">Nothing in the next three weeks.</div>') +
+        (V.ann ? '<div class="ann"><b>From admin:</b> ' + esc(V.ann.text) + '</div>' : '') + '</div>';
+    }
+    $('sideR').innerHTML = h;
+    Array.prototype.forEach.call($('sideR').querySelectorAll('[data-task]'), function (b) { b.onclick = function () { useTask(tasks[+b.dataset.task]); }; });
+    Array.prototype.forEach.call($('sideR').querySelectorAll('[data-settle]'), function (b) { b.onclick = function () { setTab('claims'); }; });
+  }
+  function renderSide() {
+    if (!started || !S.config || !wide()) return;
+    try { renderSideL(); renderSideR(); } catch (err) { console.error('Side panels: ' + err); }
+  }
 
   // bridge for the Claims tab (claims.js)
   window.QTS = { api: api, S: function () { return S; }, persist: persist, toast: toast, today: today, addDays: addDays, pretty: pretty, stamp: stamp, tab: function () { return tab; } };
