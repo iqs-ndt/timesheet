@@ -843,9 +843,14 @@ canvas{max-width:100%}
     $('hAdd').disabled = true;
     call('edHolidaySave', { args: { date: d, name: n } }).then(function (r) {
       $('hAdd').disabled = false; HOL = r.holidays; $('hYear').value = d.slice(0, 4); renderHols(); $('hDate').value = ''; $('hName').value = '';
-      msg('hMsg', r.sunday ? 'warn' : 'ok', esc(fmtD(d)) + ' added: ' + esc(n) + '.' + (r.sunday ? ' Note: it falls on a Sunday, which is off anyway.' : ''));
+      msg('hMsg', r.sunday ? 'warn' : 'ok', esc(fmtD(d)) + ' added: ' + esc(n) + '.' + (r.sunday ? ' Note: it falls on a Sunday, which is off anyway.' : '') + keptNote(r));
     }).catch(function (x) { $('hAdd').disabled = false; msg('hMsg', 'err', esc(x.message)); });
   };
+  function keptNote(r) {
+    if (!r.kept) return '';
+    var nm = r.keptNames || [], list = nm.slice(0, 6).join(', ') + (nm.length > 6 ? ' and ' + (nm.length - 6) + ' more' : '');
+    return '<br>' + r.kept + (r.kept === 1 ? ' person had' : ' people had') + ' already logged work for that day (' + esc(list) + '). It stays a working day for them, and their entries are kept. Everyone else gets the holiday.';
+  }
   var hArmed = null;
   $('hList').onclick = function (ev) {
     var b = ev.target.closest('button[data-h]'); if (!b) return;
@@ -854,7 +859,7 @@ canvas{max-width:100%}
     else if (a === 'cancel') { HEDIT = ''; renderHols(); }
     else if (a === 'save') {
       b.disabled = true;
-      call('edHolidaySave', { args: { old: d, date: $('heDate').value, name: $('heName').value.trim() } }).then(function (r) { HOL = r.holidays; HEDIT = ''; renderHols(); msg('hMsg', 'ok', 'Holiday updated.'); })
+      call('edHolidaySave', { args: { old: d, date: $('heDate').value, name: $('heName').value.trim() } }).then(function (r) { HOL = r.holidays; HEDIT = ''; renderHols(); msg('hMsg', 'ok', 'Holiday updated.' + keptNote(r)); })
         .catch(function (x) { b.disabled = false; msg('hMsg', 'err', esc(x.message)); });
     } else if (a === 'del') {
       if (hArmed !== b) { hArmed = b; b.textContent = 'Sure?'; setTimeout(function () { if (hArmed === b) { b.textContent = 'Delete'; hArmed = null; } }, 4000); return; }
