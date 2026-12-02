@@ -98,6 +98,7 @@
     if (d.prevFY) h += '<div class="banner err"><b>Previous financial year.</b> This includes dates before ' + esc(pretty(V.fyStart)) + '. Accepting it needs your explicit approval.</div>';
     if (V.status === 'Rejected') h += '<div class="banner err">Rejected by ' + esc(V.decidedBy) + (V.decidedOn ? ' on ' + esc(String(V.decidedOn).slice(0, 10)) : '') + (V.comment ? ': “' + esc(V.comment) + '”' : '') + '</div>';
     if (V.status === 'Approved' || V.status === 'Paid') h += '<div class="banner ok">Approved by ' + esc(V.decidedBy) + (V.decidedOn ? ' on ' + esc(String(V.decidedOn).slice(0, 10)) : '') + (V.comment ? ': “' + esc(V.comment) + '”' : '') + '</div>';
+    if (V.status === 'Dismissed') h += '<div class="banner warn"><b>Dismissed by accounts</b>' + (V.dismissed && V.dismissed.on ? ' on ' + esc(String(V.dismissed.on).slice(0, 10)) : '') + (V.dismissed && V.dismissed.approvedBy ? ', after ' + esc(V.dismissed.approvedBy) + ' approved it' : '') + '. It will not be paid as it is.' + (V.dismissed && V.dismissed.reason ? ' Reason: “' + esc(V.dismissed.reason) + '”' : '') + '</div>';
     if (V.status === 'Withdrawn') h += '<div class="banner info"><b>Withdrawn</b> by ' + esc(V.member.name) + (V.decidedOn ? ' on ' + esc(String(V.decidedOn).slice(0, 10)) : '') + '. Nothing to approve.</div>';
     if (V.status === 'Paid') h += '<div class="banner ok"><b>Paid</b> ' + esc(V.paidText || '') + ' on ' + esc(pretty(V.paidOn)) + (V.paymentRef ? ' · ref ' + esc(V.paymentRef) : '') + '</div>';
 
