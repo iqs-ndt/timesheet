@@ -276,7 +276,7 @@
     }).join('') + '<button type="button" class="plus" data-act="addLine" data-path="' + path + '">+ ' + esc(opt.addLabel || 'Add line') + '</button>';
   }
   function statusChip(st) {
-    var cls = /pending/i.test(st) ? 'st-p' : /approved/i.test(st) ? 'st-a' : /reject/i.test(st) ? 'st-r' : /paid/i.test(st) ? 'st-d' : /withdrawn/i.test(st) ? 'st-w' : 'st-dr';
+    var cls = /pending/i.test(st) ? 'st-p' : /approved/i.test(st) ? 'st-a' : /reject/i.test(st) ? 'st-r' : /paid/i.test(st) ? 'st-d' : /withdrawn|dismissed/i.test(st) ? 'st-w' : 'st-dr';
     return '<span class="st ' + cls + '">' + esc(st) + '</span>';
   }
 
@@ -312,13 +312,14 @@
           (r.settledBy ? '<tr><td>Adjusted in</td><td>' + esc(r.settledBy) + '</td></tr>' : '') +
           '<tr><td>Submitted</td><td>' + esc(String(r.submitted).slice(0, 16)) + (r.revision > 1 ? ' (rev ' + r.revision + ')' : '') + '</td></tr></table>' +
           (r.comment ? '<div class="cm"><b>Manager:</b> ' + esc(r.comment) + '</div>' : '') +
+          (r.status === 'Dismissed' ? '<div class="cm"><b>Dismissed by accounts:</b> ' + esc(r.dismissed || '') + '<br>It will not be paid as it is. You can correct it and resubmit; it goes back to your manager.</div>' : '') +
           '<div class="cl-acts">' + (r.view ? '<a href="' + esc(r.view) + '" target="_blank" rel="noopener">View full ' + (r.kind === 'advance' ? 'request' : 'claim') + '</a>' : '') +
-          (r.status === 'Rejected' || r.status === 'Withdrawn' ? '<button type="button" class="pri" data-act="resubmit" data-no="' + esc(r.no) + '">Edit &amp; resubmit</button>' : '') +
+          (r.status === 'Rejected' || r.status === 'Withdrawn' || r.status === 'Dismissed' ? '<button type="button" class="pri" data-act="resubmit" data-no="' + esc(r.no) + '">Edit &amp; resubmit</button>' : '') +
           (r.status === 'Pending approval' ? '<button type="button" class="wd" data-act="withdraw" data-no="' + esc(r.no) + '">Withdraw</button>' : '') + '</div></div>';
       }
       return '<div class="row" data-act="toggleRec" data-no="' + esc(r.no) + '"><div class="g"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small>' + statusChip(r.status) + '</div><div class="amt">' + esc(shownAmt) + '</div></div>' + det;
     }).join('') + '</div>';
-    h += '<p class="muted foot">Your manager approves each claim; accounts is copied. You can withdraw a claim until your manager acts on it. Rejected or withdrawn claims can be edited and resubmitted.</p>';
+    h += '<p class="muted foot">Your manager approves each claim; accounts is copied. You can withdraw a claim until your manager acts on it. Rejected, withdrawn or dismissed claims can be edited and resubmitted.</p>';
     root.innerHTML = h;
   }
   function kindName(k) { return k === 'local' ? 'Local conveyance' : k === 'outstation' ? 'Outstation conveyance' : 'Advance request'; }
