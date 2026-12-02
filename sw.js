@@ -1,6 +1,6 @@
 // QInsight Daily Log: offline support.
 // Bump VERSION whenever you upload changed app files, so phones pick up the new version.
-var VERSION = 'qts-v24';
+var VERSION = 'qts-v25';
 var SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo.png', './claims.js', './tips.js'];
 
 self.addEventListener('install', function (e) {
