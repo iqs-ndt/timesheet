@@ -121,7 +121,9 @@ tr.pf td{background:#fffaf3;border-bottom:2px solid var(--amber)}
 .pform .amts{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
 .pform .amts>div{width:170px}
 .pform .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.chip.topay{background:#fff4e5;color:#8a5200}.chip.paid{background:#e8f5ee;color:#1d5e40}
+.chip.topay{background:#fff4e5;color:#8a5200}.chip.paid{background:#e8f5ee;color:#1d5e40}.chip.dis{background:#f1eef6;color:#5b4a7a}
+.dform{display:flex;flex-direction:column;gap:8px;max-width:640px}.dform textarea{width:100%;min-height:62px;font:inherit;padding:8px;border:1px solid var(--line,#d5dde5);border-radius:8px}.dform .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dreason{margin-top:3px;font-style:italic}
 td.acts{white-space:nowrap}
 .bulk{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;background:#fffaf3;border:1px solid #f3d9b8;border-radius:10px;padding:8px 10px;margin-top:8px}
 .bulk>div{min-width:140px}
@@ -205,10 +207,10 @@ td.wrap{min-width:140px}
   <section id="tab-pay" class="hidden">
     <div class="card">
       <h2>Payments</h2>
-      <p class="sub">Claims and advances approved by the manager wait here. Mark them as paid with the payment date, mode and reference: the employee gets the usual "paid" email, and the sheet and totals update. A payment entered by mistake can be corrected or undone.</p>
+      <p class="sub">Claims and advances approved by the manager wait here. Mark them as paid with the payment date, mode and reference: the employee gets the usual "paid" email, and the sheet and totals update. A payment entered by mistake can be corrected or undone.<br>An approved item that should not be paid (for example, one submitted while learning the system) can be <b>dismissed</b>: it is not paid, the employee and their manager get an email with your reason, and the employee can correct and resubmit it.</p>
       <div class="kpis" id="pKpis"></div>
       <div class="row">
-        <div style="min-width:260px"><label>Show</label><div class="seg" id="pShow"><button data-v="topay" class="on">To pay</button><button data-v="paid">Paid</button><button data-v="all">Both</button></div></div>
+        <div style="min-width:340px"><label>Show</label><div class="seg" id="pShow"><button data-v="topay" class="on">To pay</button><button data-v="paid">Paid</button><button data-v="all">Both</button><button data-v="dismissed">Dismissed</button></div></div>
         <div style="max-width:190px"><label>Type</label><select id="pKind"><option value="">Claims and advances</option><option value="claim">Claims</option><option value="advance">Advances</option></select></div>
       </div>
       <div class="row">
@@ -228,6 +230,9 @@ td.wrap{min-width:140px}
         <div style="max-width:160px"><label>Mode</label><select id="pbMode"></select></div>
         <div style="flex:1"><label>Reference (UTR / cheque no.)</label><input type="text" id="pbRef" maxlength="150"></div>
         <button class="btn pri" id="pbGo" style="flex:none">Mark as paid</button>
+        <button class="btn" id="pbDis" style="flex:none">Dismiss…</button>
+        <div class="hidden" id="pbDisBox" style="flex-basis:100%"><div class="dform"><label for="pbDisWhy">Reason for dismissing (the employees and their managers will see it)</label><textarea id="pbDisWhy" maxlength="500" placeholder="e.g. Trial entry made while learning the system. Please submit the actual claim again."></textarea>
+          <div class="acts"><button class="btn warn" id="pbDisGo">Dismiss selected</button><button class="btn" id="pbDisX">Cancel</button><span class="small muted">They will not be paid. Each employee can correct and resubmit.</span></div></div></div>
       </div>
       <div id="pBulkMsg"></div>
     </div>
@@ -469,7 +474,7 @@ td.wrap{min-width:140px}
   function initPay() {
     if (P.inited) return; P.inited = true;
     segInit('pShow');
-    $('pShow').addEventListener('click', function () { msg('pBulkMsg'); $('pFromL').textContent = segVal('pShow') === 'topay' ? 'Approved from' : segVal('pShow') === 'paid' ? 'Paid from' : 'Approved / paid from'; runPay(); });
+    $('pShow').addEventListener('click', function () { msg('pBulkMsg'); var v = segVal('pShow'); $('pFromL').textContent = v === 'topay' ? 'Approved from' : v === 'paid' ? 'Paid from' : v === 'dismissed' ? 'Dismissed from' : 'Approved / paid from'; runPay(); });
     $('pKind').onchange = runPay; $('pRun').onclick = runPay;
     $('pQ').onkeydown = function (ev) { if (ev.key === 'Enter') runPay(); };
     $('pbMode').innerHTML = MODES.map(function (m) { return '<option>' + m + '</option>'; }).join('');
@@ -483,8 +488,13 @@ td.wrap{min-width:140px}
       else if (a === 'cancel') { P.open = ''; renderPay(); }
       else if (a === 'save') savePay(no, b);
       else if (a === 'undo') undoPay(no, b);
+      else if (a === 'dismiss') { P.open = P.open === no + '|dismiss' ? '' : no + '|dismiss'; renderPay(); var t = $('pd_why'); if (t) t.focus(); }
+      else if (a === 'dodismiss') dismissOne(no, b);
     };
     $('pbGo').onclick = bulkPay;
+    $('pbDis').onclick = function () { show('pbDisBox', true); $('pbDisWhy').focus(); };
+    $('pbDisX').onclick = function () { show('pbDisBox', false); };
+    $('pbDisGo').onclick = bulkDismiss;
     runPay();
   }
   function payArgs() { return { show: segVal('pShow'), kind: $('pKind').value, q: $('pQ').value.trim(), from: $('pFrom').value, to: $('pTo').value }; }
@@ -495,7 +505,8 @@ td.wrap{min-width:140px}
       P.rows = r.rows; var keep = {}; r.rows.forEach(function (x) { if (P.sel[x.no] && x.status === 'Approved') keep[x.no] = true; }); P.sel = keep;
       if (P.open && !r.rows.some(function (x) { return P.open.indexOf(x.no + '|') === 0; })) P.open = '';
       var t = r.toPay.totals, ks = Object.keys(t).sort();
-      $('pKpis').innerHTML = '<div class="kpi"><b>' + r.toPay.count + '</b><span>waiting to be paid' + (segVal('pShow') !== 'paid' && ($('pQ').value || $('pKind').value || $('pFrom').value || $('pTo').value) ? ' (in this filter)' : '') + '</span></div>' +
+      if (segVal('pShow') === 'dismissed') $('pKpis').innerHTML = '<div class="kpi"><b>' + r.rows.length + '</b><span>dismissed' + ($('pQ').value || $('pKind').value || $('pFrom').value || $('pTo').value ? ' (in this filter)' : '') + '</span></div>';
+      else $('pKpis').innerHTML = '<div class="kpi"><b>' + r.toPay.count + '</b><span>waiting to be paid' + (segVal('pShow') !== 'paid' && ($('pQ').value || $('pKind').value || $('pFrom').value || $('pTo').value) ? ' (in this filter)' : '') + '</span></div>' +
         (ks.length ? ks.map(function (k) { return '<div class="kpi"><b>' + esc(money(k, t[k]).replace(/\.00$/, '')) + '</b><span>to pay in ' + esc(k) + '</span></div>'; }).join('') : (segVal('pShow') === 'paid' ? '' : '<div class="kpi"><b>✓</b><span>nothing waiting</span></div>'));
       $('pCount').textContent = r.rows.length ? r.rows.length + (r.more ? '+ (first 500 shown — narrow the filter)' : '') + ' ' + (r.rows.length === 1 ? 'item' : 'items') : '';
       show('pBox', true); renderPay();
@@ -505,20 +516,26 @@ td.wrap{min-width:140px}
   function pd(d) { return d ? prettyDate(d) : ''; }
   function splitRef(ref) { var m = String(ref || '').match(/^(.+?) – (.*)$/); if (m && MODES.indexOf(m[1]) >= 0) return { mode: m[1], ref: m[2] }; if (MODES.indexOf(ref) >= 0) return { mode: ref, ref: '' }; return { mode: ref ? 'Other' : 'Bank transfer', ref: ref || '' }; }
   function renderPay() {
-    if (!P.rows.length) { $('pList').innerHTML = '<tr><td colspan="7" class="muted">' + (segVal('pShow') === 'topay' ? 'Nothing is waiting to be paid.' : 'Nothing found.') + '</td></tr>'; renderBulk(); syncAll(); return; }
+    if (!P.rows.length) { $('pList').innerHTML = '<tr><td colspan="7" class="muted">' + (segVal('pShow') === 'topay' ? 'Nothing is waiting to be paid.' : segVal('pShow') === 'dismissed' ? 'Nothing has been dismissed.' : 'Nothing found.') + '</td></tr>'; renderBulk(); syncAll(); return; }
     $('pList').innerHTML = P.rows.map(function (r) {
-      var paid = r.status === 'Paid';
+      var paid = r.status === 'Paid', dis = r.status === 'Dismissed', dm = r.dismissed || {};
       var main = '<tr data-row="' + esc(r.no) + '">' +
-        '<td>' + (paid ? '' : '<input type="checkbox" data-p="' + esc(r.no) + '"' + (P.sel[r.no] ? ' checked' : '') + '>') + '</td>' +
+        '<td>' + (paid || dis ? '' : '<input type="checkbox" data-p="' + esc(r.no) + '"' + (P.sel[r.no] ? ' checked' : '') + '>') + '</td>' +
         '<td style="white-space:nowrap"><b>' + esc(r.no) + '</b><div class="small muted">' + esc(r.kind === 'Advance' ? 'Advance' : r.type + ' claim') + (r.dates ? ' · ' + esc(String(r.dates).replace(/\d{4}-\d{2}-\d{2}/g, pd)) : '') + '</div></td>' +
         '<td class="wrap">' + esc(r.name) + '<div class="small muted">' + esc(r.dept) + (r.customers ? ' · ' + esc(r.customers) : '') + '</div></td>' +
         '<td class="small">' + esc(pd(r.decidedOn)) + '<div class="muted">' + esc(r.decidedBy) + '</div></td>' +
         '<td class="n">' + esc(amtText(r.due)) + (r.kind === 'Claim' && r.net && r.net !== r.approved ? '<div class="small muted">approved ' + esc(r.approved) + ', less advance</div>' : '') + '</td>' +
-        '<td class="small">' + (paid ? '<span class="chip paid">Paid</span> ' + esc(pd(r.paidOn)) + '<div><b>' + esc(r.paidText) + '</b></div><div class="muted">' + esc(r.ref || '') + '</div>' + (r.settledBy ? '<div class="muted">adjusted in ' + esc(r.settledBy) + '</div>' : '') : '<span class="chip topay">To pay</span>') + '</td>' +
-        '<td class="acts">' + (paid ? '<button class="btn sm" data-a="edit" data-no="' + esc(r.no) + '">Edit</button> <button class="btn sm warn" data-a="undo" data-no="' + esc(r.no) + '">Undo</button>'
-          : '<button class="btn sm pri" data-a="pay" data-no="' + esc(r.no) + '">Mark paid</button>') +
+        '<td class="small">' + (dis ? '<span class="chip dis">Dismissed</span> ' + esc(pd(String(dm.on || '').slice(0, 10))) + '<div class="muted">by ' + esc(dm.by || 'accounts') + '</div><div class="dreason">“' + esc(dm.reason || '') + '”</div>' : paid ? '<span class="chip paid">Paid</span> ' + esc(pd(r.paidOn)) + '<div><b>' + esc(r.paidText) + '</b></div><div class="muted">' + esc(r.ref || '') + '</div>' + (r.settledBy ? '<div class="muted">adjusted in ' + esc(r.settledBy) + '</div>' : '') : '<span class="chip topay">To pay</span>') + '</td>' +
+        '<td class="acts">' + (dis ? '' : paid ? '<button class="btn sm" data-a="edit" data-no="' + esc(r.no) + '">Edit</button> <button class="btn sm warn" data-a="undo" data-no="' + esc(r.no) + '">Undo</button>'
+          : '<button class="btn sm pri" data-a="pay" data-no="' + esc(r.no) + '">Mark paid</button> <button class="btn sm" data-a="dismiss" data-no="' + esc(r.no) + '">Dismiss</button>') +
         (r.view ? ' <a class="small" href="' + esc(r.view) + '" target="_blank" rel="noopener">Details &amp; receipts</a>' : '') + '</td></tr>';
       var form = '';
+      if (P.open === r.no + '|dismiss') {
+        form = '<tr class="pf"><td></td><td colspan="6"><div class="dform"><label for="pd_why">Why is ' + esc(r.no) + ' being dismissed? ' + esc(r.name) + ' and their manager will see this.</label>' +
+          '<textarea id="pd_why" maxlength="500" placeholder="e.g. Trial entry made while learning the system. Please submit the actual claim again."></textarea>' +
+          '<div class="acts"><button class="btn warn" data-a="dodismiss" data-no="' + esc(r.no) + '">Dismiss ' + esc(r.no) + '</button><button class="btn" data-a="cancel">Cancel</button>' +
+          '<span class="small muted">It will not be paid. ' + esc(String(r.name).split(' ')[0]) + ' can correct it and resubmit; it then goes back to the manager.</span></div><div id="pd_msg"></div></div></td></tr>';
+      }
       if (P.open === r.no + '|pay' || P.open === r.no + '|edit') {
         var ed = P.open.slice(-4) === 'edit', sr = splitRef(ed ? r.ref : ''), vals = ed ? r.paid : r.due;
         form = '<tr class="pf"><td></td><td colspan="6"><div class="pform">' +
@@ -541,6 +558,7 @@ td.wrap{min-width:140px}
     show('pBulk', ns.length > 0);
     $('pBulkInfo').textContent = ns.length + ' selected · ' + amtText(t);
     $('pbGo').textContent = 'Mark ' + ns.length + ' as paid'; $('pbGo').dataset.confirm = '';
+    $('pbDisGo').textContent = 'Dismiss ' + ns.length + ' selected'; if (!ns.length) show('pbDisBox', false);
   }
   function savePay(no, btn) {
     var ed = P.open === no + '|edit', paid = {};
@@ -563,6 +581,29 @@ td.wrap{min-width:140px}
     call('acPayUndo', { args: { no: no } }).then(function () {
       return runPay().then(function () { msg('pMsg', 'ok', esc(no) + ' is back to "approved, to pay". No email was sent.'); });
     }).catch(function (x) { btn.disabled = false; msg('pMsg', 'err', esc(x.message)); });
+  }
+  function dismissOne(no, btn) {
+    var why = $('pd_why').value.trim();
+    if (why.length < 5) { msg('pd_msg', 'err', 'Please write a short reason (at least a few words).'); $('pd_why').focus(); return; }
+    msg('pBulkMsg'); btn.disabled = true; msg('pd_msg', 'info', 'Dismissing…');
+    call('acDismiss', { args: { no: no, reason: why } }).then(function (r) {
+      P.open = ''; delete P.sel[no];
+      return runPay().then(function () { msg('pMsg', 'ok', esc(no) + ' dismissed. ' + (r.done[0] && r.done[0].mailed ? 'The employee and their manager have been emailed.' : 'No email could be sent (no email address on file).') + ' You can see it under “Dismissed”.'); });
+    }).catch(function (x) { btn.disabled = false; msg('pd_msg', 'err', esc(x.message)); });
+  }
+  function bulkDismiss() {
+    var nos = Object.keys(P.sel), btn = $('pbDisGo'), why = $('pbDisWhy').value.trim();
+    if (!nos.length) return;
+    if (why.length < 5) { msg('pBulkMsg', 'err', 'Please write a short reason for dismissing (at least a few words).'); $('pbDisWhy').focus(); return; }
+    if (btn.dataset.confirm !== '1') { btn.dataset.confirm = '1'; btn.textContent = 'Confirm: dismiss ' + nos.length + ' and email the employees'; return; }
+    btn.disabled = true; msg('pBulkMsg', 'info', 'Dismissing ' + nos.length + '…');
+    call('acDismiss', { args: { nos: nos, reason: why } }).then(function (r) {
+      btn.disabled = false; btn.dataset.confirm = ''; P.sel = {}; r.failed.forEach(function (f) { P.sel[f.no] = true; });
+      if (!r.failed.length) { $('pbDisWhy').value = ''; show('pbDisBox', false); }
+      return runPay().then(function () {
+        msg('pBulkMsg', r.failed.length ? 'warn' : 'ok', r.done.length + ' dismissed; the employees and their managers have been emailed.' + (r.failed.length ? '<br>Not done: ' + r.failed.map(function (f) { return esc(f.no) + ' — ' + esc(f.error); }).join('<br>') : ''));
+      });
+    }).catch(function (x) { btn.disabled = false; btn.dataset.confirm = ''; renderBulk(); msg('pBulkMsg', 'err', esc(x.message)); });
   }
   function bulkPay() {
     var nos = Object.keys(P.sel), btn = $('pbGo');
