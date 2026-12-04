@@ -42,6 +42,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(21,96,130,.25);bo
 .btn.pri:hover{background:#1b3a5c}
 .btn.warn{color:var(--red);border-color:#e3b9b3}
 .btn.sm{padding:3px 9px;font-size:14px}
+.lvc{display:flex;flex-direction:column;gap:8px;max-width:640px;padding:4px 0}.lvc .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .btn:disabled{opacity:.5;cursor:default}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
 .row>*{flex:1;min-width:140px}
@@ -870,7 +871,7 @@ canvas{max-width:100%}
   };
 
   // ---------------- leave dashboard ----------------
-  var LVD = null;
+  var LVD = null, LVC = '';
   function lMembers() {
     if (!S.team) return;
     var d = $('lDept').value, cur = $('lMember').value;
@@ -889,7 +890,7 @@ canvas{max-width:100%}
   function lSplit(a) { var p = []; if (a.coDays) p.push(lN(a.coDays) + ' comp-off'); if (a.paid) p.push(lN(a.paid) + ' leave'); if (a.lwp) p.push(lN(a.lwp) + ' LWP'); return p.join(' + '); }
   function runLeave() {
     $('lRun').disabled = true; msg('lMsg', 'info', 'Working out balances…');
-    call('edLeave', { args: { fy: $('lFy').value, dept: $('lDept').value, id: $('lMember').value } }).then(function (r) {
+    return call('edLeave', { args: { fy: $('lFy').value, dept: $('lDept').value, id: $('lMember').value } }).then(function (r) {
       $('lRun').disabled = false; msg('lMsg'); LVD = r; $('lXlsx').disabled = false;
       var cur = $('lFy').value; $('lFy').innerHTML = r.fys.slice().reverse().map(function (f) { return '<option>' + f + '</option>'; }).join(''); $('lFy').value = cur && r.fys.indexOf(cur) >= 0 ? cur : r.fy;
       renderLeave(r);
@@ -908,6 +909,9 @@ canvas{max-width:100%}
       }).join('') + '</tbody></table></div><p class="muted small">Generated ' + esc(r.generated) + '. "Paid out 31 Mar" shows the excess above 21 at the end of this financial year (projected until then). Click a name for the month-by-month statement.</p></div>';
     if (r.pending.length) h += '<div class="card"><h3 style="margin-top:0">Waiting for the manager</h3><div class="tbl short"><table><thead><tr><th>No</th><th>Employee</th><th>Dates</th><th class="n">Days</th><th>Reason</th><th>Manager</th><th>Applied</th></tr></thead><tbody>' +
       r.pending.map(function (a) { return '<tr><td>' + esc(a.no) + '</td><td>' + esc(a.name) + '</td><td>' + esc(lSpan(a)) + '</td><td class="n">' + lN(a.days) + '</td><td>' + esc(a.reason) + '</td><td>' + esc(a.mgr) + '</td><td>' + esc(String(a.applied).slice(0, 10)) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    if (r.approved && r.approved.length) h += '<div class="card"><h3 style="margin-top:0">Approved leave · last 30 days and upcoming</h3><p class="muted small">If a leave is not going ahead (or was approved by mistake), cancel it here. The employee gets an email with your reason, copied to their manager and HR.</p><div class="tbl"><table><thead><tr><th>No</th><th>Employee</th><th>Dates</th><th class="n">Days</th><th>Counted as</th><th>Reason</th><th></th></tr></thead><tbody>' +
+      r.approved.map(function (a) { return '<tr><td>' + esc(a.no) + '</td><td>' + esc(a.name) + '<div class="small muted">' + esc(a.dept) + '</div></td><td>' + esc(lSpan(a)) + (a.half ? '<div class="small muted">' + esc(a.half) + '</div>' : '') + '</td><td class="n">' + lN(a.days) + '</td><td>' + esc(lSplit(a)) + '</td><td>' + esc(a.reason) + '</td><td><button class="btn sm warn" data-lvc="' + esc(a.no) + '">Cancel…</button></td></tr>' + lvcForm(a, 7); }).join('') +
+      '</tbody></table></div></div>';
     if (r.detail) {
       var d = r.detail, x = r.rows[0];
       h += '<div class="card"><h3 style="margin-top:0">' + esc(x.name) + ' · FY ' + esc(r.fy) + ' statement</h3><div class="tbl short"><table><thead><tr><th>Month</th><th class="n">Opening</th><th class="n">Credited</th><th class="n">Leave</th><th class="n">Comp-off</th><th class="n">LWP</th><th class="n">Paid out</th><th class="n">Closing</th></tr></thead><tbody>' +
@@ -916,11 +920,30 @@ canvas{max-width:100%}
         '<h3>Leave days</h3><div class="tbl short"><table><thead><tr><th>Date</th><th class="n">Leave</th><th class="n">Comp-off</th><th class="n">With pay</th><th class="n">LWP</th><th>From</th></tr></thead><tbody>' +
         (d.days.length ? d.days.map(function (y) { return '<tr' + (y.future ? ' class="muted"' : '') + '><td>' + esc(y.d) + (y.future ? ' (planned)' : '') + '</td><td class="n">' + (y.leave || '') + '</td><td class="n">' + (y.comp || '') + '</td><td class="n">' + (y.paid || '') + '</td><td class="n"' + (y.lwp ? ' style="color:var(--red);font-weight:700"' : '') + '>' + (y.lwp || '') + '</td><td class="small">' + esc(y.src) + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="muted">No leave in this year.</td></tr>') + '</tbody></table></div>' +
         '<h3>Applications</h3><div class="tbl short"><table><thead><tr><th>No</th><th>Dates</th><th class="n">Days</th><th>Status</th><th>Counted as</th><th>Reason</th><th>Decided</th></tr></thead><tbody>' +
-        (d.apps.length ? d.apps.map(function (a) { return '<tr><td>' + esc(a.no) + '</td><td>' + esc(lSpan(a)) + (a.half ? '<div class="small muted">' + esc(a.half) + '</div>' : '') + '</td><td class="n">' + lN(a.days) + '</td><td>' + esc(a.status) + '</td><td>' + esc(a.status === 'Approved' ? lSplit(a) : '') + '</td><td>' + esc(a.reason) + (a.note ? '<div class="small muted">Manager: ' + esc(a.note) + '</div>' : '') + '</td><td class="small">' + esc(String(a.decided).slice(0, 10)) + '</td></tr>'; }).join('') : '<tr><td colspan="7" class="muted">No applications.</td></tr>') + '</tbody></table></div></div>';
+        (d.apps.length ? d.apps.map(function (a) { return '<tr><td>' + esc(a.no) + '</td><td>' + esc(lSpan(a)) + (a.half ? '<div class="small muted">' + esc(a.half) + '</div>' : '') + '</td><td class="n">' + lN(a.days) + '</td><td>' + esc(a.status) + (a.status === 'Approved' ? ' <button class="btn sm warn" data-lvc="' + esc(a.no) + '">Cancel…</button>' : '') + '</td><td>' + esc(a.status === 'Approved' ? lSplit(a) : '') + '</td><td>' + esc(a.reason) + (a.note ? '<div class="small muted">Manager: ' + esc(a.note) + '</div>' : '') + (a.cancel ? '<div class="small muted">Cancelled by ' + esc(a.cancel.by) + ': ' + esc(a.cancel.reason) + '</div>' : '') + '</td><td class="small">' + esc(String(a.decided).slice(0, 10)) + '</td></tr>' + lvcForm(a, 7); }).join('') : '<tr><td colspan="7" class="muted">No applications.</td></tr>') + '</tbody></table></div></div>';
     }
     $('lOut').innerHTML = h;
+    if (LVC && $('lvcWhy')) $('lvcWhy').focus();
     [].forEach.call($('lOut').querySelectorAll('[data-lv]'), function (a) { a.onclick = function (ev) { ev.preventDefault(); $('lDept').value = ''; lMembers(); $('lMember').value = a.dataset.lv; runLeave(); window.scrollTo(0, 0); }; });
   }
+  function lvcForm(a, cols) {
+    if (LVC !== a.no) return '';
+    return '<tr class="pf"><td colspan="' + cols + '"><div class="lvc"><label for="lvcWhy">Why is ' + esc(a.no) + ' (' + esc(lSpan(a)) + ') being cancelled? The employee and their manager will see this.</label>' +
+      '<textarea id="lvcWhy" maxlength="500" placeholder="e.g. Leave not taken: came to the office on these days."></textarea>' +
+      '<div class="acts"><button class="btn warn" data-lvgo="' + esc(a.no) + '">Cancel ' + esc(a.no) + '</button><button class="btn" data-lvx="1">Keep it</button>' +
+      '<span class="small muted">Comp-offs held for days not yet logged go back to the balance. Days already logged in the timesheet stay as logged.</span></div><div id="lvcMsg"></div></div></td></tr>';
+  }
+  $('lOut').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-lvc],[data-lvgo],[data-lvx]'); if (!b) return;
+    if (b.dataset.lvc) { LVC = LVC === b.dataset.lvc ? '' : b.dataset.lvc; renderLeave(LVD); return; }
+    if (b.dataset.lvx) { LVC = ''; renderLeave(LVD); return; }
+    var no = b.dataset.lvgo, why = $('lvcWhy').value.trim();
+    if (why.length < 5) { msg('lvcMsg', 'err', 'Please write a short reason (at least a few words).'); $('lvcWhy').focus(); return; }
+    b.disabled = true; msg('lvcMsg', 'info', 'Cancelling…');
+    call('edLvCancel', { args: { no: no, reason: why } }).then(function (r) {
+      LVC = ''; return runLeave().then(function () { msg('lMsg', 'ok', esc(r.cancelled) + ' cancelled. The employee, their manager and HR have been emailed.' + (r.logged.length ? '<br>Note: ' + r.logged.length + ' of its days were already logged as leave / comp-off in the timesheet (' + esc(r.logged.join(', ')) + '); they stay as logged. Use “Fill in a day” if any should change.' : '')); });
+    }).catch(function (x) { b.disabled = false; msg('lvcMsg', 'err', esc(x.message)); });
+  });
   $('lXlsx').onclick = function () {
     var r = LVD; if (!r) return;
     lib('xlsx').then(function () {
