@@ -1374,7 +1374,7 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
     }
     var apps = V ? V.apps.filter(function (a) { return a.status !== 'Withdrawn' || a.applied >= addDays(today(), -14); }) : [];
     h += '<div class="co-sec">My leave applications</div><div class="card co-list">' + (!V ? '<div class="co-empty">Loading…</div>' : apps.length ? apps.map(function (a) {
-      var line = a.status === 'Approved' ? (lvPartsTxt(a.coDays, a.paid, a.lwp) || 'Counted in your daily log') : a.status === 'Rejected' ? 'Not approved' + (a.note ? ': ' + esc(a.note) : '') : a.status === 'Pending' ? 'Waiting for your manager' : esc(a.status);
+      var line = a.status === 'Approved' ? (lvPartsTxt(a.coDays, a.paid, a.lwp) || 'Counted in your daily log') : a.status === 'Rejected' ? 'Not approved' + (a.note ? ': ' + esc(a.note) : '') : a.status === 'Pending' ? 'Waiting for your manager' : a.status === 'Cancelled' && a.cancel ? 'Cancelled by HR: ' + esc(a.cancel.reason) : esc(a.status);
       var btn = a.status === 'Pending' ? '<button type="button" class="cobtn alt" data-lvw="' + esc(a.no) + '">Withdraw</button>' : (a.status === 'Approved' && a.from > today() ? '<button type="button" class="cobtn alt" data-lvc="' + esc(a.no) + '">Cancel</button>' : '');
       return '<div class="co-row"><div class="s"><b>' + esc(lvSpan(a)) + ' · ' + fmtD(a.days) + ' day' + (a.days === 1 ? '' : 's') + '</b>' + esc(a.no) + (a.half ? ' · ' + esc(a.half) : '') + ' · ' + line + (a.reason ? '<br>' + esc(a.reason) : '') + '</div>' + lvStatusBadge(a.status) + btn + '</div>';
     }).join('') : '<div class="co-empty">No leave applications yet.</div>') + '</div>';
