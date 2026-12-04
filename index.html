@@ -1100,7 +1100,7 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
     api('get', { date: d }).then(function (r) {
       var now = entry(asked);
       if (now && now.state !== 'synced' && now.state !== 'error') return; // user started typing meanwhile
-      if (r.entry) { var re = r.entry; S.entries[asked] = { type: normType(re.type), half: re.half || '', workType: re.workType || '', block: re.block || 120, map: re.map || {}, dayText: re.dayText || '', invoiceable: re.invoiceable || '', work: Array.isArray(re.work) ? re.work : undefined, manDays: re.manDays || '', client: re.client || '', lunch: re.lunch || LC().start, summary: re.summary, updatedAt: re.updatedAt, hours: re.hours, coAgainst: re.coAgainst || '', state: 'synced' }; }
+      if (r.entry) { var re = r.entry; S.entries[asked] = { type: normType(re.type), half: re.half || '', workType: re.workType || '', block: re.block || 120, map: re.map || {}, dayText: re.dayText || '', invoiceable: re.invoiceable || '', work: Array.isArray(re.work) ? re.work : undefined, manDays: re.manDays || '', client: re.client || '', lunch: re.lunch || LC().start, summary: re.summary, updatedAt: re.updatedAt, hours: re.hours, coAgainst: re.coAgainst || (normType(re.type) === 'Comp Off' && coLegacy(asked) ? 'pre' : ''), state: 'synced' }; }
       else if (now && now.state === 'synced') delete S.entries[asked];
       persist();
       delete openGroups['early' + asked]; delete openGroups['late' + asked]; delete openGroups['night' + asked];
@@ -1127,8 +1127,8 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
         return toast(bad);
       }
     }
-    if (coNeeded(e) && !coAvail(cur, e.half ? 0.5 : 1).length) return toast('No approved comp-off is available for this day. Choose Leave, or wait for your manager to approve a comp-off.');
-    if (coNeeded(e) && !e.coAgainst) { var av0 = coAvail(cur, e.half ? 0.5 : 1); e.coAgainst = av0[0].no; }
+    if (coNeeded(e) && !coLegacy(cur) && !coAvail(cur, e.half ? 0.5 : 1).length) return toast('No approved comp-off is available for this day. Choose Leave, or wait for your manager to approve a comp-off.');
+    if (coNeeded(e) && !e.coAgainst) { var av0 = coAvail(cur, e.half ? 0.5 : 1); e.coAgainst = av0.length ? av0[0].no : 'pre'; }
     if (entry(cur) && entry(cur).state === 'synced') return toast('Already submitted. Edit something to update it.');
     var x = S.entries[cur] || (S.entries[cur] = e);
     x.state = 'pending'; x.editedAt = Date.now(); persist();
@@ -1243,11 +1243,12 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
 
 
   // ---------- comp-off ----------
-  function coCfg() { return cfg().compOff || { minHours: 8, expiryDays: 90, start: '2026-11-28' }; }
+  function coCfg() { return cfg().compOff || { minHours: 8, expiryDays: 90, start: '2026-11-28', open: '2026-11-01' }; }
+  function coLegacy(d) { return d < coCfg().start; }   // before the comp-off go-live: picking a comp-off is optional
   function coData() { return S.co || { items: [], balance: 0, pending: 0 }; }
   function coReason(d) { var hol = cfg().holidays || {}; return hol[d] ? 'Holiday: ' + hol[d] : (wday(d) === 0 ? 'Sunday' : ''); }
   function coItemFor(d) { return coData().items.filter(function (x) { return x.worked === d && x.status !== 'Withdrawn'; })[0] || null; }
-  function coNeeded(e) { return normType(e.type) === 'Comp Off' && cur >= coCfg().start; }
+  function coNeeded(e) { return normType(e.type) === 'Comp Off' && cur >= (coCfg().open || coCfg().start); }
   function coAvail(d, units) {
     return coData().items.filter(function (x) {
       var left = (x.status === 'Approved' || x.status === 'Used' ? (x.left || 0) : 0) + ((x.used || {})[d] || 0);
@@ -1265,6 +1266,13 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
   function coPickHtml(e) {
     if (!coNeeded(e)) return '';
     var units = e.half ? 0.5 : 1, av = coAvail(cur, units), D = coData();
+    if (coLegacy(cur)) {
+      if (e.coAgainst !== 'pre' && !av.some(function (x) { return x.no === e.coAgainst; })) e.coAgainst = av.length ? av[0].no : 'pre';
+      return '<div class="copick"><div class="hw">Which comp-off is this?</div><select id="coSel" aria-label="Comp-off to use">' + av.map(function (x) {
+        return '<option value="' + esc(x.no) + '"' + (x.no === e.coAgainst ? ' selected' : '') + '>Earned on ' + esc(pretty(x.worked) + ' · ' + x.reason.replace(/^Holiday: /, '') + ' · ' + coLeftFor(x, cur) + ' left') + '</option>'; }).join('') +
+        '<option value="pre"' + (e.coAgainst === 'pre' ? ' selected' : '') + '>Earned before this app started (not in the list)</option></select>' +
+        '<small>' + (av.length ? 'Pick the comp-off you are using so it comes off your balance; your manager and HR get an FYI email. ' : '') + 'Choose “earned before this app started” for a comp-off that was agreed before ' + esc(pretty(coCfg().start)) + '; it does not change your balance.</small></div>';
+    }
     if (!av.length) return '<div class="copick"><small class="warn">No approved comp-off is available for this day' + (D.pending ? ' (' + D.pending + ' waiting for your manager)' : '') + '. Choose Leave instead, or wait for the approval.</small></div>';
     if (!e.coAgainst || !av.some(function (x) { return x.no === e.coAgainst; })) e.coAgainst = av[0].no;
     return '<div class="copick"><div class="hw">Use the comp-off earned on</div><select id="coSel" aria-label="Comp-off to use">' + av.map(function (x) {
