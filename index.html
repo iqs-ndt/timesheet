@@ -1464,6 +1464,8 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
       var d = addDays(today(), -k), why = coReason(d); if (!why || coItemFor(d)) continue;
       var hrs = dayHours(d); if (hrs != null && hrs >= min) claimable.push({ d: d, why: why, hrs: hrs });
     }
+    // older days that HR filled in recently: the server lists them (claimable for 30 days after HR entered them)
+    (D.late || []).forEach(function (x) { if (!coItemFor(x.d) && !claimable.some(function (c) { return c.d === x.d; })) claimable.push({ d: x.d, why: x.why, hrs: x.hrs }); });
     var h = lvHtml();
     if (claimable.length) h += '<div class="co-sec">Days you can claim</div><div class="card co-list">' + claimable.map(function (c) {
       return '<div class="co-row"><div class="s"><b>' + esc(pretty(c.d, true)) + '</b>' + esc(c.why) + ' · ' + (Math.round(c.hrs * 100) / 100) + ' h worked</div><button type="button" class="cobtn" data-coc="' + c.d + '"' + (coBusy ? ' disabled' : '') + '>Claim</button></div>'; }).join('') + '</div>';
