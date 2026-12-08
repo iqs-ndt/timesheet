@@ -55,3 +55,10 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { upgrade(); });
   else upgrade();
 })();
+/* HelpDesk "?" button on every page (module HD): loads hd-widget.js once. */
+(function () {
+  if (window.QHD_LOADING || /helpdesk\.html$/.test(location.pathname)) return;
+  window.QHD_LOADING = true;
+  var s = document.createElement('script'); s.src = 'hd-widget.js'; s.defer = true;
+  (document.head || document.documentElement).appendChild(s);
+})();
