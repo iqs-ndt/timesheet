@@ -23,13 +23,13 @@
     '<g class="qscan-probe"><polygon points="43,52 33,78 53,78" fill="#E97132" opacity=".16"/>' +
     '<rect x="30" y="24" width="26" height="22" rx="4" fill="#0E2841"/><rect x="30" y="46" width="26" height="5" fill="#F59A35"/>' +
     '<rect x="40" y="12" width="6" height="12" rx="2" fill="#0E2841"/></g>' +
-    '<rect x="20" y="96" width="260" height="106" rx="8" fill="#0E2841"/>' +
-    '<g stroke="#FFFFFF" stroke-opacity=".08" stroke-width="1"><line x1="20" y1="122" x2="280" y2="122"/><line x1="20" y1="148" x2="280" y2="148"/>' +
+    '<rect x="20.5" y="96.5" width="259" height="105" rx="8" fill="#F8F9FB" stroke="#C5CED8"/>' +
+    '<g stroke="#0E2841" stroke-opacity=".07" stroke-width="1"><line x1="20" y1="122" x2="280" y2="122"/><line x1="20" y1="148" x2="280" y2="148"/>' +
     '<line x1="20" y1="174" x2="280" y2="174"/><line x1="72" y1="96" x2="72" y2="202"/><line x1="124" y1="96" x2="124" y2="202"/>' +
     '<line x1="176" y1="96" x2="176" y2="202"/><line x1="228" y1="96" x2="228" y2="202"/></g>' +
-    '<path d="M28 186 L40 186 Q44 186 45 160 Q46 112 48 112 Q50 112 51 160 Q52 186 56 186 L238 186 Q242 186 243 168 Q244 134 246 134 Q248 134 249 168 Q250 186 254 186 L272 186" fill="none" stroke="#F59A35" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<path d="M28 186 L40 186 Q44 186 45 160 Q46 112 48 112 Q50 112 51 160 Q52 186 56 186 L238 186 Q242 186 243 168 Q244 134 246 134 Q248 134 249 168 Q250 186 254 186 L272 186" fill="none" stroke="#0E2841" stroke-width="2.2" stroke-linecap="round"/>' +
     '<path class="qscan-flaw" d="M150 186 Q154 186 155 172 Q156 150 158 150 Q160 150 161 172 Q162 186 166 186" fill="none" stroke="#E97132" stroke-width="2.8" stroke-linecap="round"/>' +
-    '<rect class="qscan-cursor" x="22" y="98" width="2" height="102" fill="#FFFFFF" opacity=".35"/>' +
+    '<rect class="qscan-cursor" x="22" y="98" width="2" height="102" fill="#E97132" opacity=".25"/>' +
     '</svg>';
   function inject() {
     if (document.getElementById('qscan-css')) return;
