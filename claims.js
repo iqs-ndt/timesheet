@@ -290,7 +290,7 @@
       }).join('') + '</div>';
     }
     h += '<div class="cl-sec">My claims &amp; advances</div>';
-    if (!recs.length) h += '<div class="card empty">' + (S().claimRecords ? 'Nothing submitted yet.' : (online() ? 'Loading…' : 'Connect to the internet to see your claims.')) + '</div>';
+    if (!recs.length) h += '<div class="card empty">' + (S().claimRecords ? 'Nothing submitted yet.' : (online() ? (window.QScan ? QScan.html('Loading your claims…', { small: true }) : 'Loading…') : 'Connect to the internet to see your claims.')) + '</div>';
     else h += '<div class="card cl-list">' + recs.map(function (r) {
       var title = r.no + ' · ' + (r.kind === 'advance' ? 'Advance' : r.type);
       var sub = (r.from ? span(r.from, r.to) : '') + (r.location ? ' · ' + r.location : '');
@@ -494,7 +494,7 @@
     var d = draft();
     if (openPanel === 'ts') { openPanel = null; rerender(); return; }
     openPanel = 'ts'; rerender();
-    var box = $('tsBox'); box.innerHTML = '<div class="hint" style="margin-top:8px">Loading your timesheet…</div>';
+    var box = $('tsBox'); box.innerHTML = window.QScan ? QScan.html('Loading your timesheet…', { small: true }) : '<div class="hint" style="margin-top:8px">Loading your timesheet…</div>';
     if (!online()) { box.innerHTML = '<div class="hint" style="margin-top:8px">Needs internet.</div>'; return; }
     var from = Q.addDays(today(), -62); if (from < ccfg().minDate) from = ccfg().minDate;
     Q.api('tsDays', { from: from, to: today(), no: d.no || '' }).then(function (r) { tsCache = r.days; drawTs(); })
