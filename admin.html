@@ -7,6 +7,7 @@
 <title>QInsight · Timesheet admin</title>
 <link rel="icon" href="icon-192.png">
 <script src="config.js"></script>
+<script src="loader.js"></script>
 <style>
 @font-face{font-family:'QI Calibri';src:local('Calibri'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:'QI Calibri';src:local('Calibri Bold'),local('Calibri-Bold'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-700-normal.woff2) format('woff2');font-weight:600 900;font-display:swap}
@@ -311,7 +312,7 @@ canvas{max-width:100%}
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var show = function (el, on) { (typeof el === 'string' ? $(el) : el).classList.toggle('hidden', !on); };
-  var msg = function (id, kind, html) { $(id).innerHTML = html ? '<div class="msg ' + kind + '">' + html + '</div>' : ''; };
+  var msg = function (id, kind, html) { if (html && kind === 'info' && window.QScan && /…$/.test(String(html))) html = QScan.html(html, { small: true }); $(id).innerHTML = html ? '<div class="msg ' + kind + '">' + html + '</div>' : ''; };
   var r2 = function (x) { return Math.round((Number(x) || 0) * 100) / 100; };
   var fmtN = function (x) { var v = r2(x); return v === 0 ? '0' : String(v); };
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
