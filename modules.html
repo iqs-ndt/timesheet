@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>QInsight · Module codes</title>
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:'QI Calibri';src:local('Calibri'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'QI Calibri';src:local('Calibri Bold'),local('Calibri-Bold'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-700-normal.woff2) format('woff2');font-weight:600 900;font-display:swap}
+:root{--ink:#2c3e50;--navy:#0e2841;--muted:#5a6a7a;--line:#dde3ea;--bg:#f8f9fb;--orange:#e97132;--amber:#f59a35;--soft:#eef3f7}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'QI Calibri',Calibri,Carlito,Arial,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:0 14px}
+header{background:#fff;box-shadow:0 1px 0 var(--line);position:relative;padding:20px 0 12px}
+.cb{position:absolute;left:0;top:0;display:block}.cb::before,.cb::after{content:"";position:absolute;display:block}
+.cb::before{left:0;top:0;width:110px;height:7px;background:var(--navy)}.cb::after{left:0;top:7px;width:74px;height:5px;background:var(--amber)}
+.hrow{display:flex;align-items:center;gap:12px}.brand{height:30px}
+.ttl{font-weight:700;color:var(--navy);font-size:18px}.ttl::after{content:"";display:block;width:28px;height:3px;background:var(--orange);margin-top:4px}
+.sub{color:var(--muted);font-size:14px;margin-top:3px}
+main{padding:16px 0 60px}
+.card{background:#fff;border:1px solid #e6ebf0;border-radius:12px;box-shadow:-3px 3px 13px rgba(0,0,0,.05);padding:16px;margin-bottom:14px}
+h2{margin:0 0 10px;color:var(--navy);font-size:19px}
+.fmt{background:#fff6ee;border-left:4px solid var(--orange);border-radius:6px;padding:10px 12px;font-size:15px}
+code{font-family:inherit;font-weight:700;color:var(--navy)}
+.mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.mod{border:1px solid var(--line);border-radius:10px;padding:12px}
+.mod h3{margin:0 0 6px;font-size:16px;color:var(--navy);display:flex;gap:8px;align-items:baseline}
+.tag{background:var(--navy);color:#fff;border-radius:6px;padding:1px 7px;font-size:14px;letter-spacing:.5px}
+.plan .tag{background:var(--soft);color:var(--navy)}
+.mod ul{margin:0;padding:0;list-style:none;font-size:15px}
+.mod li{padding:3px 0;border-top:1px dashed #edf1f5}.mod li:first-child{border-top:0}
+.mod li b{display:inline-block;min-width:44px;color:var(--orange)}
+.muted{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header><i class="cb"></i>
+  <div class="wrap"><div class="hrow">
+    <img class="brand" src="logo.png" alt="QInsight Consol Pvt Ltd">
+    <div><div class="ttl">Module codes</div><div class="sub">Use these when asking for a change or reporting a problem</div></div>
+  </div></div>
+</header>
+<main class="wrap">
+  <div class="card">
+    <h2>How to write a request</h2>
+    <div class="fmt"><code>Module code / CR-###: what you need</code><br>Example: <code>QC-2 / CR-005: add fuel rate field</code><br>A problem report can be just the code: <code>QT-2: reminder time wrong</code></div>
+  </div>
+  <div class="card">
+    <h2>Live today</h2>
+    <div class="mods">
+      <div class="mod"><h3><span class="tag">QT</span>Timesheet</h3><ul><li><b>QT-1</b>Daily entry</li><li><b>QT-2</b>Reminders and weekly summary</li><li><b>QT-3</b>Holidays</li></ul></div>
+      <div class="mod"><h3><span class="tag">QL</span>Leave and comp-off</h3><ul><li><b>QL-1</b>Apply</li><li><b>QL-2</b>Approvals</li><li><b>QL-3</b>Balances</li></ul></div>
+      <div class="mod"><h3><span class="tag">QC</span>Claims</h3><ul><li><b>QC-1</b>Advances</li><li><b>QC-2</b>Conveyance</li><li><b>QC-3</b>Outstation</li><li><b>QC-4</b>Accounts portal</li></ul></div>
+      <div class="mod"><h3><span class="tag">QA</span>Admin/HR portal</h3><ul><li><b>QA-1</b>Team members</li><li><b>QA-2</b>Fill in a day</li><li><b>QA-3</b>Reports</li></ul></div>
+      <div class="mod"><h3><span class="tag">QN</span>Notifications and emails</h3><ul><li>Birthdays, anniversaries, alerts</li></ul></div>
+      <div class="mod"><h3><span class="tag">QX</span>Common</h3><ul><li>Loading animation, branding, login links, speed</li></ul></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Planned</h2>
+    <div class="mods">
+      <div class="mod plan"><h3><span class="tag">OA</span>Order Acknowledgement</h3></div>
+      <div class="mod plan"><h3><span class="tag">WO</span>Work Orders</h3></div>
+      <div class="mod plan"><h3><span class="tag">TK</span>Worksheets and tasks</h3></div>
+      <div class="mod plan"><h3><span class="tag">DR</span>Delivery and reports</h3></div>
+      <div class="mod plan"><h3><span class="tag">AN</span>Analytics</h3></div>
+      <div class="mod plan"><h3><span class="tag">TR</span>Training</h3></div>
+      <div class="mod plan"><h3><span class="tag">CE</span>Certification</h3></div>
+    </div>
+  </div>
+  <p class="muted">Agreed 8 Dec 2026. Planned modules get numbered sub-areas when they are built.</p>
+</main>
+</body>
+</html>
