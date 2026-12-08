@@ -15,6 +15,7 @@ if (!window.QTS_IOS) document.write('<link rel="manifest" href="manifest.webmani
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="config.js"></script>
+<script src="loader.js"></script>
 <style>
   :root{
     --ink:#1d2a35; --muted:#6b7c88; --line:#dfe6ea; --bg:#f3f6f8; --card:#fff;
@@ -584,7 +585,7 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
     setTab('claims'); QTSClaims.settle(no);
   }
 
-  function gate(title, msg) { $('app').hidden = true; $('gate').hidden = false; $('gateTitle').textContent = title; $('gateMsg').textContent = msg; $('pasteBox').hidden = true; }
+  function gate(title, msg) { var gs = $('gateScan'); if (gs) gs.parentNode.removeChild(gs); $('app').hidden = true; $('gate').hidden = false; $('gateTitle').textContent = title; $('gateMsg').textContent = msg; $('pasteBox').hidden = true; }
   function lockOut(msg) { S.profile = null; persist(); gate('Link not active', msg); askLink(); }
   // No link on this device yet (e.g. an iPhone Home Screen icon, which has its own storage): let the person paste it once.
   function askLink() { $('pasteBox').hidden = false; }
@@ -625,6 +626,7 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
       return;
     }
     gate('Setting up…', 'Connecting to QInsight…');
+    if (window.QScan) $('gateMsg').insertAdjacentHTML('afterend', '<div id="gateScan">' + QScan.html('Scanning your records…') + '</div>');
     hello().then(start).catch(function (e) {
       if (e.code) return;
       gate('Connect once to set up', e.network ? 'Please connect to the internet once so the app can load your timesheet. After that, it also works offline.' : e.message);
@@ -1373,7 +1375,7 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
       h += '<div class="lvacts"><button type="button" class="cobtn" id="lvSend"' + (LF.busy || !P || LF.err ? ' disabled' : '') + '>' + (LF.busy ? 'Sending…' : 'Send to my manager') + '</button><button type="button" class="cobtn alt" id="lvClose">Cancel</button></div></div>';
     }
     var apps = V ? V.apps.filter(function (a) { return a.status !== 'Withdrawn' || a.applied >= addDays(today(), -14); }) : [];
-    h += '<div class="co-sec">My leave applications</div><div class="card co-list">' + (!V ? '<div class="co-empty">Loading…</div>' : apps.length ? apps.map(function (a) {
+    h += '<div class="co-sec">My leave applications</div><div class="card co-list">' + (!V ? '<div class="co-empty">' + (window.QScan ? QScan.html('Checking leave and comp-offs…', { small: true }) : 'Loading…') + '</div>' : apps.length ? apps.map(function (a) {
       var line = a.status === 'Approved' ? (lvPartsTxt(a.coDays, a.paid, a.lwp) || 'Counted in your daily log') : a.status === 'Rejected' ? 'Not approved' + (a.note ? ': ' + esc(a.note) : '') : a.status === 'Pending' ? 'Waiting for your manager' : a.status === 'Cancelled' && a.cancel ? 'Cancelled by HR: ' + esc(a.cancel.reason) : esc(a.status);
       var btn = a.status === 'Pending' ? '<button type="button" class="cobtn alt" data-lvw="' + esc(a.no) + '">Withdraw</button>' : (a.status === 'Approved' && a.from > today() ? '<button type="button" class="cobtn alt" data-lvc="' + esc(a.no) + '">Cancel</button>' : '');
       return '<div class="co-row"><div class="s"><b>' + esc(lvSpan(a)) + ' · ' + fmtD(a.days) + ' day' + (a.days === 1 ? '' : 's') + '</b>' + esc(a.no) + (a.half ? ' · ' + esc(a.half) : '') + ' · ' + line + (a.reason ? '<br>' + esc(a.reason) : '') + '</div>' + lvStatusBadge(a.status) + btn + '</div>';
