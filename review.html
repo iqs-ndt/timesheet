@@ -7,6 +7,7 @@
 <title>QInsight · Claim review</title>
 <link rel="icon" href="icon-192.png">
 <script src="config.js"></script>
+<script src="loader.js"></script>
 <style>
 @font-face{font-family:'QI Calibri';src:local('Calibri'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:'QI Calibri';src:local('Calibri Bold'),local('Calibri-Bold'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-700-normal.woff2) format('woff2');font-weight:600 900;font-display:swap}
@@ -55,7 +56,7 @@
 </head>
 <body>
 <header><i class="cb cb-tl"></i><div class="wrap hrow"><img class="brand" src="logo.png" alt="QInsight Consol Pvt Ltd"><div><div class="ttl" id="ttl">Claim review</div><div class="sub" id="sub"></div></div></div></header>
-<main class="wrap" id="main"><div class="center">Loading…</div></main>
+<main class="wrap" id="main"><div class="center" data-qscan="Loading…">Loading…</div></main>
 <div id="modal" hidden><button type="button" id="mx" aria-label="Close">×</button><img id="mimg" alt="Receipt"></div>
 <script>
 (function () {
