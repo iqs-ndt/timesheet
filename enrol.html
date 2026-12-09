@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2841">
+<meta name="robots" content="noindex">
+<title>Training enrolment · QInsight</title>
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<script src="tr-pub.js"></script>
+</head>
+<body>
+<div id="top"></div>
+<div class="wrap" id="app"><div class="card muted">Loading…</div></div>
+<script>
+(function () {
+  var T = TRP, k = T.qs('k'), I = null, step = 0, F = { docs: {} }, app = document.getElementById('app');
+  document.getElementById('top').innerHTML = T.header('Training enrolment', 'QInsight Consol Pvt Ltd');
+  var STEPS = ['Your details', 'Documents', 'Check', 'Done'];
+  function steps() { return '<div class="steps">' + STEPS.map(function (s, i) { return '<div class="' + (i < step ? 'done' : i === step ? 'cur' : '') + '">' + (i < step ? '✓ ' : '') + (i + 1) + ' ' + s + '</div>'; }).join('') + '</div>'; }
+  function head() {
+    var b = I.batch;
+    return '<div class="card"><div class="muted">' + (b.kind === 'C' && b.client ? T.esc(b.client) + ' · ' : '') + T.esc(b.mode) + '</div><h1>' + T.esc(b.course) + (b.subject ? ' · ' + T.esc(b.subject) : '') + '</h1><div class="rule"></div>' +
+      '<div>' + T.esc(b.dates) + ' · ' + T.esc(b.venue) + '</div></div>';
+  }
+  function err(m) { return '<div class="msg err">' + T.esc(m) + '</div>'; }
+  function v(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
+  function render(msg) {
+    var h = head() + steps();
+    if (step === 0) {
+      var me = F;
+      h += '<div class="card"><h2>Your details</h2>' + (I.me ? '<p class="muted">Your candidate number is <b>' + T.esc(I.me.candidateNo) + '</b>. Please check your details.</p>' : '<p class="muted">If you have trained with us before, use the same email and we will keep your candidate number.</p>') +
+        '<label>Full name (as it should print on the certificate)</label><input type="text" id="f-name" autocomplete="name" value="' + T.esc(me.name || '') + '">' +
+        '<label>Email</label><input type="email" id="f-email" autocomplete="email" value="' + T.esc(me.email || '') + '">' +
+        '<label>Mobile</label><input type="tel" id="f-phone" autocomplete="tel" value="' + T.esc(me.phone || '') + '">' +
+        '<label>Company (employer)</label><input type="text" id="f-employer" autocomplete="organization" value="' + T.esc(me.employer || (I.batch.kind === 'C' ? I.batch.client : '') || '') + '">' +
+        '<label>Designation</label><input type="text" id="f-designation" value="' + T.esc(me.designation || '') + '">' +
+        '<label>City</label><input type="text" id="f-city" value="' + T.esc(me.city || '') + '">' +
+        '<label>ID number (Aadhaar, PAN or passport)</label><input type="text" id="f-idNo" value="' + T.esc(me.idNo || '') + '">' +
+        (msg ? err(msg) : '') + '<div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" id="next">Next</button></div></div>';
+    } else if (step === 1) {
+      var docs = I.documents, tpl = I.templates || [];
+      h += '<div class="card"><h2>Documents</h2><p class="muted">Take a photo or pick a file (PDF or image, up to 10 MB each). You can come back to this link later to add what is missing.</p>' +
+        docs.map(function (d) {
+          var have = F.docs[d] || ((I.me && I.me.docs || []).indexOf(d) >= 0 ? { name: 'Already uploaded' } : null);
+          var tp = tpl.filter(function (t) { return (t.kind === 'exp' && /experience/i.test(d)) || (t.kind === 'wp' && /written practice/i.test(d)); });
+          return '<div class="doc"><div class="sp"><b>' + T.esc(d) + '</b><br>' + (have ? '<span class="pill ok">✓ ' + T.esc(have.name) + '</span>' : '<span class="pill wait">Needed</span>') +
+            (tp.length ? '<div class="muted" style="margin-top:4px">Editable template: ' + tp.map(function (t) { return '<a href="#" data-tpl="' + T.esc(t.id) + '">' + T.esc(t.name) + '</a>'; }).join(' · ') + '<br>Download it, have it filled and signed by your employer, then upload it here.</div>' : '') +
+            '</div><button class="btn ghost sm" data-up="' + T.esc(d) + '">' + (have ? 'Replace' : 'Upload') + '</button></div>';
+        }).join('') + (docs.length ? '' : '<p>No documents are needed for this course.</p>') +
+        (tpl.length && !docs.some(function (d) { return /experience|written practice/i.test(d); }) ? '<p class="muted">Templates: ' + tpl.map(function (t) { return '<a href="#" data-tpl="' + T.esc(t.id) + '">' + T.esc(t.name) + '</a>'; }).join(' · ') + '</p>' : '') +
+        (msg ? err(msg) : '') + '<div class="row" style="margin-top:14px"><button class="btn ghost" id="back">Back</button><span class="sp"></span><button class="btn" id="next">Next</button></div></div>';
+    } else if (step === 2) {
+      h += '<div class="card"><h2>Check your name</h2><p class="muted">Most certificate reissues are caused by a spelling mistake in the name. This is exactly how it will print:</p>' +
+        '<p class="big" style="font-size:26px;text-align:center;margin:18px 0">' + T.esc(F.name) + '</p><table>' +
+        [['Email', F.email], ['Mobile', F.phone], ['Company', F.employer], ['Documents', Object.keys(F.docs).length + ' uploaded now']].map(function (r) { return '<tr><td class="muted">' + r[0] + '</td><td><b>' + T.esc(r[1] || '–') + '</b></td></tr>'; }).join('') + '</table>' +
+        '<label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;margin-top:14px"><input type="checkbox" id="f-ok" style="width:22px;height:22px"> My name is spelled correctly</label>' +
+        (msg ? err(msg) : '') + '<div class="row" style="margin-top:14px"><button class="btn ghost" id="back">Back</button><span class="sp"></span><button class="btn or" id="send">Send</button></div></div>';
+    } else {
+      h += '<div class="card" style="text-align:center"><div style="font-size:46px">✓</div><h1>' + (F.res.status === 'Pending approval' ? 'Thank you, sign-up received' : 'You are enrolled') + '</h1>' +
+        '<p>Your candidate number is</p><p class="big" style="font-size:30px;letter-spacing:2px">' + T.esc(F.res.candidateNo) + '</p>' +
+        (F.res.status === 'Pending approval' ? '<p class="muted">Our training coordinator will confirm your seat by email.</p>' : '<p class="muted">We have emailed you the details.</p>') +
+        (F.res.missing && F.res.missing.length ? '<div class="msg err">Still needed: ' + F.res.missing.map(T.esc).join(', ') + '. Open this link again to upload them.</div>' : '') + '</div>';
+    }
+    app.innerHTML = h;
+  }
+  function readStep0() { ['name', 'email', 'phone', 'employer', 'designation', 'city', 'idNo'].forEach(function (f) { F[f] = v('f-' + f); }); }
+  app.addEventListener('click', function (e) {
+    var t = e.target.closest('button,a'); if (!t) return;
+    if (t.dataset.tpl) { e.preventDefault(); T.toast('Downloading…'); return T.api('trPubTemplate', { k: k, id: t.dataset.tpl }).then(function (r) { T.download(r.file); }).catch(function (x) { T.toast(x.message); }); }
+    if (t.dataset.up) {
+      var key = t.dataset.up, i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,application/pdf,.doc,.docx';
+      i.onchange = function () {
+        var f = i.files[0]; if (!f) return;
+        t.disabled = true; t.textContent = 'Uploading…';
+        T.shrink(f).then(function (f2) {
+          if (f2.size > 10 * 1024 * 1024) throw new Error('Please pick a file under 10 MB.');
+          return T.toB64(f2).then(function (b64) { return T.api('trPubUpload', { k: k, args: { docKey: key, name: f2.name, mime: f2.type, b64: b64 } }); });
+        }).then(function (r) { F.docs[key] = r.doc; T.toast('Uploaded'); render(); }).catch(function (x) { T.toast(x.message); render(); });
+      };
+      return i.click();
+    }
+    if (t.id === 'back') { step--; return render(); }
+    if (t.id === 'next') {
+      if (step === 0) {
+        readStep0();
+        if (!F.name) return render('Please enter your full name.');
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(F.email)) return render('Please enter a valid email address.');
+        if (F.phone.replace(/\D/g, '').length < 10) return render('Please enter your mobile number.');
+      }
+      step++; window.scrollTo(0, 0); return render();
+    }
+    if (t.id === 'send') {
+      if (!document.getElementById('f-ok').checked) return render('Please confirm that your name is spelled correctly.');
+      t.disabled = true; t.textContent = 'Sending…';
+      T.api('trPubEnrol', { k: k, args: Object.assign({}, F, { confirmName: true, res: undefined }) }).then(function (r) { F.res = r; step = 3; render(); window.scrollTo(0, 0); })
+        .catch(function (x) { render(x.message); });
+    }
+  });
+  if (!k) { app.innerHTML = '<div class="card">' + err('This link is incomplete. Please open the full link you received.') + '</div>'; return; }
+  app.innerHTML = T.loading('Loading your enrolment…');
+  T.api('trPubInfo', { k: k }).then(function (r) {
+    I = r; if (r.me) Object.keys(r.me).forEach(function (x) { if (x !== 'docs') F[x] = r.me[x]; }); render();
+  }).catch(function (x) { app.innerHTML = '<div class="card"><h2>Sorry</h2>' + err(x.message) + '<p class="muted">Contact QInsight Training: support@iqs-ndt.org</p></div>'; });
+})();
+</script>
+</body>
+</html>

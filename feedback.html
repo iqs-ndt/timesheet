@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2841">
+<meta name="robots" content="noindex">
+<title>Training feedback · QInsight</title>
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<script src="tr-pub.js"></script>
+<style>
+  .q{padding:12px 0;border-bottom:1px solid var(--line)}.q:last-of-type{border:0}
+  .stars{display:flex;gap:6px;margin-top:6px}.stars button{width:46px;height:46px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:22px;color:#c5ced8}
+  .stars button.on{color:var(--amber);border-color:var(--amber);background:#fff8ef}
+  .yn button{margin-right:8px}.yn button.on{background:var(--navy);color:#fff}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<div class="wrap" id="app"><div class="card muted">Loading…</div></div>
+<script>
+(function () {
+  var T = TRP, k = T.qs('k'), I = null, R = {}, rec = '', app = document.getElementById('app');
+  var QS = ['Course content', 'Trainer knowledge', 'Trainer explanation', 'Practical / hands-on sessions', 'Course material', 'Venue and arrangements', 'Overall'];
+  document.getElementById('top').innerHTML = T.header('Training feedback', 'QInsight Consol Pvt Ltd');
+  function render(msg) {
+    app.innerHTML = '<div class="card"><h1>' + T.esc(I.course) + '</h1><div class="rule"></div><div>' + T.esc(I.dates) + (I.trainers.length ? ' · Trainer' + (I.trainers.length > 1 ? 's' : '') + ': ' + I.trainers.map(T.esc).join(', ') : '') + '</div></div>' +
+      '<div class="card"><p>Dear ' + T.esc(I.name) + ', please rate each point from 1 (poor) to 5 (excellent).</p>' + QS.map(function (q) {
+        return '<div class="q"><b>' + q + '</b><div class="stars">' + [1, 2, 3, 4, 5].map(function (n) { return '<button data-q="' + q + '" data-n="' + n + '" class="' + (R[q] >= n ? 'on' : '') + '" aria-label="' + n + '">★</button>'; }).join('') + '</div></div>';
+      }).join('') +
+      '<div class="q"><b>Would you recommend this course to a colleague?</b><div class="yn" style="margin-top:6px"><button class="btn ghost sm' + (rec === 'Yes' ? ' on' : '') + '" data-rec="Yes">Yes</button><button class="btn ghost sm' + (rec === 'No' ? ' on' : '') + '" data-rec="No">No</button></div></div>' +
+      '<label>What should we improve? Anything else?</label><textarea id="cm" rows="4"></textarea>' + (msg ? '<div class="msg err">' + T.esc(msg) + '</div>' : '') +
+      '<div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn or" id="send">Send feedback</button></div></div>';
+  }
+  app.addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    var cm = document.getElementById('cm'), keep = cm ? cm.value : '';
+    if (t.dataset.q) { R[t.dataset.q] = +t.dataset.n; render(); document.getElementById('cm').value = keep; return; }
+    if (t.dataset.rec) { rec = t.dataset.rec; render(); document.getElementById('cm').value = keep; return; }
+    if (t.id === 'send') {
+      if (Object.keys(R).length < 3) { render('Please rate at least a few points.'); document.getElementById('cm').value = keep; return; }
+      t.disabled = true; t.textContent = 'Sending…';
+      T.api('trFbSave', { k: k, args: { ratings: R, comments: keep, recommend: rec } }).then(function () {
+        app.innerHTML = '<div class="card" style="text-align:center"><div style="font-size:46px">🙏</div><h1>Thank you!</h1><p>Your feedback helps us make every course better.</p></div>';
+      }).catch(function (x) { render(x.message); document.getElementById('cm').value = keep; });
+    }
+  });
+  if (!k) { app.innerHTML = '<div class="card"><div class="msg err">This link is incomplete.</div></div>'; return; }
+  T.api('trFbInfo', { k: k }).then(function (r) {
+    I = r;
+    if (r.done) { app.innerHTML = '<div class="card" style="text-align:center"><h1>Thank you!</h1><p>We already have your feedback for ' + T.esc(r.course) + '.</p></div>'; return; }
+    render();
+  }).catch(function (x) { app.innerHTML = '<div class="card"><div class="msg err">' + T.esc(x.message) + '</div></div>'; });
+})();
+</script>
+</body>
+</html>

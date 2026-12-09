@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2841">
+<meta name="robots" content="noindex">
+<title>Trainer · QInsight Training</title>
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<script src="tr-pub.js"></script>
+<style>
+  .tabs{display:flex;gap:6px;margin:0 0 12px;overflow-x:auto}.tabs button{flex:1;min-width:96px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:9px 10px;font-weight:700;color:var(--navy)}
+  .tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .days{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}.days button{flex:none;border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 10px;font-weight:700;font-size:14px;color:var(--ink)}
+  .days button.on{background:var(--orange);border-color:var(--orange);color:#fff}.days button.mine:not(.on){border-color:var(--orange)}
+  .att{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.att:last-child{border:0}
+  .seg{display:flex;gap:4px}.seg button{width:46px;height:40px;border:1px solid var(--line);background:#fff;border-radius:9px;font-weight:700}
+  .seg .P.on{background:#e6f3ec;border-color:#9fd6bb;color:var(--ok)}.seg .H.on{background:#fdf1e7;border-color:#f3c79e;color:#b85a1c}.seg .A.on{background:#fbeceb;border-color:#efb5ae;color:var(--bad)}
+  .cp{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.cp input{width:74px;text-align:right}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:20}
+  .bar .row{max-width:760px;margin:0 auto}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<div class="wrap" id="app"><div class="card muted">Loading…</div></div>
+<div class="bar" id="bar" hidden><div class="row"><span class="muted sp" id="dirty">Unsaved changes</span><button class="btn or" id="save">Save</button></div></div>
+<script>
+(function () {
+  var T = TRP, k = T.qs('k'), D = null, tab = 'att', day = '', cur = '', P = {}, app = document.getElementById('app');
+  document.getElementById('top').innerHTML = T.header('Trainer page', 'QInsight Training');
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function dayLabel(d) { var x = new Date(d + 'T00:00:00'); return x.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }); }
+  function pend(id) { return (P[id] = P[id] || {}); }
+  function attOf(c, d) { var p = P[c.id]; return p && p.attendance && p.attendance[d] !== undefined ? p.attendance[d] : (c.attendance || {})[d] || ''; }
+  function mkOf(c, key) { var p = P[c.id]; return p && p.marks && p.marks[key] !== undefined ? p.marks[key] : (c.marks || {})[key]; }
+  function dirty() { var n = Object.keys(P).length; document.getElementById('bar').hidden = !n; }
+  function render() {
+    var b = D.batch, h = '<div class="card"><div class="muted">Batch ' + T.esc(b.batchNo) + ' · ' + T.esc(b.mode) + '</div><h1>' + T.esc(b.course) + (b.subject ? ' · ' + T.esc(b.subject) : '') + '</h1><div class="rule"></div>' +
+      '<div>' + T.esc(b.dates) + ' · ' + T.esc(b.venue) + '</div><div class="muted" style="margin-top:6px">Hi ' + T.esc(String(D.me.name).split(' ')[0]) + '. Your days: ' + (D.me.days.length ? D.me.days.map(dayLabel).join(', ') : 'not set') + '. This link works until ' + T.esc(new Date(String(D.me.expires).slice(0, 10) + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })) + '.</div></div>';
+    h += '<div class="tabs">' + [['att', 'Attendance'], ['eval', 'Evaluation'], ['note', 'Comments']].map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    if (!D.candidates.length) h += '<div class="card muted">No candidates are enrolled yet.</div>';
+    else if (tab === 'att') {
+      h += '<div class="card"><div class="days">' + b.days.map(function (d) { return '<button data-day="' + d + '" class="' + (d === day ? 'on ' : '') + (D.me.days.indexOf(d) >= 0 ? 'mine' : '') + '">' + dayLabel(d) + '</button>'; }).join('') + '</div>' +
+        '<div class="row" style="margin-bottom:6px"><b class="sp">' + dayLabel(day) + '</b><button class="btn ghost sm" id="allp">Everyone present</button></div>' +
+        D.candidates.map(function (c) { var a = attOf(c, day); return '<div class="att"><div class="sp"><b>' + T.esc(c.name) + '</b><br><span class="muted">' + T.esc(c.candidateNo) + (c.calc && c.calc.att != null ? ' · ' + c.calc.att + '% so far' : '') + '</span></div><div class="seg">' +
+          ['P', 'H', 'A'].map(function (x) { return '<button class="' + x + (a === x ? ' on' : '') + '" data-att="' + c.id + '" data-v="' + x + '" title="' + { P: 'Present', H: 'Half day', A: 'Absent' }[x] + '">' + x + '</button>'; }).join('') + '</div></div>'; }).join('') +
+        '<p class="muted">P present · H half day · A absent. Minimum attendance for this course: ' + T.esc(D.minAttendance || 0) + '%.</p></div>';
+    } else if (tab === 'eval') {
+      var ev = (D.eval && D.eval.parts) || [];
+      if (!ev.length) h += '<div class="card muted">This course has no examination. Attendance decides the certificate.</div>';
+      else {
+        if (!cur) cur = D.candidates[0].id;
+        var c = D.candidates.filter(function (x) { return x.id === cur; })[0];
+        h += '<div class="card"><label style="margin-top:0">Candidate</label><select id="pickc">' + D.candidates.map(function (x) { return '<option value="' + x.id + '"' + (x.id === cur ? ' selected' : '') + '>' + T.esc(x.name + ' · ' + x.candidateNo) + '</option>'; }).join('') + '</select>' +
+          (b.resultsFinal ? '<div class="msg err">Results are final. Ask the coordinator for any change.</div>' : '') +
+          ev.map(function (p, i) {
+            var cps = p.checkpoints || [];
+            if (!cps.length) return '<div class="cp"><div class="sp"><b>' + T.esc(p.label) + '</b><br><span class="muted">out of ' + (p.max || 100) + (p.min !== '' && p.min != null ? ' · pass ' + p.min + '%' : '') + '</span></div><input type="number" inputmode="decimal" min="0" max="' + (p.max || 100) + '" data-mk="p' + i + '" value="' + T.esc(mkOf(c, 'p' + i) == null ? '' : mkOf(c, 'p' + i)) + '"' + (b.resultsFinal ? ' disabled' : '') + '></div>';
+            var got = mkOf(c, 'p' + i + 'c') || {};
+            return '<h2 style="margin-top:14px">' + T.esc(p.label) + (p.min !== '' && p.min != null ? ' <span class="muted">· pass ' + p.min + '%</span>' : '') + '</h2>' + cps.map(function (cp, j) {
+              return '<div class="cp"><div class="sp">' + T.esc(cp[0]) + (cp[2] ? ' <span class="pill wait">mandatory</span>' : '') + '</div><input type="number" inputmode="decimal" min="0" max="' + cp[1] + '" data-cp="' + i + '" data-j="' + j + '" value="' + T.esc(got[j] == null ? '' : got[j]) + '"' + (b.resultsFinal ? ' disabled' : '') + '><span class="muted">/ ' + cp[1] + '</span></div>';
+            }).join('');
+          }).join('') +
+          (c.calc && c.calc.result ? '<p style="margin-top:12px">Saved result: <b>' + T.esc(c.calc.result) + '</b>' + (c.calc.avg != null ? ' · average ' + c.calc.avg : '') + '</p>' : '') +
+          '<div class="row" style="margin-top:10px"><button class="btn ghost sm" id="prevc">‹ Previous</button><span class="sp"></span><button class="btn ghost sm" id="nextc">Next candidate ›</button></div></div>';
+      }
+    } else {
+      if (!cur) cur = D.candidates[0].id;
+      var c2 = D.candidates.filter(function (x) { return x.id === cur; })[0], pc = P[cur] && P[cur].comment;
+      h += '<div class="card"><label style="margin-top:0">Candidate</label><select id="pickc">' + D.candidates.map(function (x) { return '<option value="' + x.id + '"' + (x.id === cur ? ' selected' : '') + '>' + T.esc(x.name + ' · ' + x.candidateNo) + '</option>'; }).join('') + '</select>' +
+        (c2.comments.length ? '<table style="margin-top:10px">' + c2.comments.map(function (m) { return '<tr><td class="muted" style="white-space:nowrap">' + T.esc(m.at) + '<br>' + T.esc(m.by) + '</td><td>' + T.esc(m.text) + '</td></tr>'; }).join('') + '</table>' : '') +
+        '<label>New comment (counselling, performance, anything the coordinator should know)</label><textarea id="cmt" rows="4">' + T.esc(pc || '') + '</textarea></div>';
+    }
+    app.innerHTML = h; dirty();
+  }
+  app.addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.tab) { tab = t.dataset.tab; return render(); }
+    if (t.dataset.day) { day = t.dataset.day; return render(); }
+    if (t.dataset.att) { var p = pend(t.dataset.att); p.attendance = p.attendance || {}; var c = D.candidates.filter(function (x) { return x.id === t.dataset.att; })[0]; p.attendance[day] = attOf(c, day) === t.dataset.v ? '' : t.dataset.v; return render(); }
+    if (t.id === 'allp') { D.candidates.forEach(function (c) { if (!attOf(c, day)) { var p = pend(c.id); p.attendance = p.attendance || {}; p.attendance[day] = 'P'; } }); return render(); }
+    if (t.id === 'nextc' || t.id === 'prevc') { var i = D.candidates.map(function (x) { return x.id; }).indexOf(cur) + (t.id === 'nextc' ? 1 : -1); if (i >= 0 && i < D.candidates.length) { cur = D.candidates[i].id; render(); window.scrollTo(0, 0); } }
+  });
+  app.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.id === 'pickc') { cur = t.value; return render(); }
+    if (t.dataset.mk) { var p = pend(cur); p.marks = p.marks || {}; p.marks[t.dataset.mk] = t.value === '' ? '' : Number(t.value); return dirty(); }
+    if (t.dataset.cp !== undefined) {
+      var c = D.candidates.filter(function (x) { return x.id === cur; })[0], key = 'p' + t.dataset.cp + 'c', p2 = pend(cur); p2.marks = p2.marks || {};
+      var o = Object.assign({}, mkOf(c, key) || {}), max = Number(t.max); o[t.dataset.j] = t.value === '' ? '' : Math.max(0, Math.min(max, Number(t.value)));
+      if (t.value !== '' && Number(t.value) > max) { t.value = max; T.toast('Maximum for this checkpoint is ' + max); }
+      p2.marks[key] = o; return dirty();
+    }
+  });
+  app.addEventListener('input', function (e) { if (e.target.id === 'cmt') { var p = pend(cur); p.comment = e.target.value; dirty(); } });
+  document.getElementById('save').onclick = function () {
+    var rows = Object.keys(P).map(function (id) { var p = P[id]; return { id: id, attendance: p.attendance, marks: p.marks, comment: (p.comment || '').trim() || undefined }; });
+    var btn = this; btn.disabled = true; btn.textContent = 'Saving…';
+    T.api('trTrainerSave', { k: k, args: { rows: rows } }).then(function (r) { D = r; P = {}; T.toast('Saved'); render(); })
+      .catch(function (x) { T.toast(x.message); }).then(function () { btn.disabled = false; btn.textContent = 'Save'; });
+  };
+  window.addEventListener('beforeunload', function (e) { if (Object.keys(P).length) { e.preventDefault(); e.returnValue = ''; } });
+  if (!k) { app.innerHTML = '<div class="card"><div class="msg err">This link is incomplete. Please open the full link from your email.</div></div>'; return; }
+  app.innerHTML = T.loading('Loading your batch…');
+  T.api('trTrainer', { k: k }).then(function (r) {
+    D = r; var t = today(), days = r.batch.days;
+    day = days.indexOf(t) >= 0 ? t : (r.me.days.filter(function (d) { return d >= t; })[0] || days[days.length - 1] || t);
+    render();
+  }).catch(function (x) { app.innerHTML = '<div class="card"><h2>Sorry</h2><div class="msg err">' + T.esc(x.message) + '</div></div>'; });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2841">
+<title>Certificate check · QInsight</title>
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<script src="tr-pub.js"></script>
+<style>.st{border-radius:12px;padding:14px;font-weight:700;font-size:20px;text-align:center;margin-bottom:12px}.st.v{background:#e6f3ec;color:var(--ok)}.st.x{background:#fbeceb;color:var(--bad)}.st.s{background:#fdf1e7;color:#b85a1c}</style>
+</head>
+<body>
+<div id="top"></div>
+<div class="wrap" id="app"><div class="card muted">Checking…</div></div>
+<script>
+(function () {
+  var T = TRP, app = document.getElementById('app'), c = T.qs('c'), k = T.qs('k');
+  document.getElementById('top').innerHTML = T.header('Certificate check', 'QInsight Consol Pvt Ltd · Pune');
+  function show(r) {
+    if (!r.found) { app.innerHTML = '<div class="card"><div class="st x">✗ Not found</div><p>We could not find a certificate for this code. Please scan the QR code on the certificate again, or contact <b>support@iqs-ndt.org</b>.</p></div>'; return; }
+    var st = r.status === 'Valid' ? '<div class="st v">✓ Valid certificate</div>' : r.status === 'Superseded' ? '<div class="st s">Superseded' + (r.replacedBy ? ' by ' + T.esc(r.replacedBy) : '') + '</div>' : '<div class="st x">✗ ' + T.esc(r.status) + '</div>';
+    if (r.status === 'Valid' && r.validUntil) { var vu = new Date(r.validUntil); if (!isNaN(vu) && vu < new Date()) st = '<div class="st s">Expired on ' + T.esc(r.validUntil) + '</div>'; }
+    app.innerHTML = '<div class="card">' + st + '<p class="big" style="font-size:24px;margin:4px 0">' + T.esc(r.name) + '</p><div class="muted">' + T.esc(r.employer || '') + '</div><table style="margin-top:10px">' +
+      [['Certificate no.', r.certNo], ['Candidate no.', r.candidateNo], ['Course', r.course], ['Training', r.dates + (r.hours ? ' · ' + r.hours + ' hours' : '')], ['Result', r.result], ['Issued', r.issued], ['Valid until', r.validUntil || 'No expiry'], ['Signed by', r.signatory]]
+        .filter(function (x) { return x[1]; }).map(function (x) { return '<tr><td class="muted">' + x[0] + '</td><td><b>' + T.esc(x[1]) + '</b></td></tr>'; }).join('') + '</table>' +
+      '<p class="muted" style="margin-top:12px">Issued by QInsight Consol Pvt Ltd, Pune. This page shows only what is printed on the certificate.</p></div>';
+  }
+  if (!c || !k) return show({ found: false });
+  app.innerHTML = T.loading('Checking the certificate…');
+  T.api('trVerify', { c: c, k: k }).then(show).catch(function (x) { app.innerHTML = '<div class="card"><div class="msg err">' + T.esc(x.message) + '</div></div>'; });
+})();
+</script>
+</body>
+</html>
