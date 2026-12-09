@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#eef2f7">
+<meta name="theme-color" content="#f6f2ea">
 <title>QInsight · Leadership</title>
 <link rel="icon" href="icon-192.png">
 <script src="config.js"></script>
@@ -15,30 +15,33 @@
 @font-face{font-family:'QI Calibri';src:local('Calibri Bold'),local('Calibri-Bold'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-700-normal.woff2) format('woff2');font-weight:600 900;font-display:swap}
 :root{--navy:#0e2841;--ink:#2c3e50;--muted:#5a6a7a;--orange:#e97132;--teal:#156082;--red:#c0392b;--green:#1d7a55}
 *{box-sizing:border-box}
-html{background:#eef2f7}
+html{background:#f6f2ea}
 html,body{margin:0;min-height:100%;color:var(--navy);font:16px/1.4 'QI Calibri',Calibri,Carlito,Arial,sans-serif}
 body{background:transparent}
 button,input,textarea{font:inherit;color:inherit}
-.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#eef2f7}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(160deg,#faf8f3 0%,#f4efe4 55%,#efe9dc 100%)}
 .bg i{position:absolute;border-radius:50%;display:block}
-.bg i:nth-child(1){width:640px;height:640px;left:-180px;top:-220px;background:#9fc3dd;filter:blur(90px);opacity:.85}
-.bg i:nth-child(2){width:540px;height:540px;right:-140px;top:160px;background:#f7c7a3;filter:blur(100px);opacity:.8}
-.bg i:nth-child(3){width:720px;height:520px;left:28%;bottom:-200px;background:#b9cfe6;filter:blur(110px);opacity:.7}
-.glass{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.82) 0%,rgba(255,255,255,.46) 46%,rgba(255,255,255,.30) 100%);-webkit-backdrop-filter:blur(28px) saturate(200%);backdrop-filter:blur(28px) saturate(200%);border:1px solid rgba(255,255,255,.9);box-shadow:0 18px 44px rgba(14,40,65,.16),0 2px 6px rgba(14,40,65,.06),inset 0 1.5px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.35);border-radius:22px}
+.bg i:nth-child(1){width:640px;height:640px;left:-180px;top:-220px;background:#ecd9a8;filter:blur(90px);opacity:.75}
+.bg i:nth-child(2){width:540px;height:540px;right:-140px;top:160px;background:#f4d2b4;filter:blur(100px);opacity:.7}
+.bg i:nth-child(3){width:720px;height:520px;left:28%;bottom:-200px;background:#d7dce3;filter:blur(110px);opacity:.55}
+.glass{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.82) 0%,rgba(255,255,255,.46) 46%,rgba(255,255,255,.30) 100%);-webkit-backdrop-filter:blur(28px) saturate(200%);backdrop-filter:blur(28px) saturate(200%);border:1px solid transparent;box-shadow:0 18px 44px rgba(90,70,30,.14),0 2px 6px rgba(14,40,65,.06),inset 0 1.5px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.35);border-radius:22px}
 .glass::before{content:"";position:absolute;left:1px;right:1px;top:1px;height:46%;border-radius:inherit;border-bottom-left-radius:40% 18px;border-bottom-right-radius:40% 18px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
+.glass::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:linear-gradient(135deg,#f5e3a8 0%,#c9a24a 28%,#f8ecc4 50%,#b8862f 74%,#e8cc80 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
+.glass .glass::after{padding:1px;opacity:.8}
 .glass>*{position:relative}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:rgba(255,255,255,.94)}}
 @media (prefers-reduced-transparency:reduce){.glass{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}}
 .wrap{max-width:1200px;margin:0 auto;padding:18px 16px 60px;display:flex;flex-direction:column;gap:18px}
 header.glass{padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
 .eyebrow{font-size:13px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.eyebrow b{color:var(--navy);font-weight:700;letter-spacing:.06em}
 h1{margin:0;font-size:26px;line-height:1.15}
 h2{margin:0;font-size:18px}
 .grow{flex:1 1 260px;min-width:0}
 .seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(14,40,65,.07);flex-wrap:wrap}
 .seg button{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:transparent;cursor:pointer;font-size:15px;color:var(--navy)}
 .seg button.on{background:linear-gradient(180deg,#2b4f78,#0e2841 55%,#0a1f33);color:#fff;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(14,40,65,.25)}
-.tabs{overflow-x:auto;flex-wrap:nowrap}
+.tabs{overflow-x:auto;flex-wrap:nowrap;background:rgba(255,255,255,.45);box-shadow:inset 0 0 0 1.5px rgba(201,162,74,.6)}
 .tabs button{white-space:nowrap}
 .btn{min-height:44px;padding:0 16px;border-radius:999px;border:0;cursor:pointer;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(180deg,#2b4f78 0%,#0e2841 55%,#0a1f33 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 16px rgba(14,40,65,.30)}
 .btn.lite{color:var(--navy);background:rgba(255,255,255,.7);box-shadow:inset 0 1px 0 #fff,0 2px 8px rgba(14,40,65,.12)}
@@ -92,7 +95,7 @@ textarea{min-height:90px;resize:vertical}
 <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="wrap">
   <header class="glass">
-    <div class="grow"><div class="eyebrow">QInsight Consol · Leadership</div><h1 id="hl">Leadership dashboard</h1></div>
+    <div class="grow"><div class="eyebrow"><b>QInsight Consol</b> · Leadership</div><h1 id="hl">Leadership dashboard</h1></div>
     <div id="who" class="small muted"></div>
     <button class="btn lite sm hidden" id="signout">Sign out</button>
   </header>
