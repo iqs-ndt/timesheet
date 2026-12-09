@@ -469,6 +469,467 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <link rel="icon" href="icon-192.png">
 <script src="config.js"></script>
 <script src="loader.js"></script>
+<script src="analytics-view.js"></script>
+<style>
+@font-face{font-family:'QI Calibri';src:local('Calibri'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'QI Calibri';src:local('Calibri Bold'),local('Calibri-Bold'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-700-normal.woff2) format('woff2');font-weight:600 900;font-display:swap}
+:root{--ink:#2c3e50;--navy:#0e2841;--muted:#5a6a7a;--line:#dde3ea;--bg:#f6f8fa;--teal:#156082;--orange:#e97132;--amber:#f59a35;--green:#1f8a5b;--red:#b23b2e;--soft:#eef3f7}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 'QI Calibri',Calibri,Carlito,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--teal)}
+header{position:sticky;top:0;z-index:5;background:#fff;box-shadow:0 1px 0 var(--line),0 2px 10px rgba(14,40,65,.05);padding:14px 14px 0}
+.cb{position:absolute;left:0;top:0;pointer-events:none}.cb::before,.cb::after{content:"";position:absolute;display:block}
+.cb::before{left:0;top:0;width:110px;height:7px;background:var(--navy)}.cb::after{left:0;top:7px;width:74px;height:5px;background:var(--amber)}
+.wrap{max-width:1100px;margin:0 auto}
+.hrow{display:flex;align-items:center;gap:12px}.brand{height:30px;display:block}
+.ttl{font-weight:700;font-size:18px;color:var(--navy);line-height:1.1}.who{font-size:13px;color:var(--muted);margin-top:2px}
+.grow{flex:1;min-width:0}
+.tabs{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:7px 12px 8px;font-size:16px;color:var(--muted);cursor:pointer;white-space:nowrap;font-weight:600}
+.tabs button.on{color:var(--navy);border-color:var(--orange)}
+main{padding:12px 12px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+h2{font-size:18px;color:var(--navy);margin:0 0 8px}h3{font-size:16px;color:var(--navy);margin:14px 0 6px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 10px}
+label{display:block;font-size:14px;font-weight:600;color:var(--navy);margin:8px 0 3px}
+input[type=text],input[type=email],input[type=date],input[type=search],select,textarea{width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;min-height:34px;font-size:16px}
+textarea{min-height:70px;resize:vertical}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;font-size:15px;color:var(--navy)}
+.btn:hover{background:var(--soft)}.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}.btn.sm{padding:3px 9px;font-size:14px}.btn.warn{color:var(--red);border-color:#e3b9b3}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.row>*{flex:1;min-width:140px}.row>.fit{flex:none;min-width:0}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:15px;color:var(--navy)}
+.seg button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.msg{border-radius:8px;padding:8px 10px;margin:8px 0;font-size:15px}
+.msg.ok{background:#e8f5ee;color:#1d5e40}.msg.err{background:#fbecea;color:#8a2d23}.msg.info{background:var(--soft);color:var(--navy)}.msg.warn{background:#fff4e5;color:#8a5200}
+.muted{color:var(--muted)}.small{font-size:13px}.hidden{display:none!important}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--navy);color:#fff;font-weight:600;position:sticky;top:0}
+td.n,th.n{text-align:right;white-space:nowrap}
+.tbl{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:8px 0}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+.kpi b{display:block;font-size:24px;color:var(--navy);line-height:1.1;font-variant-numeric:tabular-nums}.kpi span{font-size:13px;color:var(--muted)}
+.chip{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;background:var(--soft);color:var(--navy);white-space:nowrap}
+.chip.New{background:#fff3ea;color:#c85a1e}.chip.Done{background:#e8f5ee;color:#1d5e40}.chip.Rejected{background:#fbecea;color:#8a2d23}.chip.Approved{background:#dff0ff;color:#14507a}
+.chip.Urgent,.chip.High{background:#fbecea;color:#8a2d23}
+.tk{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff;cursor:pointer}
+.tk:hover{border-color:#b9c6d3}.tk.on{border-color:var(--orange);box-shadow:0 0 0 2px rgba(233,113,50,.15);cursor:default}
+.tk .t1{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.tk .t1 b{color:var(--navy)}
+.hist{white-space:pre-wrap;font-size:13px;color:var(--muted);background:#f6f8fa;border-radius:8px;padding:8px 10px;margin-top:8px}
+.det{white-space:pre-wrap;margin:8px 0}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.mod h3{margin:0 0 4px;display:flex;gap:8px;align-items:center}.tag{background:var(--navy);color:#fff;border-radius:6px;padding:1px 7px;font-size:14px}
+.mod.plan .tag{background:var(--soft);color:var(--navy)}
+.mod details{border-top:1px solid var(--line);padding:6px 0}.mod summary{cursor:pointer;font-weight:700;color:var(--navy)}
+.mod ol,.mod ul,.guide ol,.guide ul{margin:6px 0;padding-left:20px}.mod li,.guide li{margin:3px 0}
+.guide h3{border-left:4px solid var(--orange);padding-left:8px}
+.tpl{background:#0e2841;color:#f3f6f9;border-radius:10px;padding:12px 14px;white-space:pre-wrap;font:14px/1.5 Consolas,Menlo,monospace;overflow:auto}
+.chart{width:100%;height:auto;display:block}
+.login{max-width:420px;margin:40px auto}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--muted);margin:4px 0}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<header><i class="cb"></i>
+  <div class="wrap hrow"><img class="brand" src="logo.png" alt="QInsight Consol Pvt Ltd"><div class="grow"><div class="ttl">HelpDesk</div><div class="who" id="who">Owner dashboard</div></div>
+    <button class="btn sm hidden" id="signout">Sign out</button></div>
+  <nav class="wrap tabs hidden" id="tabs"></nav>
+</header>
+<main class="wrap" id="main"><div class="center" data-qscan="Loading…">Loading…</div></main>
+
+<script>
+(function () {
+  'use strict';
+  var API = (window.QTS_CONFIG || {}).API_URL, KEY = 'qiHelpDesk', OWNER = 'helpdesk@iqs-ndt.org';
+  var S = { session: null, hello: null, tickets: null, sel: '', filter: 'Open', tab: 'overview', logs: null, access: null };
+  var $ = function (id) { return document.getElementById(id); }, main = $('main');
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var busy = function (t) { return window.QScan ? QScan.html(t, { small: true }) : '<p class="muted">' + esc(t) + '</p>'; };
+  var num = function (n) { return Number(n || 0).toLocaleString('en-IN'); };
+  function call(action, extra) {
+    var body = Object.assign({ action: action }, extra || {});
+    if (S.session && !/^hd(Login|Verify)$/.test(action)) body.session = S.session;
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+      .then(function (r) { return r.json(); }, function () { throw new Error('No connection to the QInsight service. Check the internet and try again.'); })
+      .then(function (j) { if (!j.ok) { if (j.code === 'BAD_SESSION') signOut(j.error); throw new Error(j.error || 'Something went wrong.'); } return j; });
+  }
+  function err(box, e) { box.innerHTML = '<div class="msg err">' + esc(e.message || e) + '</div>'; }
+
+  // ---------- sign-in ----------
+  function signOut(why) {
+    if (S.session) call('hdLogout').catch(function () {});
+    S.session = null; try { localStorage.removeItem(KEY); } catch (e) {}
+    $('tabs').classList.add('hidden'); $('signout').classList.add('hidden'); $('who').textContent = 'Owner dashboard';
+    login(why);
+  }
+  function login(why) {
+    main.innerHTML = '<div class="card login"><h2>Sign in to HelpDesk</h2><p class="sub">Only the HelpDesk owner account (' + OWNER + ') can open this dashboard. We email a 6-digit code to it.</p>' +
+      '<label for="em">Email</label><input type="email" id="em" value="' + OWNER + '" autocomplete="email">' +
+      '<div class="row" style="margin-top:10px"><button class="btn pri fit" id="send">Email me a code</button></div>' +
+      '<div id="codeBox" class="hidden"><label for="code">Code</label><input type="text" id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><div class="row" style="margin-top:10px"><button class="btn pri fit" id="verify">Sign in</button></div></div>' +
+      '<div id="lmsg">' + (why ? '<div class="msg warn">' + esc(why) + '</div>' : '') + '</div></div>';
+    $('send').onclick = function () {
+      var b = this; b.disabled = true;
+      call('hdLogin', { email: $('em').value }).then(function (r) {
+        b.disabled = false;
+        if (!r.sent) { $('lmsg').innerHTML = '<div class="msg err">This email cannot open HelpDesk.</div>'; return; }
+        $('codeBox').classList.remove('hidden'); $('lmsg').innerHTML = '<div class="msg ok">Code sent to ' + OWNER + '. Check its inbox.</div>'; $('code').focus();
+      }, function (e) { b.disabled = false; err($('lmsg'), e); });
+    };
+    $('verify').onclick = function () {
+      var b = this; b.disabled = true;
+      call('hdVerify', { email: $('em').value, code: $('code').value }).then(function (r) {
+        S.session = r.session; try { localStorage.setItem(KEY, JSON.stringify({ s: r.session, until: Date.now() + r.hours * 3600e3 })); } catch (e) {}
+        start();
+      }, function (e) { b.disabled = false; err($('lmsg'), e); });
+    };
+  }
+
+  // ---------- shell ----------
+  var TABS = [['overview', 'Overview'], ['tickets', 'Tickets & CRs'], ['logs', 'Logs'], ['library', 'Module Library'], ['guide', 'User Guide'], ['access', 'Access'], ['analytics', 'Analytics'], ['ai', 'Ask AI']];
+  function start() {
+    $('signout').classList.remove('hidden'); $('signout').onclick = function () { signOut(); };
+    $('who').textContent = 'Signed in as ' + OWNER;
+    $('tabs').innerHTML = TABS.map(function (t) { return '<button data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('');
+    $('tabs').classList.remove('hidden');
+    [].forEach.call($('tabs').querySelectorAll('button'), function (b) { b.onclick = function () { go(b.dataset.t); }; });
+    var h = (location.hash || '').slice(1); go(TABS.some(function (t) { return t[0] === h; }) ? h : 'overview');
+  }
+  function go(t) {
+    S.tab = t; try { history.replaceState(null, '', '#' + t); } catch (e) {}
+    [].forEach.call($('tabs').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.t === t); });
+    ({ overview: overview, tickets: tickets, logs: logs, library: library, guide: guide, access: access, analytics: analytics, ai: askAi })[t]();
+  }
+
+  // ---------- overview ----------
+  function overview() {
+    main.innerHTML = busy('Loading HelpDesk…');
+    call('hdHello').then(function (h) {
+      S.hello = h; if (S.tab !== 'overview') return;
+      var open = Object.keys(h.open).reduce(function (a, k) { return a + h.open[k]; }, 0);
+      main.innerHTML = '<div class="card"><h2>At a glance</h2><div class="kpis">' +
+        kpi(open, 'Open tickets') + kpi(h.open['New'] || 0, 'New, not looked at') + kpi(h.openByType['Change request'] || 0, 'Open change requests') +
+        kpi(h.errors24h, 'Errors in the last 24 h') + kpi(h.total, 'Tickets so far') + kpi(h.nextCr, 'Next CR number') + '</div>' +
+        '<p class="sub">Open by status: ' + (Object.keys(h.open).map(function (k) { return esc(k) + ' ' + h.open[k]; }).join(' · ') || 'none') + '. Activity logs are written every 15 minutes' + (h.queued ? ' (' + h.queued + ' waiting now)' : '') + '.</p>' +
+        '<div class="row"><button class="btn pri fit" id="toTk">Open tickets</button><button class="btn fit" id="toLogs">Logs</button></div></div>' +
+        '<div class="card"><h2>Releases</h2><p class="sub">Every change that goes live is recorded here (date, module, version, CR). Log each release when it is deployed.</p>' +
+        '<div class="row"><div class="fit" style="min-width:140px"><label>Date</label><input type="date" id="rlD" value="' + esc(h.today) + '"></div><div class="fit" style="min-width:90px"><label>Module</label><input type="text" id="rlM" placeholder="QC-2"></div>' +
+        '<div class="fit" style="min-width:90px"><label>Version</label><input type="text" id="rlV" placeholder="V35"></div><div class="fit" style="min-width:90px"><label>CR no.</label><input type="text" id="rlC" placeholder="CR-002"></div>' +
+        '<div><label>What changed</label><input type="text" id="rlS"></div><button class="btn pri fit" id="rlGo">Add</button></div><div id="rlMsg"></div>' +
+        '<div class="tbl" style="margin-top:10px;max-height:300px"><table><tr><th>Date</th><th>Module</th><th>Version</th><th>CR</th><th>Summary</th><th>By</th></tr>' +
+        h.releases.map(function (r) { return '<tr><td>' + esc(r.date) + '</td><td>' + esc(r.module) + '</td><td>' + esc(r.version) + '</td><td>' + esc(r.cr) + '</td><td>' + esc(r.summary) + '</td><td>' + esc(r.by) + '</td></tr>'; }).join('') + '</table></div></div>' +
+        '<div class="card"><h2>Data files</h2><p class="sub">Owned by ' + OWNER + '. Please don\'t edit them by hand; use this dashboard so nothing breaks.</p><ul>' +
+        h.files.map(function (f) { return '<li><a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.name) + '</a></li>'; }).join('') + '</ul></div>';
+      $('toTk').onclick = function () { go('tickets'); }; $('toLogs').onclick = function () { go('logs'); };
+      $('rlGo').onclick = function () {
+        var b = this; b.disabled = true;
+        call('hdRelease', { args: { date: $('rlD').value, module: $('rlM').value.trim(), version: $('rlV').value.trim(), cr: $('rlC').value.trim(), summary: $('rlS').value } })
+          .then(function () { overview(); }, function (e) { b.disabled = false; err($('rlMsg'), e); });
+      };
+    }, function (e) { err(main, e); });
+  }
+  function kpi(v, t) { return '<div class="kpi"><b>' + esc(typeof v === 'number' ? num(v) : v) + '</b><span>' + esc(t) + '</span></div>'; }
+
+  // ---------- tickets ----------
+  function tickets(refresh) {
+    if (S.tickets && !refresh) return drawTickets();
+    main.innerHTML = busy('Loading tickets…');
+    Promise.all([call('hdTickets'), S.hello ? Promise.resolve(S.hello) : call('hdHello')]).then(function (r) { S.tickets = r[0].tickets; S.hello = r[1]; if (S.tab === 'tickets') drawTickets(); }, function (e) { err(main, e); });
+  }
+  function drawTickets() {
+    var F = { 'Open': function (t) { return !/^(Done|Rejected)$/.test(t.status); }, 'New': function (t) { return t.status === 'New'; }, 'Change requests': function (t) { return t.type === 'Change request'; },
+      'Issues': function (t) { return t.type === 'Issue'; }, 'Questions': function (t) { return t.type === 'Question'; }, 'Closed': function (t) { return /^(Done|Rejected)$/.test(t.status); }, 'All': function () { return true; } };
+    var q = (S.q || '').toLowerCase();
+    var list = S.tickets.filter(F[S.filter]).filter(function (t) { return !q || [t.id, t.subject, t.details, t.by, t.module, t.cr].join(' ').toLowerCase().indexOf(q) >= 0; });
+    main.innerHTML = '<div class="card"><div class="row"><div class="seg" id="tf" style="flex:3">' + Object.keys(F).map(function (k) { return '<button data-f="' + k + '"' + (k === S.filter ? ' class="on"' : '') + '>' + k + '</button>'; }).join('') + '</div>' +
+      '<div><input type="search" id="tq" placeholder="Search tickets" value="' + esc(S.q || '') + '"></div><button class="btn fit" id="tr">Refresh</button><button class="btn fit" id="tcsv">CSV</button></div>' +
+      '<p class="sub" style="margin-top:8px">' + list.length + ' shown. Staff raise these with the <b>?</b> button on every page. Change requests get a CR number when you approve them.</p></div>' +
+      '<div id="tl">' + (list.length ? list.map(tkCard).join('') : '<div class="card muted">Nothing here.</div>') + '</div>';
+    [].forEach.call($('tf').querySelectorAll('button'), function (b) { b.onclick = function () { S.filter = b.dataset.f; drawTickets(); }; });
+    $('tq').oninput = function () { S.q = this.value; clearTimeout(S.qt); S.qt = setTimeout(function () { drawTickets(); var i = $('tq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
+    $('tr').onclick = function () { tickets(true); };
+    $('tcsv').onclick = function () { csv('helpdesk-tickets.csv', ['Ticket', 'Raised', 'Type', 'Module', 'Priority', 'Subject', 'Details', 'Raised by', 'Email', 'Member ID', 'Page', 'Status', 'CR no.', 'Updated', 'Owner note'],
+      list.map(function (t) { return [t.id, t.raised, t.type, t.module, t.priority, t.subject, t.details, t.by, t.email, t.mid, t.page, t.status, t.cr, t.updated, t.note]; })); };
+    [].forEach.call(document.querySelectorAll('.tk'), function (el) { el.onclick = function (e) { if (S.sel === el.dataset.id || e.target.closest('.ed')) return; S.sel = el.dataset.id; drawTickets(); var n = document.querySelector('.tk.on'); if (n) n.scrollIntoView({ block: 'nearest' }); }; });
+    var on = document.querySelector('.tk.on .ed'); if (on) wireEdit(on);
+  }
+  function tkCard(t) {
+    var sel = t.id === S.sel, h = S.hello;
+    var s = '<div class="tk' + (sel ? ' on' : '') + '" data-id="' + esc(t.id) + '"><div class="t1"><b>' + esc(t.id) + '</b><span class="chip ' + esc(t.status).replace(/\s/g, '') + '">' + esc(t.status) + '</span>' +
+      '<span class="chip">' + esc(t.type) + '</span><span class="chip">' + esc(t.module) + (t.cr ? ' / ' + esc(t.cr) : '') + '</span>' + (t.priority !== 'Normal' ? '<span class="chip ' + esc(t.priority) + '">' + esc(t.priority) + '</span>' : '') +
+      '<span class="grow"></span><span class="small muted">' + esc(t.raised) + '</span></div><div style="margin-top:4px">' + esc(t.subject) + '</div>' +
+      '<div class="small muted">' + esc(t.by) + (t.mid ? ' · ' + esc(t.mid) : '') + (t.page ? ' · from ' + esc(t.page) : '') + '</div>';
+    if (sel) {
+      s += '<div class="det">' + esc(t.details || '(no details)') + '</div>' + (t.email ? '<div class="small">Email: <a href="mailto:' + esc(t.email) + '">' + esc(t.email) + '</a></div>' : '') +
+        '<div class="ed"><div class="row"><div><label>Status</label><select data-k="status">' + opts(h.statuses, t.status) + '</select></div><div><label>Type</label><select data-k="type">' + opts(h.types, t.type) + '</select></div>' +
+        '<div><label>Module</label><input type="text" data-k="module" value="' + esc(t.module) + '"></div><div><label>Priority</label><select data-k="priority">' + opts(h.prios, t.priority) + '</select></div></div>' +
+        '<label>Note to the person (shown in their "My requests" and in the email)</label><textarea data-k="note" placeholder="e.g. Fixed in V35, please try again."></textarea>' +
+        '<div class="row" style="margin-top:8px"><label class="fit" style="font-weight:400"><input type="checkbox" data-k="notify"' + (t.email ? ' checked' : ' disabled') + '> Email ' + esc(t.email ? t.by : '(no email on this ticket)') + '</label>' +
+        '<span></span><button class="btn pri fit" data-go>Save</button><button class="btn fit" data-ai>Copy for AI</button></div><div data-msg></div>' +
+        (t.history ? '<div class="hist">' + esc(t.history) + '</div>' : '') + '</div>';
+    }
+    return s + '</div>';
+  }
+  function opts(list, v) { return list.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
+  function wireEdit(ed) {
+    var t = S.tickets.filter(function (x) { return x.id === S.sel; })[0], g = function (k) { return ed.querySelector('[data-k="' + k + '"]'); };
+    ed.querySelector('[data-go]').onclick = function () {
+      var b = this; b.disabled = true;
+      call('hdUpdate', { args: { id: t.id, status: g('status').value, type: g('type').value, module: g('module').value.trim(), priority: g('priority').value, note: g('note').value, notify: g('notify').checked } })
+        .then(function (r) { S.tickets = S.tickets.map(function (x) { return x.id === t.id ? r.ticket : x; }); S.hello = null; call('hdHello').then(function (h) { S.hello = h; drawTickets(); var m = document.querySelector('.tk.on [data-msg]'); if (m) m.innerHTML = '<div class="msg ok">Saved' + (r.mailed ? ' and emailed' : '') + '.</div>'; }); },
+          function (e) { b.disabled = false; err(ed.querySelector('[data-msg]'), e); });
+    };
+    ed.querySelector('[data-ai]').onclick = function () {
+      copy(prompt_({ code: t.module + (t.cr ? ' / ' + t.cr : ''), ask: t.subject, ctx: t.details, from: t.by + (t.mid ? ' (' + t.mid + ')' : ''), page: t.page, type: t.type }), ed.querySelector('[data-msg]'));
+    };
+  }
+
+  // ---------- logs ----------
+  function logs() {
+    var L = S.lq = S.lq || { from: '', to: '', module: '', who: '', errorsOnly: false, view: 'activity' };
+    main.innerHTML = '<div class="card"><div class="seg" id="lv">' + [['activity', 'Activity'], ['errors', 'Errors'], ['own', 'Ownership log'], ['monthly', 'Monthly summary']].map(function (v) { return '<button data-v="' + v[0] + '"' + (v[0] === L.view ? ' class="on"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div>' +
+      '<div id="lf"></div></div><div id="lout"></div>';
+    [].forEach.call($('lv').querySelectorAll('button'), function (b) { b.onclick = function () { L.view = b.dataset.v; logs(); }; });
+    if (L.view === 'own') return ownLog();
+    if (L.view === 'monthly') return monthly();
+    L.errorsOnly = L.view === 'errors';
+    $('lf').innerHTML = '<div class="row" style="margin-top:8px"><div><label>From</label><input type="date" id="lF" value="' + esc(L.from) + '"></div><div><label>To</label><input type="date" id="lT" value="' + esc(L.to) + '"></div>' +
+      '<div><label>Module</label><select id="lM">' + ['', 'QT', 'QL', 'QC', 'QC-4', 'QA', 'HD', 'QX'].map(function (m) { return '<option value="' + m + '"' + (m === L.module ? ' selected' : '') + '>' + (m || 'All modules') + '</option>'; }).join('') + '</select></div>' +
+      '<div><label>Person (ID or email)</label><input type="text" id="lW" value="' + esc(L.who) + '" placeholder="QI-012"></div><button class="btn pri fit" id="lGo">Show</button><button class="btn fit" id="lCsv">CSV</button></div>' +
+      '<p class="sub small" style="margin:6px 0 0">Every call to the app\'s backend is logged: when, module, action, who, time taken and errors. Up to 92 days at a time. Detailed logs are kept 36 months, then monthly summaries.</p>';
+    $('lGo').onclick = function () { L.from = $('lF').value; L.to = $('lT').value; L.module = $('lM').value; L.who = $('lW').value.trim(); loadLogs(); };
+    $('lCsv').onclick = function () { if (S.logs) csv('helpdesk-' + L.view + '-' + S.logs.from + '-to-' + S.logs.to + '.csv', S.logs.cols, S.logs.rows); };
+    loadLogs();
+  }
+  function loadLogs() {
+    var L = S.lq, out = $('lout'); out.innerHTML = '<div class="card">' + busy('Reading the logs…') + '</div>';
+    call('hdLogs', { args: { from: L.from, to: L.to, module: L.module, who: L.who, errorsOnly: L.errorsOnly } }).then(function (r) {
+      S.logs = r; if (!$('lout')) return;
+      if (!L.from) { L.from = r.from; L.to = r.to; $('lF').value = r.from; $('lT').value = r.to; }
+      var err = r.days.reduce(function (a, d) { return a + d.e; }, 0), avg = r.total ? Math.round(r.days.reduce(function (a, d) { return a + d.avg * d.n; }, 0) / r.total) : 0;
+      out.innerHTML = '<div class="card"><div class="kpis">' + kpi(r.total, L.errorsOnly ? 'Errors' : 'Requests') + kpi(L.errorsOnly ? r.users.length : err, L.errorsOnly ? 'People affected' : 'Errors') + kpi(r.users.length, 'People / sources') + kpi(avg + ' ms', 'Average response time') + '</div>' +
+        (r.days.length ? '<h3>Per day</h3><div class="legend"><span><i style="background:#156082"></i>' + (L.errorsOnly ? 'Errors' : 'Requests') + '</span>' + (L.errorsOnly ? '' : '<span><i style="background:#e97132"></i>Errors</span>') + '</div>' + barChart(r.days) : '<p class="muted">No activity logged in this period yet. Logging started with HelpDesk phase 1.</p>') + '</div>' +
+        (r.modules.length ? '<div class="row" style="align-items:flex-start"><div class="card"><h3 style="margin-top:0">By module</h3><table><tr><th>Module</th><th class="n">Requests</th><th class="n">Errors</th><th class="n">Avg ms</th></tr>' +
+          r.modules.map(function (m) { return '<tr><td>' + esc(m.m) + '</td><td class="n">' + num(m.n) + '</td><td class="n">' + num(m.e) + '</td><td class="n">' + num(m.avg) + '</td></tr>'; }).join('') + '</table></div>' +
+          '<div class="card"><h3 style="margin-top:0">Most active</h3><div class="tbl" style="max-height:260px"><table><tr><th>Who</th><th class="n">Requests</th></tr>' + r.users.map(function (u) { return '<tr><td>' + esc(u.u) + '</td><td class="n">' + num(u.n) + '</td></tr>'; }).join('') + '</table></div></div></div>' : '') +
+        (r.rows.length ? '<div class="card"><h3 style="margin-top:0">Entries' + (r.total > r.rows.length ? ' (latest ' + num(r.rows.length) + ' of ' + num(r.total) + '; CSV has the same)' : '') + '</h3><div class="tbl"><table><tr>' + r.cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>' +
+          r.rows.map(function (x) { return '<tr>' + x.map(function (v, i) { return '<td' + (i === 4 ? ' class="n"' : '') + '>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div></div>' : '');
+    }, function (e) { err(out, e); });
+  }
+  function barChart(days) {
+    var W = 900, H = 200, P = { l: 40, r: 8, t: 10, b: 26 }, n = days.length, max = Math.max.apply(null, days.map(function (d) { return d.n; }).concat([1]));
+    var bw = (W - P.l - P.r) / n, y = function (v) { return P.t + (H - P.t - P.b) * (1 - v / max); };
+    var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Requests per day">';
+    [0, .5, 1].forEach(function (f) { var v = Math.round(max * f); s += '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e6ebf0"/><text x="' + (P.l - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="#5a6a7a">' + num(v) + '</text>'; });
+    days.forEach(function (d, i) {
+      var x = P.l + i * bw + bw * .15, w = Math.max(1, bw * .7);
+      s += '<rect x="' + x + '" y="' + y(d.n) + '" width="' + w + '" height="' + (H - P.b - y(d.n)) + '" fill="#156082" rx="2"><title>' + d.d + ': ' + d.n + ' requests, ' + d.e + ' errors, ' + d.users + ' people, avg ' + d.avg + ' ms</title></rect>';
+      if (d.e && d.e < d.n) s += '<rect x="' + x + '" y="' + y(d.e) + '" width="' + w + '" height="' + (H - P.b - y(d.e)) + '" fill="#e97132" rx="2"/>';
+      if (n <= 16 || i % Math.ceil(n / 12) === 0) s += '<text x="' + (x + w / 2) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#5a6a7a">' + d.d.slice(5) + '</text>';
+    });
+    return s + '</svg>';
+  }
+  function ownLog() {
+    var out = $('lout'); out.innerHTML = '<div class="card">' + busy('Loading…') + '</div>';
+    call('hdOwnLog').then(function (r) {
+      out.innerHTML = '<div class="card"><p class="sub">Who did what to the app and its ownership: HelpDesk sign-ins, ticket decisions, access changes, releases, log files.</p><div class="row"><button class="btn fit" id="oCsv">CSV</button></div>' +
+        '<div class="tbl" style="margin-top:8px"><table><tr><th>When</th><th>By</th><th>Event</th><th>Details</th></tr>' + r.rows.map(function (x) { return '<tr>' + x.map(function (v) { return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div></div>';
+      $('oCsv').onclick = function () { csv('helpdesk-ownership-log.csv', ['When', 'By', 'Event', 'Details'], r.rows); };
+    }, function (e) { err(out, e); });
+  }
+  function monthly() {
+    var out = $('lout'); out.innerHTML = '<div class="card">' + busy('Loading…') + '</div>';
+    call('hdMonthly').then(function (r) {
+      var cols = ['Month', 'Module', 'Requests', 'Users', 'Errors', 'Avg ms', 'Max ms'];
+      out.innerHTML = '<div class="card"><p class="sub">Written on the 1st of each month for the month before, and kept for good (detailed logs go after 36 months).</p>' +
+        (r.rows.length ? '<div class="row"><button class="btn fit" id="mCsv">CSV</button></div><div class="tbl" style="margin-top:8px"><table><tr>' + cols.map(function (c, i) { return '<th' + (i > 1 ? ' class="n"' : '') + '>' + c + '</th>'; }).join('') + '</tr>' +
+          r.rows.map(function (x) { return '<tr>' + x.map(function (v, i) { return '<td' + (i > 1 ? ' class="n"' : '') + '>' + esc(i > 1 ? num(v) : v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>' : '<p class="muted">The first summary appears on 1 January 2027 (for December 2026).</p>') + '</div>';
+      if ($('mCsv')) $('mCsv').onclick = function () { csv('helpdesk-monthly-summary.csv', cols, r.rows); };
+    }, function (e) { err(out, e); });
+  }
+
+  // ---------- access ----------
+  function access() {
+    main.innerHTML = busy('Loading access…');
+    call('hdAccess').then(function (r) {
+      S.access = r; if (S.tab !== 'access') return;
+      main.innerHTML = '<div class="card"><h2>Access management</h2><p class="sub">Who can open each dashboard. The normal rules still apply (for example editors of the Timesheet MASTER can open the Admin/HR portal, the Accounts list in the Claims settings opens the Accounts portal). ' +
+        'Add a rule here to <b>Allow</b> someone extra or <b>Block</b> someone, without touching the sheets. The master accounts (' + esc(r.effective['Master (all portals)'].join(', ')) + ') always keep access. Every change goes into the ownership log.</p>' +
+        '<div class="row"><div><label>Dashboard</label><select id="aD">' + r.dashboards.filter(function (d) { return d !== 'HelpDesk'; }).map(function (d) { return '<option>' + esc(d) + '</option>'; }).join('') + '</select></div>' +
+        '<div><label>Email</label><input type="email" id="aE"></div><div class="fit" style="min-width:110px"><label>Rule</label><select id="aR"><option>Allow</option><option>Block</option></select></div>' +
+        '<div><label>Role</label><select id="aRo"><option value=""></option>' + r.roles.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '</select></div>' +
+        '<div><label>Note</label><input type="text" id="aN" placeholder="Why"></div><button class="btn pri fit" id="aGo">Save</button></div><div id="aMsg"></div>' +
+        '<p class="small muted">Leadership, OA and WO rules are stored now and take effect as each of those dashboards goes live.</p></div>' +
+        '<div class="card"><h3 style="margin-top:0">Rules added here</h3>' + (r.rules.length ? '<div class="tbl"><table><tr><th>Dashboard</th><th>Email</th><th>Rule</th><th>Role</th><th>Note</th><th>By</th><th>When</th><th></th></tr>' +
+          r.rules.map(function (x) { return '<tr><td>' + esc(x.dash) + '</td><td>' + esc(x.email) + '</td><td><span class="chip ' + (x.rule === 'Block' ? 'Rejected' : 'Done') + '">' + esc(x.rule) + '</span></td><td>' + esc(x.role) + '</td><td>' + esc(x.note) + '</td><td>' + esc(x.by) + '</td><td>' + esc(x.when) + '</td>' +
+            '<td><button class="btn sm warn" data-del="' + esc(x.dash) + '|' + esc(x.email) + '">Remove</button></td></tr>'; }).join('') + '</table></div>' : '<p class="muted">None yet.</p>') + '</div>' +
+        '<div class="card"><h3 style="margin-top:0">Who can get in today</h3>' + Object.keys(r.effective).map(function (k) { return '<p><b>' + esc(k) + ':</b> ' + (r.effective[k].length ? r.effective[k].map(esc).join(', ') : '<span class="muted">nobody</span>') + '</p>'; }).join('') + '</div>';
+      $('aGo').onclick = function () {
+        var b = this; b.disabled = true;
+        call('hdAccessSave', { args: { dash: $('aD').value, email: $('aE').value, rule: $('aR').value, role: $('aRo').value, note: $('aN').value } }).then(function () { access(); }, function (e) { b.disabled = false; err($('aMsg'), e); });
+      };
+      [].forEach.call(main.querySelectorAll('[data-del]'), function (b) { b.onclick = function () { var p = b.dataset.del.split('|'); b.disabled = true; call('hdAccessDelete', { args: { dash: p[0], email: p[1] } }).then(function () { access(); }, function (e) { b.disabled = false; err($('aMsg'), e); }); }; });
+    }, function (e) { err(main, e); });
+  }
+
+  // ---------- module library ----------
+  var LIB = [
+    { code: 'QT', name: 'Timesheet', live: true, subs: 'QT-1 Daily entry · QT-2 Reminders & weekly summary · QT-3 Holidays', who: 'All staff', page: 'Employee app (personal link)',
+      purpose: 'Everyone logs what they worked on each day, in time slots, so hours, man-days and invoiceable work are known without chasing people.',
+      roles: {
+        'Employee': ['Open the app from your personal link (bookmark it or add it to your home screen).', 'Pick the day type: Office, Site, WFH, Travel, or Leave / Comp Off.', 'Fill each time slot with what you did. For Office/WFH/Site/Travel mark Invoiceable or Non-invoiceable and the man-days.', 'Lunch is 30 minutes and can be moved. Time after 5:30 pm counts as extra hours.', 'You can fill or edit the last 30 days. No internet? Keep filling in; it syncs on its own.', 'Watch your ring and streak; the weekly summary arrives by email.'],
+        'Manager / approver': ['You get a weekly summary of your team if it is switched on.', 'Ask HR to correct a day older than 30 days using "Fill in a day".'],
+        'HR / Admin': ['Holidays are managed in the Admin/HR portal → Holidays.', 'Reminders, weekly summaries and the Saturday missing-log alert are switched on/off in Settings.'] } },
+    { code: 'QL', name: 'Leave & comp-off', live: true, subs: 'QL-1 Apply · QL-2 Approvals · QL-3 Balances', who: 'All staff, managers, HR', page: 'Employee app → Leave; approval links by email',
+      purpose: 'Apply for leave and claim comp-offs in the app; managers approve from an email link; balances update by themselves.',
+      roles: {
+        'Employee': ['Open Leave in the app, choose the dates and type, check the preview, then apply.', 'Comp-off: worked 8 hours or more on a Sunday or holiday? Claim it within 30 days of that day (or within 30 days of HR filling it in for you).', 'You can withdraw a pending application, or cancel an approved one.'],
+        'Manager / approver': ['You get an email with Approve / Reject buttons for each application and comp-off claim.', 'Open the link, check the dates and balance, decide, and add a note if needed.'],
+        'HR / Admin': ['See and cancel leave in the Admin/HR portal → Leave.', 'Balances refresh every morning at 6 am.'] } },
+    { code: 'QC', name: 'Claims', live: true, subs: 'QC-1 Advances · QC-2 Conveyance · QC-3 Outstation · QC-4 Accounts portal', who: 'All staff, managers, Accounts', page: 'Employee app → Claims; Accounts portal',
+      purpose: 'Claim expenses and request advances with receipts from the phone; managers approve; Accounts pays and settles, with reminders.',
+      roles: {
+        'Employee': ['Open Claims in the app. Choose Advance, Local conveyance or Outstation.', 'Add each expense with a photo or PDF of the receipt. Outstation trips use your timesheet days and a daily allowance.', 'Submit. You can withdraw it while it is still pending.', 'You get emails when it is approved, paid or needs settling.'],
+        'Manager / approver': ['Approve or reject from the email link. You can see every receipt there.'],
+        'Accounts': ['Sign in to the Accounts portal with your email and the code sent to it.', 'Bills: check receipts and mark bills. Pay: record payments, edit or undo them.', 'Settle: see open advances and send reminders. Pending: send reminders for claims waiting too long.', 'Dismiss items that are not needed. Reports can be downloaded.'] } },
+    { code: 'QA', name: 'Admin / HR portal', live: true, subs: 'QA-1 Team members · QA-2 Fill in a day · QA-3 Reports', who: 'HR / Admin', page: 'admin.html (sign in with email code)',
+      purpose: 'Manage the team, personal links, holidays, certifications, announcements and reports without editing the sheet.',
+      roles: {
+        'HR / Admin': ['Sign in with your email; a 6-digit code is emailed to you (session lasts 6 hours).', 'Team: add members (IDs QI-### are given automatically, never renumber), edit details, switch someone off, make a new link, email the link.', 'Fill in a day: enter or correct a past day for someone.', 'Reports: download timesheet reports (Excel / Word). Leave: see and cancel leave.', 'Holidays, Certifications and the announcement banner are also here.', 'Never type in the MASTER sheet directly; use the portal.'] } },
+    { code: 'QN', name: 'Notifications / emails', live: true, subs: 'Reminders, summaries, approvals, birthdays, certificate expiry', who: 'Everyone (automatic)', page: 'Sent from helpdesk@iqs-ndt.org',
+      purpose: 'All emails go out automatically from helpdesk@ through Gmail, every 15 minutes the system checks what is due.',
+      roles: { 'HelpDesk owner': ['Emails show in helpdesk@ Sent folder at once.', 'Switch reminders and summaries on/off in the MASTER Settings tab (or through a change request).', 'If people say they got no email, check Logs → Errors and the Sent folder first.'] } },
+    { code: 'QX', name: 'Common', live: true, subs: 'Loading animation, branding, links, speed, offline', who: 'Everyone', page: 'All pages',
+      purpose: 'Shared look and feel, the scanning loader, the app link, offline support and speed.',
+      roles: { 'HelpDesk owner': ['After changing app files, the app cache version (sw.js) must be bumped so phones get the new version.', 'Use Logs → Activity (average ms) to watch speed after each release.'] } },
+    { code: 'HD', name: 'HelpDesk', live: true, subs: 'Tickets & CRs, logs, access, library, guide', who: 'HelpDesk owner (helpdesk@ only); staff raise requests', page: 'helpdesk.html; ? button on every page',
+      purpose: 'The single place for issues, questions and change requests, and for watching how the apps are used and how they perform.',
+      roles: { 'Employee': ['Tap the round ? button at the bottom right of any page.', 'Pick Issue, Question or Change request, the part of the app, and describe it. Send.', 'See replies and status under My requests, and by email.'],
+        'HelpDesk owner': ['Check Tickets & CRs daily. Set status, add a note, tick Email to tell the person.', 'Approving a change request gives it the next CR number. Follow the SOP in the User Guide.', 'Log every release in Overview → Releases.'] } },
+    { code: 'OA', name: 'Order Acknowledgement', live: false, who: 'Sales', purpose: 'Sales fills the OA form; OA number generated; logged in the OA Log. Planned.' },
+    { code: 'WO', name: 'Work Orders', live: false, who: 'Ops responsible', purpose: 'Work Order created from the OA for Inspection and Consultancy. Planned.' },
+    { code: 'TK', name: 'Worksheets / tasks', live: false, who: 'Ops teams', purpose: 'Activities per WO, allocation, Gantt, reminders. Planned.' },
+    { code: 'DR', name: 'Delivery & reports', live: false, who: 'Ops teams', purpose: 'Report upload within 24 h of completion. Planned.' },
+    { code: 'AN', name: 'Analytics', live: false, who: 'Responsible, Leadership', purpose: 'Workload, capacity, utilisation. Planned.' },
+    { code: 'TR', name: 'Training', live: false, who: 'Training team', purpose: 'Training calendar, faculty, availability. Planned.' },
+    { code: 'CE', name: 'Certification', live: false, who: 'Training, HR', purpose: 'Certification linked to training. Planned.' }
+  ];
+  function library() {
+    main.innerHTML = '<div class="card"><h2>Module Library</h2><p class="sub">Every module, who uses it and how, by role. Use the code when raising or approving a change: <b>QC-2 / CR-005: add fuel rate field</b>. Full user manuals per user type follow in the next phase.</p></div><div class="lib">' +
+      LIB.map(function (m) {
+        return '<div class="card mod' + (m.live ? '' : ' plan') + '"><h3><span class="tag">' + m.code + '</span>' + esc(m.name) + '<span class="grow"></span><span class="chip ' + (m.live ? 'Done' : '') + '">' + (m.live ? 'Live' : 'Planned') + '</span></h3>' +
+          (m.subs ? '<div class="small muted">' + esc(m.subs) + '</div>' : '') + '<p>' + esc(m.purpose) + '</p><div class="small"><b>Used by:</b> ' + esc(m.who) + (m.page ? ' · <b>Where:</b> ' + esc(m.page) : '') + '</div>' +
+          (m.roles ? Object.keys(m.roles).map(function (r) { return '<details><summary>' + esc(r) + '</summary><ol>' + m.roles[r].map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></details>'; }).join('') : '') + '</div>';
+      }).join('') + '</div>';
+  }
+
+  // ---------- user guide (SOP) ----------
+  var TPL = 'Module / CR: QC-2 / CR-005  (from the ticket; use "new" if no CR yet)\nGoal: what should be true when this is done, in one sentence\nNow: what happens today (steps, screenshots, ticket HD-0012)\nWanted: exactly what should change, and for whom (role)\nMust not change: anything that has to stay as it is\nCheck: how we will test it before it goes live\nData: links to the sheet or file only; no passwords, keys or personal details\nWait for "Let\'s Go" before building.';
+  function guide() {
+    main.innerHTML = '<div class="card guide"><h2>User Guide: how HelpDesk runs</h2><p class="sub">Standard operating procedure for requests, AI prompts, releases and handover. Keep to it so the app stays reliable whoever owns it.</p>' +
+      '<h3>1. Every change goes through a ticket</h3><ol><li>Staff (or the owner) raise it with the <b>?</b> button: Issue, Question or Change request.</li><li>Owner reviews within 1 working day: set <b>Clarifying</b> and add a note if anything is unclear.</li>' +
+      '<li>Change requests: set <b>Approved</b> only when it is worth doing. It gets the next CR number, e.g. <b>QC-2 / CR-005</b>. Reject with a reason otherwise.</li><li>While it is built: <b>In progress</b> → <b>Testing</b> (try it yourself with a real case) → <b>Done</b> once it is live. Tick "Email" so the person knows.</li>' +
+      '<li>One change per CR. Big asks are split into several CRs. A CR must not change other modules.</li></ol>' +
+      '<h3>2. Writing prompts and queries for Claude (or any AI)</h3><ol><li>Start from the ticket: press <b>Copy for AI</b> on it, or use the template below.</li><li>Always name the module code and CR number, say what should change and what must not change.</li>' +
+      '<li>Send requirements in parts if needed, then say <b>"Let\'s Go"</b> to start. Nothing is built before that.</li><li>Ask the AI to ask questions first with suggested defaults; answer them, then say "Let\'s Go".</li>' +
+      '<li>Never paste passwords, API keys, bank details or personal data (salaries, health, addresses). Share links to the sheet instead.</li><li>For questions about usage or performance, paste numbers from Logs (or the CSV), not raw personal data.</li>' +
+      '<li>Ask for one thing at a time; check the result before the next ask.</li></ol><div class="tpl" id="tpl">' + esc(TPL) + '</div><div class="row" style="margin-top:8px"><button class="btn fit" id="cpTpl">Copy template</button></div><div id="cpMsg"></div>' +
+      '<h3>3. Releases</h3><ol><li>Code changes are tested before they go live; the backend is deployed as a new version at the same link.</li><li>After any change to app files, bump the app cache version (sw.js) so phones update.</li>' +
+      '<li>Record it in <b>Overview → Releases</b>: date, module, version, CR, what changed. Then set the ticket to Done.</li><li>Next day: check <b>Logs → Errors</b> and average response time for that module.</li></ol>' +
+      '<h3>4. Daily and weekly routine</h3><ul><li>Daily: new tickets, errors in the last 24 h.</li><li>Weekly: Logs → Activity for the week (usage per module, slow days), open CRs.</li><li>Monthly: Logs → Monthly summary; review Access rules.</li></ul>' +
+      '<h3>5. Handover to a new owner</h3><ol><li>Ownership stays with the <b>helpdesk@iqs-ndt.org</b> account, not a person: hand over that account\'s password through the company admin, never by chat or email.</li>' +
+      '<li>New owner signs in to HelpDesk with a code sent to helpdesk@, and reads this guide and the Module Library.</li><li>AI: the new owner can use any assistant (Claude, ChatGPT, Gemini…). Ask AI will hold the provider and key in HelpDesk settings; nothing depends on one person\'s account.</li>' +
+      '<li>Check Access rules; remove people who left. Log the handover as a release note ("HD · Owner changed to …").</li><li>Keep the GitHub repository (iqs-ndt/timesheet) and Google Workspace admin access with the company.</li></ol></div>';
+    $('cpTpl').onclick = function () { copy(TPL, $('cpMsg')); };
+  }
+
+  // ---------- placeholders for the next phases ----------
+  function analytics() {
+    var A = S.an = S.an || { from: '', to: '', view: 'all' };
+    main.innerHTML = '<div class="card"><div class="row"><div class="fit" style="min-width:150px"><label>From</label><input type="date" id="anF" value="' + esc(A.from) + '"></div><div class="fit" style="min-width:150px"><label>To</label><input type="date" id="anT" value="' + esc(A.to) + '"></div>' +
+      '<div class="fit"><label>&nbsp;</label><div class="seg" id="anQ"><button data-d="7">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button></div></div>' +
+      '<button class="btn pri fit" id="anGo">Show</button><button class="btn fit" id="anTg">Targets</button><button class="btn fit" id="anAi">Copy for AI</button></div>' +
+      '<div class="seg" id="anV" style="margin-top:10px">' + QAN.views.map(function (v) { return '<button data-v="' + v[0] + '"' + (v[0] === A.view ? ' class="on"' : '') + '>' + esc(v[1]) + '</button>'; }).join('') + '</div><div id="anMsg"></div><div id="anTgBox"></div></div><div id="anOut"></div>';
+    [].forEach.call($('anV').querySelectorAll('button'), function (b) { b.onclick = function () { A.view = b.dataset.v; [].forEach.call($('anV').querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); }); if (S.anData) QAN.render($('anOut'), S.anData, A.view); }; });
+    [].forEach.call($('anQ').querySelectorAll('button'), function (b) { b.onclick = function () { var t = S.hello ? S.hello.today : new Date().toISOString().slice(0, 10), d = new Date(t + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - (+b.dataset.d - 1)); A.from = d.toISOString().slice(0, 10); A.to = t; $('anF').value = A.from; $('anT').value = A.to; loadAn(); }; });
+    $('anGo').onclick = function () { A.from = $('anF').value; A.to = $('anT').value; loadAn(true); };
+    $('anAi').onclick = function () { if (S.anData) copy(QAN.summary(S.anData) + '\n\nQuestion: ', $('anMsg')); };
+    $('anTg').onclick = targets;
+    if (S.anData) QAN.render($('anOut'), S.anData, A.view); else loadAn();
+  }
+  function loadAn(fresh) {
+    var A = S.an, out = $('anOut'); out.innerHTML = '<div class="card">' + busy('Working out the numbers…') + '</div>';
+    call('hdAnalytics', { args: { from: A.from, to: A.to, fresh: !!fresh } }).then(function (r) {
+      S.anData = r; if (!$('anOut')) return;
+      A.from = r.from; A.to = r.to; $('anF').value = r.from; $('anT').value = r.to;
+      QAN.render($('anOut'), r, A.view);
+    }, function (e) { err(out, e); });
+  }
+  function targets() {
+    var box = $('anTgBox');
+    if (box.innerHTML) { box.innerHTML = ''; return; }
+    box.innerHTML = busy('Loading targets…');
+    call('hdTargets').then(function (r) {
+      box.innerHTML = '<h3>Targets (benchmarks)</h3><p class="sub">Used for the On target / Off target marks here and on the Leadership dashboard. Changes go into the ownership log.</p><div class="row">' +
+        Object.keys(r.labels).map(function (k) { return '<div style="min-width:220px"><label>' + esc(r.labels[k]) + '</label><input type="text" inputmode="decimal" data-tg="' + k + '" value="' + esc(r.targets[k]) + '"></div>'; }).join('') +
+        '</div><div class="row" style="margin-top:8px"><button class="btn pri fit" id="tgSave">Save targets</button></div><div id="tgMsg"></div>';
+      $('tgSave').onclick = function () {
+        var b = this, o = {}; b.disabled = true;
+        [].forEach.call(box.querySelectorAll('[data-tg]'), function (i) { o[i.dataset.tg] = i.value.trim(); });
+        call('hdTargetsSave', { args: o }).then(function () { b.disabled = false; $('tgMsg').innerHTML = '<div class="msg ok">Saved.</div>'; S.anData = null; loadAn(true); }, function (e) { b.disabled = false; err($('tgMsg'), e); });
+      };
+    }, function (e) { err(box, e); });
+  }
+  function askAi() {
+    main.innerHTML = '<div class="card"><h2>Ask AI</h2><p class="sub">Coming in the last phase, for the HelpDesk owner and the Leadership dashboard (leadership.html). You will be able to pick a provider (Claude, ChatGPT, Gemini or another) and add its key; until a key is added it works in "assist" mode.</p>' +
+      '<p>Assist mode today: write your question, press <b>Copy for AI</b>, and paste it into your AI assistant. It includes the module codes and the SOP rules.</p>' +
+      '<label for="aiQ">Your question</label><textarea id="aiQ" placeholder="e.g. Which module had the most errors this week and why might that be?"></textarea>' +
+      '<div class="row" style="margin-top:8px"><button class="btn pri fit" id="aiCp">Copy for AI</button></div><div id="aiMsg"></div></div>';
+    $('aiCp').onclick = function () { copy(prompt_({ ask: $('aiQ').value, code: 'Not sure' }), $('aiMsg')); };
+  }
+  function prompt_(o) {
+    return 'You are helping the HelpDesk owner of QInsight\'s internal apps (timesheet, leave, claims, admin portal; Google Apps Script backend + GitHub Pages app).\n' +
+      'Module codes: ' + LIB.map(function (m) { return m.code + ' ' + m.name + (m.live ? '' : ' (planned)'); }).join('; ') + '.\n' +
+      'Rules: ask clarifying questions with suggested defaults first; build nothing until I say "Let\'s Go"; one change per CR; do not change other modules; never ask for passwords or personal data.\n\n' +
+      (o.type ? 'Ticket type: ' + o.type + '\n' : '') + 'Module / CR: ' + (o.code || 'Not sure') + '\n' + (o.from ? 'Raised by: ' + o.from + (o.page ? ' (from the ' + o.page + ' page)' : '') + '\n' : '') +
+      'Request: ' + (o.ask || '') + '\n' + (o.ctx ? 'Details: ' + o.ctx + '\n' : '');
+  }
+
+  // ---------- helpers ----------
+  function copy(text, box) {
+    var done = function () { box.innerHTML = '<div class="msg ok">Copied. Paste it into your AI assistant.</div>'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { fallback(); }); else fallback();
+    function fallback() { box.innerHTML = '<textarea style="min-height:160px">' + esc(text) + '</textarea><div class="small muted">Select all and copy.</div>'; }
+  }
+  function csv(name, cols, rows) {
+    var q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var s = '﻿' + [cols].concat(rows).map(function (r) { return r.map(q).join(','); }).join('\r\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
+
+  // ---------- boot ----------
+  if (!API || /PASTE_/.test(API)) { main.innerHTML = '<div class="msg err">The backend address is missing in config.js.</div>'; return; }
+  var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  if (saved && saved.s && saved.until > Date.now()) { S.session = saved.s; start(); } else login();
+})();
+</script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>QInsight · HelpDesk</title>
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<script src="loader.js"></script>
 <style>
 @font-face{font-family:'QI Calibri';src:local('Calibri'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:'QI Calibri';src:local('Calibri Bold'),local('Calibri-Bold'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-700-normal.woff2) format('woff2');font-weight:600 900;font-display:swap}
