@@ -15,7 +15,9 @@
 @font-face{font-family:'QI Calibri';src:local('Calibri Bold'),local('Calibri-Bold'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-700-normal.woff2) format('woff2');font-weight:600 900;font-display:swap}
 :root{--navy:#0e2841;--ink:#2c3e50;--muted:#5a6a7a;--orange:#e97132;--teal:#156082;--red:#c0392b;--green:#1d7a55}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;color:var(--navy);font:16px/1.4 'QI Calibri',Calibri,Carlito,Arial,sans-serif;background:#eef2f7}
+html{background:#eef2f7}
+html,body{margin:0;min-height:100%;color:var(--navy);font:16px/1.4 'QI Calibri',Calibri,Carlito,Arial,sans-serif}
+body{background:transparent}
 button,input,textarea{font:inherit;color:inherit}
 .bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#eef2f7}
 .bg i{position:absolute;border-radius:50%;display:block}
@@ -317,10 +319,11 @@ textarea{min-height:90px;resize:vertical}
   function concerns() {
     main.innerHTML = '<div class="glass card">' + busy('Loading concerns…') + '</div>';
     call('ldConcerns').then(function (r) {
+      if (S.tab !== 'concerns') return;
       main.innerHTML = '<section class="glass card"><h2>Concerns raised by staff (open)</h2><p class="muted small" style="margin:0">Raised with the ? button in the apps and handled by the HelpDesk owner. ' + r.tickets.length + ' open.</p>' +
         (r.tickets.length ? r.tickets.map(function (t) { return '<div class="glass cn"><b>' + esc(t.id) + '</b><span class="chip">' + esc(t.status) + '</span><span class="chip">' + esc(t.type) + '</span><span class="chip">' + esc(t.module + (t.cr ? ' / ' + t.cr : '')) + '</span>' + (t.priority !== 'Normal' ? '<span class="chip">' + esc(t.priority) + '</span>' : '') +
           '<div>' + esc(t.subject) + '</div><div class="small muted">' + esc(t.by) + ' · ' + esc(t.raised) + '</div></div>'; }).join('') : '<p style="margin:0">No open concerns.</p>') + '</section>';
-    }, function (e) { err(main, e); });
+    }, function (e) { if (S.tab === 'concerns') err(main, e); });
   }
   function askAi() {
     main.innerHTML = '<section class="glass card"><h2>Ask AI</h2><p class="muted small" style="margin:0">Assist mode: your question is combined with the current numbers. Press Copy, then paste into your AI assistant (Claude, ChatGPT, Gemini…). A direct connection comes in a later phase.</p>' +
