@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>QInsight · Leadership</title>
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<script src="loader.js"></script>
+<script src="analytics-view.js"></script>
+<style>
+@font-face{font-family:'QI Calibri';src:local('Calibri'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'QI Calibri';src:local('Calibri Bold'),local('Calibri-Bold'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-700-normal.woff2) format('woff2');font-weight:600 900;font-display:swap}
+:root{--ink:#2c3e50;--navy:#0e2841;--muted:#5a6a7a;--line:#dde3ea;--bg:#f6f8fa;--teal:#156082;--orange:#e97132;--amber:#f59a35;--soft:#eef3f7}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 'QI Calibri',Calibri,Carlito,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:#fff;box-shadow:0 1px 0 var(--line),0 2px 10px rgba(14,40,65,.05);padding:14px 14px 0}
+.cb{position:absolute;left:0;top:0;pointer-events:none}.cb::before,.cb::after{content:"";position:absolute;display:block}
+.cb::before{left:0;top:0;width:110px;height:7px;background:var(--navy)}.cb::after{left:0;top:7px;width:74px;height:5px;background:var(--amber)}
+.wrap{max-width:1180px;margin:0 auto}.hrow{display:flex;align-items:center;gap:12px}.brand{height:30px;display:block}
+.ttl{font-weight:700;font-size:18px;color:var(--navy);line-height:1.1}.who{font-size:13px;color:var(--muted);margin-top:2px}.grow{flex:1;min-width:0}
+.tabs{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:7px 12px 8px;font-size:16px;color:var(--muted);cursor:pointer;white-space:nowrap;font-weight:600}
+.tabs button.on{color:var(--navy);border-color:var(--orange)}
+main{padding:12px 12px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+h2{font-size:18px;color:var(--navy);margin:0 0 8px}h3{font-size:16px;color:var(--navy);margin:14px 0 6px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 10px}
+label{display:block;font-size:14px;font-weight:600;color:var(--navy);margin:8px 0 3px}
+input[type=text],input[type=email],input[type=date],textarea{width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;min-height:34px;font-size:16px}
+textarea{min-height:80px;resize:vertical}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;font-size:15px;color:var(--navy)}
+.btn:hover{background:var(--soft)}.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}.btn.sm{padding:3px 9px;font-size:14px}.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.row>*{flex:1;min-width:140px}.row>.fit{flex:none;min-width:0}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:15px;color:var(--navy)}
+.seg button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.msg{border-radius:8px;padding:8px 10px;margin:8px 0;font-size:15px}.msg.ok{background:#e8f5ee;color:#1d5e40}.msg.err{background:#fbecea;color:#8a2d23}.msg.warn{background:#fff4e5;color:#8a5200}
+.muted{color:var(--muted)}.small{font-size:13px}.hidden{display:none!important}
+.login{max-width:420px;margin:40px auto}
+.cn{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:6px;background:#fff}.cn b{color:var(--navy)}
+.chip{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;background:var(--soft);color:var(--navy);margin-left:6px}
+.soon{border:1px dashed #b9c6d3;border-radius:10px;padding:10px 12px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header><i class="cb"></i>
+  <div class="wrap hrow"><img class="brand" src="logo.png" alt="QInsight Consol Pvt Ltd"><div class="grow"><div class="ttl">Leadership dashboard</div><div class="who" id="who">One view of the business</div></div>
+    <button class="btn sm hidden" id="signout">Sign out</button></div>
+  <nav class="wrap tabs hidden" id="tabs"></nav>
+</header>
+<main class="wrap" id="main"><div data-qscan="Loading…">Loading…</div></main>
+<script>
+(function () {
+  'use strict';
+  var API = (window.QTS_CONFIG || {}).API_URL, KEY = 'qiLeadership';
+  var S = { session: null, email: '', data: null, from: '', to: '', tab: 'pulse' };
+  var $ = function (id) { return document.getElementById(id); }, main = $('main');
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var busy = function (t) { return window.QScan ? QScan.html(t, { small: true }) : '<p class="muted">' + esc(t) + '</p>'; };
+  function call(action, extra) {
+    var body = Object.assign({ action: action }, extra || {});
+    if (S.session && !/^ld(Login|Verify)$/.test(action)) body.session = S.session;
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+      .then(function (r) { return r.json(); }, function () { throw new Error('No connection to the QInsight service. Check the internet and try again.'); })
+      .then(function (j) { if (!j.ok) { if (j.code === 'BAD_SESSION') signOut(j.error); throw new Error(j.error || 'Something went wrong.'); } return j; });
+  }
+  function err(box, e) { box.innerHTML = '<div class="msg err">' + esc(e.message || e) + '</div>'; }
+  function signOut(why) {
+    if (S.session) call('ldLogout').catch(function () {});
+    S.session = null; try { localStorage.removeItem(KEY); } catch (e) {}
+    $('tabs').classList.add('hidden'); $('signout').classList.add('hidden'); $('who').textContent = 'One view of the business';
+    login(why);
+  }
+  function login(why) {
+    main.innerHTML = '<div class="card login"><h2>Sign in</h2><p class="sub">For top management. Access is given in HelpDesk → Access (dashboard "Leadership"). We email a 6-digit code.</p>' +
+      '<label for="em">Your email</label><input type="email" id="em" autocomplete="email">' +
+      '<div class="row" style="margin-top:10px"><button class="btn pri fit" id="send">Email me a code</button></div>' +
+      '<div id="codeBox" class="hidden"><label for="code">Code</label><input type="text" id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><div class="row" style="margin-top:10px"><button class="btn pri fit" id="verify">Sign in</button></div></div>' +
+      '<div id="lmsg">' + (why ? '<div class="msg warn">' + esc(why) + '</div>' : '') + '</div></div>';
+    $('send').onclick = function () {
+      var b = this; b.disabled = true;
+      call('ldLogin', { email: $('em').value }).then(function (r) {
+        b.disabled = false;
+        if (!r.sent) { $('lmsg').innerHTML = '<div class="msg err">This email does not have access to the Leadership dashboard. Ask the HelpDesk owner.</div>'; return; }
+        $('codeBox').classList.remove('hidden'); $('lmsg').innerHTML = '<div class="msg ok">Code sent. Check your inbox.</div>'; $('code').focus();
+      }, function (e) { b.disabled = false; err($('lmsg'), e); });
+    };
+    $('verify').onclick = function () {
+      var b = this; b.disabled = true;
+      call('ldVerify', { email: $('em').value, code: $('code').value }).then(function (r) {
+        S.session = r.session; S.email = r.email; try { localStorage.setItem(KEY, JSON.stringify({ s: r.session, e: r.email, until: Date.now() + r.hours * 3600e3 })); } catch (e) {}
+        start();
+      }, function (e) { b.disabled = false; err($('lmsg'), e); });
+    };
+  }
+  var TABS = [['pulse', 'Business pulse'], ['depts', 'Departments'], ['people', 'People & usage'], ['concerns', 'Concerns raised'], ['modules', 'By module'], ['bench', 'Benchmarks'], ['ai', 'Ask AI']];
+  function start() {
+    $('signout').classList.remove('hidden'); $('signout').onclick = function () { signOut(); };
+    $('who').textContent = 'Signed in as ' + S.email;
+    $('tabs').innerHTML = TABS.map(function (t) { return '<button data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('');
+    $('tabs').classList.remove('hidden');
+    [].forEach.call($('tabs').querySelectorAll('button'), function (b) { b.onclick = function () { go(b.dataset.t); }; });
+    go('pulse');
+  }
+  function go(t) {
+    S.tab = t;
+    [].forEach.call($('tabs').querySelectorAll('button'), function (b) { b.classList.toggle('on', b.dataset.t === t); });
+    if (t === 'concerns') return concerns();
+    if (t === 'ai') return askAi();
+    main.innerHTML = '<div class="card"><div class="row"><div class="fit" style="min-width:150px"><label>From</label><input type="date" id="pF" value="' + esc(S.from) + '"></div><div class="fit" style="min-width:150px"><label>To</label><input type="date" id="pT" value="' + esc(S.to) + '"></div>' +
+      '<div class="fit"><label>&nbsp;</label><div class="seg" id="pQ"><button data-d="7">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button></div></div><button class="btn pri fit" id="pGo">Show</button></div>' +
+      (t === 'modules' ? '<div class="seg" id="mv" style="margin-top:10px">' + QAN.views.filter(function (v) { return v[0] !== 'people'; }).map(function (v, i) { return '<button data-v="' + v[0] + '"' + (v[0] === (S.mv || 'qt') ? ' class="on"' : '') + '>' + esc(v[1]) + '</button>'; }).join('') + '</div>' : '') + '</div><div id="out"></div>';
+    [].forEach.call($('pQ').querySelectorAll('button'), function (b) { b.onclick = function () { var d = new Date(); d.setDate(d.getDate() - (+b.dataset.d - 1)); S.from = d.toISOString().slice(0, 10); S.to = new Date().toISOString().slice(0, 10); load(); }; });
+    $('pGo').onclick = function () { S.from = $('pF').value; S.to = $('pT').value; load(true); };
+    if ($('mv')) [].forEach.call($('mv').querySelectorAll('button'), function (b) { b.onclick = function () { S.mv = b.dataset.v; [].forEach.call($('mv').querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); }); draw(); }; });
+    if (S.data) draw(); else load();
+  }
+  function load(fresh) {
+    $('out').innerHTML = '<div class="card">' + busy('Gathering the latest numbers…') + '</div>';
+    call('ldAnalytics', { args: { from: S.from, to: S.to, fresh: !!fresh } }).then(function (r) { S.data = r; S.from = r.from; S.to = r.to; if ($('pF')) { $('pF').value = r.from; $('pT').value = r.to; } draw(); }, function (e) { err($('out'), e); });
+  }
+  function draw() {
+    var out = $('out'); if (!out || !S.data) return;
+    var D = S.data;
+    if (S.tab === 'pulse') { QAN.render(out, D, 'all'); out.insertAdjacentHTML('beforeend', soon()); out.insertAdjacentHTML('afterbegin', trend(D)); return; }
+    if (S.tab === 'depts') return deptView(out, D);
+    if (S.tab === 'people') return QAN.render(out, D, 'people');
+    if (S.tab === 'modules') return QAN.render(out, D, S.mv || 'qt');
+    if (S.tab === 'bench') return bench(out, D);
+  }
+  function trend(D) {
+    var w = (D.qt && D.qt.weeks) || [];
+    if (!w.length) return '';
+    var box = document.createElement('div'); QAN.render(box, D, 'qt');
+    var svg = box.querySelector('svg'), lg = box.querySelector('.lg');
+    return '<div class="card"><h3 style="margin-top:0">Where things are heading: weekly fill rate, on-time and invoiceable share</h3>' + (svg ? svg.outerHTML : '') + (lg ? lg.outerHTML : '') + '</div>';
+  }
+  function soon() {
+    return '<div class="card"><h3 style="margin-top:0">Orders, revenue and delivery</h3><div class="soon">Order intake (OA), work orders and delivery performance (WO, worksheets, reports), training batches and certification will appear here as each module goes live. Today the business view comes from timesheets (man-days, invoiceable work), leave, claims and app usage.</div></div>';
+  }
+  function deptView(out, D) {
+    var q = D.qt || {}, c = ((D.qc || {}).claims || {}).byDept || {}, l = ((D.ql || {}).leave || {}).byDept || {}, s = {};
+    ((D.sys || {}).depts || []).forEach(function (d) { s[d.dept] = d; });
+    var rows = (q.depts || []).map(function (d) { return [d.dept, d.people, (s[d.dept] || {}).users || 0, d.fill, d.onTime, d.worked, d.inv, d.md, d.avgHours, c[d.dept] || 0, l[d.dept] || 0]; });
+    var pc = function (v) { return v == null ? '–' : v + '%'; }, n = function (v) { return v == null ? '–' : Number(v).toLocaleString('en-IN', { maximumFractionDigits: 1 }); };
+    out.innerHTML = '<div class="card qan"><h3 style="margin-top:0">All departments, ' + esc(D.from) + ' to ' + esc(D.to) + '</h3><div class="tb"><table><tr><th>Department</th><th class="n">People</th><th class="n">Using app</th><th class="n">Fill %</th><th class="n">On time %</th><th class="n">Worked days</th><th class="n">Invoiceable %</th><th class="n">Man-days</th><th class="n">Avg h/day</th><th class="n">Claimed ₹</th><th class="n">Leave apps</th></tr>' +
+      rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td class="n">' + r[1] + '</td><td class="n">' + r[2] + '</td><td class="n">' + pc(r[3]) + '</td><td class="n">' + pc(r[4]) + '</td><td class="n">' + n(r[5]) + '</td><td class="n">' + pc(r[6]) + '</td><td class="n">' + n(r[7]) + '</td><td class="n">' + n(r[8]) + '</td><td class="n">' + n(Math.round(r[9])) + '</td><td class="n">' + r[10] + '</td></tr>'; }).join('') + '</table></div>' +
+      '<p class="nt">Fill % = share of working days with a timesheet. Invoiceable % = share of worked days marked invoiceable. Claimed ₹ = claims submitted in the period.</p></div>';
+  }
+  function bench(out, D) {
+    var T = D.targets, L = D.labels, qt = D.qt || {}, ql = (D.ql || {}).leave || {}, qc = (D.qc || {}).claims || {}, sy = D.sys || {}, hd = D.hd || {};
+    var act = { fill: qt.fill, onTime: qt.onTime, invoiceable: qt.invoiceable, leaveHrs: ql.avgHrs, claimHrs: qc.avgApprHrs, payDays: qc.avgPayDays, errorPct: sy.errorPct, avgMs: sy.avgMs, emailFailPct: sy.emails && sy.emails.failPct, ticketDays: hd.avgCloseDays, adoption: sy.adoption };
+    var lower = { leaveHrs: 1, claimHrs: 1, payDays: 1, errorPct: 1, avgMs: 1, emailFailPct: 1, ticketDays: 1 };
+    out.innerHTML = '<div class="card qan"><h3 style="margin-top:0">Benchmarks: target vs actual</h3><div class="tb"><table><tr><th>Measure</th><th class="n">Target</th><th class="n">Actual</th><th>Status</th></tr>' +
+      Object.keys(T).map(function (k) { var a = act[k], ok = a == null ? null : lower[k] ? a <= T[k] : a >= T[k];
+        return '<tr><td>' + esc(L[k]) + '</td><td class="n">' + (lower[k] ? '≤ ' : '≥ ') + T[k] + '</td><td class="n">' + (a == null ? '–' : a) + '</td><td>' + (ok == null ? '<span class="chip">No data yet</span>' : ok ? '<span class="chip" style="background:#e8f5ee;color:#1d5e40">On target</span>' : '<span class="chip" style="background:#fbecea;color:#8a2d23">Off target</span>') + '</td></tr>'; }).join('') +
+      '</table></div><p class="nt">Targets are set by the HelpDesk owner (HelpDesk → Analytics → Targets).</p></div>';
+  }
+  function concerns() {
+    main.innerHTML = '<div class="card">' + busy('Loading concerns…') + '</div>';
+    call('ldConcerns').then(function (r) {
+      main.innerHTML = '<div class="card"><h2>Concerns raised by staff (open)</h2><p class="sub">Raised with the ? button in the apps; handled by the HelpDesk owner. ' + r.tickets.length + ' open.</p>' +
+        (r.tickets.length ? r.tickets.map(function (t) { return '<div class="cn"><b>' + esc(t.id) + '</b><span class="chip">' + esc(t.status) + '</span><span class="chip">' + esc(t.type) + '</span><span class="chip">' + esc(t.module + (t.cr ? ' / ' + t.cr : '')) + '</span>' + (t.priority !== 'Normal' ? '<span class="chip">' + esc(t.priority) + '</span>' : '') +
+          '<div>' + esc(t.subject) + '</div><div class="small muted">' + esc(t.by) + ' · ' + esc(t.raised) + '</div></div>'; }).join('') : '<p class="muted">No open concerns.</p>') + '</div>';
+    }, function (e) { err(main, e); });
+  }
+  function askAi() {
+    main.innerHTML = '<div class="card"><h2>Ask AI</h2><p class="sub">Assist mode: your question is combined with the current numbers. Press Copy, then paste into your AI assistant (Claude, ChatGPT, Gemini…). A direct connection comes in a later phase.</p>' +
+      '<label for="q">Your question</label><textarea id="q" placeholder="e.g. Which department needs attention this month, and why?"></textarea><div class="row" style="margin-top:8px"><button class="btn pri fit" id="cp">Copy for AI</button></div><div id="m"></div></div>';
+    $('cp').onclick = function () {
+      var b = this, q = $('q').value;
+      var go = function () {
+        var text = QAN.summary(S.data) + '\n\nYou are advising the leadership of QInsight Consol (NDT, inspection, consultancy and training). Answer briefly with clear actions.\nQuestion: ' + q;
+        var done = function () { $('m').innerHTML = '<div class="msg ok">Copied. Paste it into your AI assistant.</div>'; };
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { $('m').innerHTML = '<textarea style="min-height:180px">' + esc(text) + '</textarea>'; }); else $('m').innerHTML = '<textarea style="min-height:180px">' + esc(text) + '</textarea>';
+      };
+      if (S.data) return go();
+      b.disabled = true; $('m').innerHTML = busy('Getting the numbers…');
+      call('ldAnalytics', { args: {} }).then(function (r) { S.data = r; b.disabled = false; go(); }, function (e) { b.disabled = false; err($('m'), e); });
+    };
+  }
+  if (!API) { main.innerHTML = '<div class="msg err">The backend address is missing in config.js.</div>'; return; }
+  var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  if (saved && saved.s && saved.until > Date.now()) { S.session = saved.s; S.email = saved.e || ''; start(); } else login();
+})();
+</script>
+</body>
+</html>
