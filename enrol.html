@@ -40,14 +40,17 @@
         '<label>ID number (Aadhaar, PAN or passport)</label><input type="text" id="f-idNo" value="' + T.esc(me.idNo || '') + '">' +
         (msg ? err(msg) : '') + '<div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" id="next">Next</button></div></div>';
     } else if (step === 1) {
-      var docs = I.documents, tpl = I.templates || [];
-      h += '<div class="card"><h2>Documents</h2><p class="muted">Take a photo or pick a file (PDF or image, up to 10 MB each). You can come back to this link later to add what is missing.</p>' +
+      var docs = I.documents.concat(I.optional || []), tpl = I.templates || [], mineDocs = (I.me && I.me.docs) || [];
+      var extraEdu = Object.keys(F.docs).concat(mineDocs).filter(function (k, i, a) { return /^Education certificate \d+$/.test(k) && a.indexOf(k) === i; }).sort();
+      h += '<div class="card"><h2>Documents</h2><p class="muted">Take a photo or pick a file (PDF, image or Word, up to 10 MB each). You can come back to this link later to add what is missing.</p>' +
         docs.map(function (d) {
-          var have = F.docs[d] || ((I.me && I.me.docs || []).indexOf(d) >= 0 ? { name: 'Already uploaded' } : null);
+          var have = F.docs[d] || (mineDocs.indexOf(d) >= 0 ? { name: 'Already uploaded' } : null), opt = (I.optional || []).indexOf(d) >= 0, edu = /^Education certificate$/.test(d);
           var tp = tpl.filter(function (t) { return (t.kind === 'exp' && /experience/i.test(d)) || (t.kind === 'wp' && /written practice/i.test(d)); });
-          return '<div class="doc"><div class="sp"><b>' + T.esc(d) + '</b><br>' + (have ? '<span class="pill ok">✓ ' + T.esc(have.name) + '</span>' : '<span class="pill wait">Needed</span>') +
+          return '<div class="doc"><div class="sp"><b>' + T.esc(d) + (edu ? 's' : '') + '</b>' + (edu ? ' <span class="muted">(degree, diploma, school: up to ' + (I.eduMax || 5) + ' files)</span>' : '') + '<br>' + (have ? '<span class="pill ok">✓ ' + T.esc(have.name) + '</span>' : opt ? '<span class="pill" style="background:#eef2f6;color:#5a6a7a">Optional</span>' : '<span class="pill wait">Needed</span>') +
+            (edu ? extraEdu.map(function (k) { var x = F.docs[k] || { name: 'Already uploaded' }; return ' <span class="pill ok">✓ ' + T.esc(x.name) + '</span>'; }).join('') : '') +
             (tp.length ? '<div class="muted" style="margin-top:4px">Editable template: ' + tp.map(function (t) { return '<a href="#" data-tpl="' + T.esc(t.id) + '">' + T.esc(t.name) + '</a>'; }).join(' · ') + '<br>Download it, have it filled and signed by your employer, then upload it here.</div>' : '') +
-            '</div><button class="btn ghost sm" data-up="' + T.esc(d) + '">' + (have ? 'Replace' : 'Upload') + '</button></div>';
+            '</div><div style="display:flex;flex-direction:column;gap:6px"><button class="btn ghost sm" data-up="' + T.esc(d) + '">' + (have ? 'Replace' : 'Upload') + '</button>' +
+            (edu && have && extraEdu.length + 1 < (I.eduMax || 5) ? '<button class="btn ghost sm" data-up="Education certificate ' + (extraEdu.length + 2) + '">+ Add another</button>' : '') + '</div></div>';
         }).join('') + (docs.length ? '' : '<p>No documents are needed for this course.</p>') +
         (tpl.length && !docs.some(function (d) { return /experience|written practice/i.test(d); }) ? '<p class="muted">Templates: ' + tpl.map(function (t) { return '<a href="#" data-tpl="' + T.esc(t.id) + '">' + T.esc(t.name) + '</a>'; }).join(' · ') + '</p>' : '') +
         (msg ? err(msg) : '') + '<div class="row" style="margin-top:14px"><button class="btn ghost" id="back">Back</button><span class="sp"></span><button class="btn" id="next">Next</button></div></div>';

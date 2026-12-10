@@ -1,10 +1,11 @@
 /* QInsight Training & Certification (module TR): the Training tab of the employee app.
- * Shown only to the training team (backend decides: trHello). Home + Course, Candidate, Certificate and Batch Management.
+ * Shown only to the training team (backend decides: trHello). Landing page = calendar of batches (click a date to plan a batch;
+ * Amit, 10 Dec 2026: the Batch Management button is gone) + Course, Candidate and Certificate Management.
  * Talks to the backend through the app bridge (QTS.api) with { args }. */
 (function () {
   if (window.QTSTraining) return;
   var Q = null, root = null, allowed = false, V = { view: 'home' }, D = {}, busy = false;
-  var VIEWS = [['home', 'Home'], ['courses', 'Course Management'], ['cands', 'Candidate Management'], ['certs', 'Certificate Management'], ['batches', 'Batch Management']];
+  var VIEWS = [['home', 'Calendar'], ['courses', 'Course Management'], ['cands', 'Candidate Management'], ['certs', 'Certificate Management']];
   var STAGES = ['Planned', 'Enrolling', 'Training', 'Results', 'Certify & invoice', 'Closed'];
   var css = '' +
     '#tab-training{max-width:1200px;margin:0 auto;padding:12px 12px 120px}' +
@@ -44,7 +45,20 @@
     '.tr-chk{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:14px}.tr-chk input{width:18px;height:18px}' +
     '.tr-att button{border:1px solid var(--line);background:#fff;border-radius:6px;width:30px;height:28px;font-weight:700;font-size:12px;margin:1px}' +
     '.tr-att .P{background:#e7f6ef;color:#17694a;border-color:#bfe6d3}.tr-att .A{background:#fdecea;color:#8e2a1f;border-color:#f3c6c0}.tr-att .H{background:#fff5df;color:#7a5508}' +
-    '.tr-empty{padding:18px;text-align:center;color:var(--muted)}';
+    '.tr-empty{padding:18px;text-align:center;color:var(--muted)}' +
+    '.tr-g3{display:grid;gap:12px;grid-template-columns:1fr}@media (min-width:1000px){.tr-g3{grid-template-columns:minmax(0,1.9fr) minmax(280px,1fr)}}' +
+    '.tr-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);border-radius:10px;overflow:hidden}' +
+    '.tr-cal .dh{font-size:12px;font-weight:700;color:var(--muted);padding:6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#f6f9fb;text-align:center}' +
+    '.tr-cal .d{min-height:96px;padding:4px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;position:relative;background:#fff;min-width:0}' +
+    '.tr-cal .d:hover{background:#f3f8fa}.tr-cal .d.out{background:#fafbfc}.tr-cal .d.out .n{color:#b5c0ca}.tr-cal .d.we{background:#fbfaf6}' +
+    '.tr-cal .n{font-size:12px;font-weight:700;color:var(--ink);display:flex;justify-content:space-between}.tr-cal .d.today .n b{background:var(--orange);color:#fff;border-radius:99px;padding:0 6px}' +
+    '.tr-cal .n i{font-style:normal;color:var(--muted);font-weight:400;opacity:0;font-size:11px}.tr-cal .d:hover .n i{opacity:1}' +
+    '.tr-cal .c{display:block;margin-top:3px;border-radius:6px;padding:2px 6px;font-size:11.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}' +
+    '.tr-cal .c.x{opacity:.45;text-decoration:line-through}.tr-cal .c.cont{border-top-left-radius:0;border-bottom-left-radius:0;opacity:.88}' +
+    '@media (max-width:700px){.tr-cal .n i{display:none}.tr-cal .d{min-height:64px;padding:2px}.tr-cal .c{font-size:10px;padding:1px 3px}.tr-cal .c span{display:none}}' +
+    '.tr-calhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.tr-calhead h3{margin:0;min-width:150px}' +
+    '.tr-seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.tr-seg button{border:0;background:#fff;padding:6px 12px;font-weight:700;font-size:13px;color:var(--muted)}.tr-seg button.on{background:var(--teal);color:#fff}' +
+    '.tr-drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--muted)}';
 
   // ---------- helpers ----------
   function $(id) { return document.getElementById(id); }
@@ -80,48 +94,90 @@
 
   // ---------- frame ----------
   function frame(inner) {
-    return '<div class="tr"><div class="tr-nav">' + VIEWS.map(function (v) { return '<button data-act="go" data-v="' + v[0] + '" class="' + (V.view === v[0] || (V.view === 'batch' && v[0] === 'batches') ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>' + inner + '</div>';
+    return '<div class="tr"><div class="tr-nav">' + VIEWS.map(function (v) { return '<button data-act="go" data-v="' + v[0] + '" class="' + (V.view === v[0] || (V.view === 'batch' && v[0] === 'home') ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>' + inner + '</div>';
   }
   function render() {
     if (!root) return;
     var h = '';
     try {
       if (V.view === 'home') h = vHome(); else if (V.view === 'courses') h = vCourses(); else if (V.view === 'cands') h = vCands();
-      else if (V.view === 'certs') h = vCerts(); else if (V.view === 'batches') h = vBatches(); else if (V.view === 'batch') h = vBatch();
+      else if (V.view === 'certs') h = vCerts(); else if (V.view === 'batch') h = vBatch();
     } catch (e) { console.error(e); h = '<div class="tr-card">Could not show this page: ' + esc(e.message) + '</div>'; }
     root.innerHTML = frame(h);
   }
   function go(view, extra) {
     V = Object.assign({ view: view }, extra || {}); render(); window.scrollTo(0, 0);
-    var f = { home: loadHome, courses: loadCourses, cands: loadCands, certs: loadCerts, batches: loadBatches, batch: loadBatch }[view];
+    if (view === 'batches') { view = 'home'; V.view = 'home'; V.list = true; render(); }
+    var f = { home: loadHome, courses: loadCourses, cands: loadCands, certs: loadCerts, batch: loadBatch }[view];
     if (f) f();
   }
 
   // ---------- home ----------
-  function loadHome() { api('trHome').then(function (r) { D.home = r; if (V.view === 'home') render(); }).catch(fail); }
+  function loadHome() {
+    api('trHome').then(function (r) { D.home = r; if (V.view === 'home') render(); }).catch(fail);
+    loadBatches();
+  }
   function tipHtml() {
     var T = window.QTR_TIPS || []; if (!T.length) return '';
     var day = Math.floor(Date.now() / 864e5), i = ((day + (V.tipOff || 0)) % T.length + T.length) % T.length, t = T[i];
     return '<div class="tr-card tr-tip"><h3>' + (t[0] === 'Trivia' ? 'Did you know?' : 'Best practice') + ' · ' + esc(t[2] || '') + '</h3><p>' + esc(t[1]) + '</p><button data-act="tip">Next ›</button></div>';
   }
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function todayIso() { return iso(new Date()); }
+  var COLORS = ['#16697a', '#e97132', '#6a4c93', '#2a9d8f', '#b23a48', '#3d5a80', '#9a6b00', '#2b7a0b', '#a4147f', '#0077b6', '#5e548e', '#d1495b'];
+  function ccol(code) { var h = 0; code = String(code || ''); for (var i = 0; i < code.length; i++) h = (h * 31 + code.charCodeAt(i)) >>> 0; return COLORS[h % COLORS.length]; }
   function vHome() {
-    var r = D.home; if (!r) return load('Loading training…');
-    var k = r.kpi;
-    var h = '<div class="tr-grid tr-k" style="margin-bottom:12px">' +
-      [[k.running, 'Batches running today'], [k.thisMonth, 'Batches starting this month'], [k.upcoming, 'Starting in the next 30 days'], [k.candidates, 'Candidates on record (last no. ' + k.lastCandidate + ')'], [k.certsThisFy, 'Certificates issued this FY']]
-        .map(function (x) { return '<div class="tr-kpi"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>';
-    h += '<div class="tr-grid tr-g2"><div><div class="tr-card"><h3>Action items</h3>' +
-      (r.actions.length ? r.actions.map(function (a) {
-        return '<div class="tr-act">' + pill(a.kind === 'bad' ? 'Now' : 'To do', a.kind) + '<div class="tr-sp"><b>' + esc(a.batch) + '</b> · ' + esc(a.text) + '</div><button class="tr-btn sm ghost" data-act="' + (a.go === 'cand' ? 'gocands' : 'openbatch') + '" data-b="' + esc(a.batch) + '">Open</button></div>';
-      }).join('') : '<div class="tr-muted">Nothing needs you right now.</div>') + '</div>' +
-      '<div class="tr-card"><div class="tr-row"><h3 class="tr-sp" style="margin:0">Open batches</h3><button class="tr-btn sm or" data-act="newbatch">+ New batch</button></div>' + batchTable(r.batches) + '</div></div>' +
-      '<div>' + tipHtml() + '<div class="tr-card"><h3>This week</h3>' + (r.week.length ? r.week.map(function (b) {
-        return '<div class="tr-act"><div class="tr-sp"><b>' + esc(b.dates) + '</b><br>' + esc(b.course) + (b.client ? ' · ' + esc(b.client) : '') + '<br><span class="tr-muted">' + esc(b.mode) + ' · ' + esc(b.venue) + '</span></div><button class="tr-btn sm ghost" data-act="openbatch" data-b="' + esc(b.batchNo) + '">Open</button></div>';
-      }).join('') : '<div class="tr-muted">No training this week.</div>') + '</div></div></div>';
-    return h;
+    var r = D.home;
+    var h = '';
+    if (r) {
+      var k = r.kpi;
+      h += '<div class="tr-grid tr-k" style="margin-bottom:12px">' +
+        [[k.running, 'Batches running today'], [k.thisMonth, 'Batches starting this month'], [k.upcoming, 'Starting in the next 30 days'], [k.candidates, 'Candidates on record (last no. ' + k.lastCandidate + ')'], [k.certsThisFy, 'Certificates issued this FY']]
+          .map(function (x) { return '<div class="tr-kpi"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>';
+    }
+    h += '<div class="tr-g3"><div>' + calCard() + '</div><div>';
+    if (!r) h += load('Loading training…');
+    else {
+      h += '<div class="tr-card"><h3>Action items</h3>' +
+        (r.actions.length ? r.actions.map(function (a) {
+          var act = a.go === 'renew' ? 'gorenew' : a.go === 'cand' ? 'gocands' : 'openbatch';
+          return '<div class="tr-act">' + pill(a.kind === 'bad' ? 'Now' : 'To do', a.kind) + '<div class="tr-sp"><b>' + esc(a.batch) + '</b> · ' + esc(a.text) + '</div><button class="tr-btn sm ghost" data-act="' + act + '" data-b="' + esc(a.batch) + '">Open</button></div>';
+        }).join('') : '<div class="tr-muted">Nothing needs you right now.</div>') + '</div>' + tipHtml() +
+        '<div class="tr-card"><h3>This week</h3>' + (r.week.length ? r.week.map(function (b) {
+          return '<div class="tr-act"><div class="tr-sp"><b>' + esc(b.dates) + '</b><br>' + esc(b.course) + (b.client ? ' · ' + esc(b.client) : '') + '<br><span class="tr-muted">' + esc(b.mode) + ' · ' + esc(b.venue) + '</span></div><button class="tr-btn sm ghost" data-act="openbatch" data-b="' + esc(b.batchNo) + '">Open</button></div>';
+        }).join('') : '<div class="tr-muted">No training this week.</div>') + '</div>';
+    }
+    return h + '</div></div>';
+  }
+  function calCard() {
+    var list = !!V.list, m = V.month || todayIso().slice(0, 7);
+    var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1, first = new Date(y, mo, 1), label = first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    var h = '<div class="tr-card"><div class="tr-calhead">' +
+      (list ? '<h3>All batches</h3>' : '<button class="tr-btn ghost sm" data-act="calm" data-n="-1" aria-label="Previous month">‹</button><h3 style="text-align:center">' + esc(label) + '</h3><button class="tr-btn ghost sm" data-act="calm" data-n="1" aria-label="Next month">›</button><button class="tr-btn ghost sm" data-act="calm" data-n="0">Today</button>') +
+      '<span class="tr-sp"></span><span class="tr-seg"><button data-act="calv" data-l="" class="' + (list ? '' : 'on') + '">Calendar</button><button data-act="calv" data-l="1" class="' + (list ? 'on' : '') + '">List</button></span>' +
+      '<button class="tr-btn ghost sm" data-act="faculty">Faculty</button><button class="tr-btn ghost sm" data-act="announce" data-b="">Announcement</button><button class="tr-btn ghost sm" data-act="settings">Settings</button></div>';
+    if (!D.batches) return h + load('Loading batches…') + '</div>';
+    if (list) {
+      var t30 = Q.addDays(todayIso(), -60), bl = D.batches.filter(function (b) { return V.all || (b.stage !== 'Closed' && b.stage !== 'Cancelled') || (b.end || '') >= t30; });
+      return h + '<div class="tr-row" style="margin-bottom:6px"><label class="tr-chk" style="margin:0"><input type="checkbox" data-act2="allb"' + (V.all ? ' checked' : '') + '> Show closed and cancelled batches</label></div>' + batchTable(bl) + '</div>';
+    }
+    var start = new Date(y, mo, 1 - ((first.getDay() + 6) % 7)), today = todayIso(), cells = '';
+    ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(function (d) { cells += '<div class="dh">' + d + '</div>'; });
+    var bs = D.batches.filter(function (b) { return b.start; });
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), ds = iso(d), dow = (d.getDay() + 6) % 7;
+      if (i >= 35 && d.getMonth() !== mo) break;
+      var chips = bs.filter(function (b) { return b.start <= ds && (b.end || b.start) >= ds; }).sort(function (p, q) { return p.start < q.start ? -1 : p.start > q.start ? 1 : (p.batchNo < q.batchNo ? -1 : 1); }).map(function (b) {
+        var cont = b.start < ds && dow !== 0;
+        return '<span class="c' + (b.stage === 'Cancelled' ? ' x' : '') + (cont ? ' cont' : '') + '" style="background:' + ccol(b.courseCode) + '" data-act="openbatch" data-b="' + esc(b.batchNo) + '" title="' + esc(b.batchNo + ' · ' + b.course + (b.subject ? ' · ' + b.subject : '') + ' · ' + (b.client || 'Open batch') + ' · ' + b.dates + ' · ' + b.stage) + '">' +
+          esc(b.courseCode || '') + '<span>' + (b.client ? ' · ' + esc(b.client) : b.kind === 'Open' ? ' · Open' : '') + '</span></span>';
+      }).join('');
+      cells += '<div class="d' + (d.getMonth() !== mo ? ' out' : '') + (dow === 6 ? ' we' : '') + (ds === today ? ' today' : '') + '" data-act="calday" data-d="' + ds + '" title="Plan a new batch starting ' + esc(pretty(ds)) + '"><div class="n"><b>' + d.getDate() + '</b><i>+ batch</i></div>' + chips + '</div>';
+    }
+    return h + '<div class="tr-cal">' + cells + '</div><p class="tr-muted" style="margin:8px 0 0">Click a date to plan a new batch starting that day. Click a coloured bar to open the batch.</p></div>';
   }
   function batchTable(list) {
-    if (!list || !list.length) return '<div class="tr-empty">No open batches. Create one with “New batch”.</div>';
+    if (!list || !list.length) return '<div class="tr-empty">No batches. Click a date on the calendar to plan one.</div>';
     return '<div class="tr-scroll"><table><tr><th>Batch</th><th>Course</th><th>Dates</th><th>Client</th><th>Seats</th><th>Stage</th></tr>' + list.map(function (b) {
       return '<tr class="click" data-act="openbatch" data-b="' + esc(b.batchNo) + '"><td><b>' + esc(b.batchNo) + '</b></td><td>' + esc(b.course) + (b.subject ? ' · ' + esc(b.subject) : '') + '</td><td>' + esc(b.dates) + '</td><td>' + esc(b.client || (b.kind === 'Open' ? 'Open batch' : '')) + '</td><td>' + b.enrolled + (b.seats ? '/' + b.seats : '') + (b.pending ? ' ' + pill(b.pending + ' to approve', 'wait') : '') + '</td><td>' + stagePill(b.stage) + '</td></tr>';
     }).join('') + '</table></div>';
@@ -199,7 +255,7 @@
   function vCerts() {
     var r = D.courses; if (!r) return load('Loading…');
     var g = r.globalFiles || [];
-    var h = '<div class="tr-card"><h3>Certificate templates and course material</h3><p class="tr-muted">Upload each course’s certificate design as a Word .docx with placeholders such as {{NAME}}, {{EMPLOYER}}, {{DATES}}, {{VENUE}}, {{HOURS}}, {{CERT_NO}}, {{CANDIDATE_NO}}, {{QR}}. ' +
+    var h = '<div class="tr-card"><div class="tr-row"><h3 class="tr-sp" style="margin:0">Certificate templates and course material</h3><button class="tr-btn or sm" data-act="zipall">Upload all designs (.zip)</button></div><p class="tr-muted">Upload each course’s certificate design as a Word .docx, or all of them at once as one .zip (each file goes to the course with the same number at the start of its name, e.g. 04_…). with placeholders such as {{NAME}}, {{EMPLOYER}}, {{DATES}}, {{VENUE}}, {{HOURS}}, {{CERT_NO}}, {{CANDIDATE_NO}}, {{QR}}. ' +
       '<a href="#" data-act="tags">See all placeholders</a>. Your 30 designs already have them.</p>' +
       '<div class="tr-scroll"><table><tr><th>Course</th><th>Certificate template</th><th>Course material</th><th>Enrolment templates (this course only)</th></tr>' + r.courses.filter(function (c) { return c.active !== 'No'; }).map(function (c) {
         var mats = (c.files || []).filter(function (f) { return f.kind === 'material'; }), et = (c.files || []).filter(function (f) { return f.kind === 'exp' || f.kind === 'wp'; });
@@ -221,14 +277,26 @@
       }).join('') + '</table></div>' : '<div class="tr-empty">No certificates yet.</div>') : load('Loading register…')) + '</div>';
     return h;
   }
-  function upload(kind, course) {
-    pick(kind === 'cert' ? '.docx' : '', function (file) {
+  function upload(kind, course, zip) {
+    pick(zip ? '.zip' : kind === 'cert' ? '.docx,.doc,.zip' : '', function (file) {
+      if (kind === 'cert' && (zip || /\.zip$/i.test(file.name))) return uploadZip(file);
+      if (kind === 'cert' && /\.doc$/i.test(file.name)) return toast('This is an old Word .doc file. In Word use File › Save As › Word Document (.docx), then upload the .docx.');
       if (file.size > 10 * 1024 * 1024) return toast('Please keep each file under 10 MB.');
       toast('Uploading ' + file.name + '…');
       toB64(file).then(function (b64) { return api('trCourseFile', { kind: kind, course: course, name: file.name, mime: file.type, b64: b64 }); })
         .then(function (r) { toast(kind === 'cert' ? 'Template uploaded · ' + (r.tags || []).length + ' placeholders found' : 'File uploaded'); loadCourses(); })
         .catch(fail);
     });
+  }
+  function uploadZip(file) {
+    if (file.size > 25 * 1024 * 1024) return toast('Please keep the .zip under 25 MB.');
+    modal(load('Uploading ' + esc(file.name) + ' and matching each design to its course… this can take a minute.'));
+    toB64(file).then(function (b64) { return api('trTemplatesZip', { name: file.name, b64: b64 }); }).then(function (r) {
+      modal('<div class="tr-row"><h2 class="tr-sp">' + r.done.length + ' design' + (r.done.length === 1 ? '' : 's') + ' uploaded</h2><button class="tr-btn ghost sm" data-act="close">Close</button></div>' +
+        (r.done.length ? '<table><tr><th>File</th><th>Course</th><th>Placeholders</th></tr>' + r.done.map(function (x) { return '<tr><td>' + esc(x.file) + '</td><td><b>' + esc(x.course) + '</b></td><td>' + x.tags + '</td></tr>'; }).join('') + '</table>' : '') +
+        (r.skipped.length ? '<h3 style="margin-top:12px">Not uploaded (' + r.skipped.length + ')</h3><table>' + r.skipped.map(function (x) { return '<tr><td>' + esc(x.file) + '</td><td class="tr-muted">' + esc(x.why) + '</td></tr>'; }).join('') + '</table>' : ''), true);
+      loadCourses();
+    }).catch(function (e) { closeModal(); fail(e); });
   }
   function tagsHelp() {
     var T = [['NAME', 'Candidate name'], ['EMPLOYER', 'Employer (always shown)'], ['CANDIDATE_NO', 'Candidate number (7 digits)'], ['CERT_NO', 'Certificate number'], ['DATES', 'Training dates'], ['VENUE', 'Venue (Online for online batches)'], ['HOURS', 'Training hours'],
@@ -240,13 +308,22 @@
 
   // ---------- candidate management ----------
   function loadCands() {
-    var q = V.cq || '';
+    var q = V.cq || '', tab = q ? 'batches' : V.ctab || 'batches';
+    if (tab === 'renew') return api('trRenewals', { days: V.rdays || 90 }).then(function (r) { D.ren = r; if (V.view === 'cands') render(); }).catch(fail);
+    if (tab === 'import') return;
     api('trCandidates', { q: q }).then(function (r) { D.cands = r; if (V.view === 'cands') render(); }).catch(fail);
   }
+  function candTabs() {
+    var tab = V.cq ? '' : V.ctab || 'batches';
+    return '<div class="tr-sub">' + [['batches', 'In batches'], ['renew', 'Certificates and renewals'], ['import', 'Upload past records']].map(function (x) {
+      return '<button data-act="ctab" data-t="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  }
   function vCands() {
-    var r = D.cands, q = V.cq || '';
-    var h = '<div class="tr-card"><div class="tr-row"><h3 class="tr-sp" style="margin:0">' + (q ? 'Search results' : 'Candidates in ongoing and planned batches') + '</h3>' +
-      '<input type="text" id="tr-cq" placeholder="Search all candidates: name, number, email, phone, company" value="' + esc(q) + '" style="max-width:380px"><button class="tr-btn ghost sm" data-act="cq">Search</button>' + (q ? '<button class="tr-btn ghost sm" data-act="cqx">Clear</button>' : '') + '</div>';
+    var r = D.cands, q = V.cq || '', tab = q ? 'batches' : V.ctab || 'batches';
+    var h = '<div class="tr-card"><div class="tr-row"><h3 class="tr-sp" style="margin:0">' + (q ? 'Search results' : tab === 'renew' ? 'Certificates due for renewal' : tab === 'import' ? 'Upload past candidates and certificates' : 'Candidates in ongoing and planned batches') + '</h3>' +
+      '<input type="text" id="tr-cq" placeholder="Search all candidates: name, number, email, phone, company" value="' + esc(q) + '" style="max-width:380px"><button class="tr-btn ghost sm" data-act="cq">Search</button>' + (q ? '<button class="tr-btn ghost sm" data-act="cqx">Clear</button>' : '') + '</div>' + candTabs();
+    if (tab === 'renew') return h + renewView() + '</div>';
+    if (tab === 'import') return h + importView() + '</div>';
     if (!r) return h + load('Loading candidates…') + '</div>';
     if (q) {
       h += r.candidates && r.candidates.length ? '<div class="tr-scroll"><table><tr><th>Candidate no.</th><th>Name</th><th>Company</th><th>Email</th><th>Phone</th><th>Trainings</th></tr>' + r.candidates.map(function (c) {
@@ -267,7 +344,7 @@
     return '<div class="tr-scroll"><table><tr><th>Candidate no.</th><th>Name</th><th>Company</th><th>Via</th><th>Status</th><th>Documents</th><th>Fee</th><th>Paid</th><th>Result</th><th></th></tr>' + list.map(function (e) {
       return '<tr><td><a href="#" data-act="cand" data-n="' + esc(e.candidateNo) + '"><b>' + esc(e.candidateNo) + '</b></a></td><td><a href="#" data-act="cand" data-n="' + esc(e.candidateNo) + '">' + esc(e.name) + '</a>' + (e.comments && e.comments.length ? '<br><span class="tr-muted">💬 ' + esc(e.comments[e.comments.length - 1].text).slice(0, 60) + '</span>' : '') + '</td>' +
         '<td>' + esc(e.employer || '') + '</td><td class="tr-muted">' + esc(e.via) + '</td><td>' + pill(e.status, e.status === 'Enrolled' ? 'ok' : e.status === 'Removed' ? 'bad' : 'wait') + '</td>' +
-        '<td>' + pill(e.docsHave + '/' + e.docsNeed, e.docsHave >= e.docsNeed ? 'ok' : 'wait') + '</td><td>' + money(e.fee) + '</td>' +
+        '<td>' + (e.docs ? '<a href="#" data-act="docs" data-id="' + esc(e.id) + '">' : '') + pill(e.docsHave + '/' + e.docsNeed + (e.docs && Object.keys(e.docs).length > e.docsHave ? ' +' + (Object.keys(e.docs).length - e.docsHave) : ''), e.docsHave >= e.docsNeed ? 'ok' : 'wait') + (e.docs ? '</a>' : '') + '</td><td>' + money(e.fee) + '</td>' +
         '<td>' + (e.via === 'Company' ? '<span class="tr-muted">Company invoice</span>' : '<label class="tr-chk"><input type="checkbox" data-act2="paid" data-id="' + esc(e.id) + '"' + (e.paid === 'Yes' ? ' checked' : '') + '> Paid</label>') + '</td><td>' + resPill(e.result) + '</td>' +
         '<td style="white-space:nowrap">' + (e.status === 'Pending approval' ? '<button class="tr-btn sm" data-act="ens" data-id="' + esc(e.id) + '" data-s="Enrolled">Approve</button> ' : '') +
         '<button class="tr-btn ghost sm" data-act="encomment" data-id="' + esc(e.id) + '">Comment</button> ' + (e.status !== 'Removed' ? '<button class="tr-btn ghost sm" data-act="ens" data-id="' + esc(e.id) + '" data-s="Removed">Remove</button>' : '<button class="tr-btn ghost sm" data-act="ens" data-id="' + esc(e.id) + '" data-s="Enrolled">Restore</button>') + '</td></tr>';
@@ -282,7 +359,12 @@
           return '<div><label>' + f[1] + '</label><input type="text" id="cd-' + f[0] + '" value="' + esc(c[f[0]] || '') + '"></div>';
         }).join('') + '<div class="full"><label>Notes</label><textarea id="cd-notes">' + esc(c.notes || '') + '</textarea></div></div>' +
         '<div class="tr-row" style="margin:8px 0 14px"><span class="tr-muted">On record since ' + esc(pretty(c.created)) + '</span><span class="tr-sp"></span><button class="tr-btn" data-act="candsave" data-n="' + esc(c.candidateNo) + '">Save details</button></div>' +
-        '<h3>Training and exam history</h3>' + (r.history.length ? '<div class="tr-scroll"><table><tr><th>Batch</th><th>Course</th><th>Dates</th><th>Attendance</th><th>Marks</th><th>Average</th><th>Result</th><th>Certificate</th></tr>' + r.history.map(function (h) {
+        '<h3>Certificates and renewals</h3>' + (r.certs && r.certs.length ? '<div class="tr-scroll"><table><tr><th>Candidate no.</th><th>Course</th><th>QInsight certificate no.</th><th>Issued</th><th>Expiry</th><th>Status</th><th></th></tr>' + r.certs.map(function (x) {
+          return '<tr><td>' + esc(x.candidateNo) + '</td><td>' + esc(x.course) + (x.subject ? '<br><span class="tr-muted">' + esc(x.subject) + (x.level ? ' · ' + esc(x.level) : '') + '</span>' : '') + '</td><td><b>' + esc(x.certNo) + '</b>' + (x.source === 'Import' ? '<br><span class="tr-muted">Past record</span>' : '') + '</td>' +
+            '<td>' + esc(dY(x.issued)) + '</td><td>' + (x.expiry ? esc(dY(x.expiry)) + '<br><span class="tr-muted">' + (x.daysLeft < 0 ? 'expired ' + (-x.daysLeft) + ' days ago' : x.daysLeft + ' days left') + '</span>' : '<span class="tr-muted">No expiry</span>') + '</td><td>' + certPill(x.state) + (x.renewedBy ? '<br><span class="tr-muted">by ' + esc(x.renewedBy) + '</span>' : '') + '</td>' +
+            '<td>' + (x.pdf ? '<a href="#" data-act="file" data-id="' + esc(x.pdf) + '">PDF</a>' : '') + '</td></tr>';
+        }).join('') + '</table></div>' : '<div class="tr-muted" style="margin-bottom:10px">No certificates yet.</div>') +
+        '<h3 style="margin-top:14px">Training and exam history</h3>' + (r.history.length ? '<div class="tr-scroll"><table><tr><th>Batch</th><th>Course</th><th>Dates</th><th>Attendance</th><th>Marks</th><th>Average</th><th>Result</th><th>Certificate</th></tr>' + r.history.map(function (h) {
           var calc = h.calc || {};
           return '<tr><td>' + esc(h.batchNo) + '</td><td>' + esc(h.course) + '</td><td>' + esc(h.dates) + '</td><td>' + (calc.att == null ? '–' : calc.att + '%') + '</td><td class="tr-muted">' + (h.parts || []).map(function (p, i) { return esc(p) + ' ' + (calc.parts && calc.parts[i] != null ? calc.parts[i] : '–'); }).join('<br>') + '</td><td>' + (calc.avg == null ? '–' : calc.avg) + '</td><td>' + resPill(h.result) + '</td>' +
             '<td>' + (h.cert ? esc(h.cert.no) + '<br>' + pill(h.cert.status, h.cert.status === 'Valid' ? 'ok' : 'bad') + (h.cert.pdf ? ' <a href="#" data-act="file" data-id="' + esc(h.cert.pdf) + '">PDF</a>' : '') : '–') + '</td></tr>';
@@ -290,16 +372,229 @@
     }).catch(function (e) { closeModal(); fail(e); });
   }
 
+  function dY(d) { if (!d) return ''; var x = new Date(String(d).slice(0, 10) + 'T00:00:00'); return isNaN(x) ? d : x.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); }
+  function certPill(st) { return pill(st, st === 'Valid' ? 'ok' : st === 'Due for renewal' ? 'wait' : st === 'Renewed' ? 'info' : 'bad'); }
+  function renewView() {
+    var r = D.ren, days = V.rdays || 90;
+    var h = '<div class="tr-row" style="margin-bottom:8px"><span class="tr-muted tr-sp">Certificates that expire soon, or have expired and are not renewed yet. Kadambari and Rajashree get this list by email every Monday (change who in Settings on the calendar page).</span>' +
+      '<label style="margin:0">Expiring within</label><select id="tr-rdays" style="max-width:130px">' + [30, 60, 90, 180, 365].map(function (d) { return '<option value="' + d + '"' + (d === days ? ' selected' : '') + '>' + d + ' days</option>'; }).join('') + '</select></div>';
+    if (!r) return h + load('Loading renewals…');
+    if (!r.renewals.length) return h + '<div class="tr-empty">Nothing to follow up in the next ' + days + ' days.</div>';
+    return h + '<div class="tr-scroll"><table><tr><th>Candidate no.</th><th>Name</th><th>Course</th><th>Certificate no.</th><th>Expiry</th><th>Status</th><th>Contact</th><th>Last reminder</th><th></th></tr>' + r.renewals.map(function (x) {
+      return '<tr><td><a href="#" data-act="cand" data-n="' + esc(x.candidateNo) + '"><b>' + esc(x.candidateNo) + '</b></a></td><td><a href="#" data-act="cand" data-n="' + esc(x.candidateNo) + '">' + esc(x.name) + '</a><br><span class="tr-muted">' + esc(x.employer || '') + '</span></td>' +
+        '<td>' + esc(x.course) + '</td><td>' + esc(x.certNo) + '</td><td>' + esc(dY(x.expiry)) + '<br><span class="tr-muted">' + (x.daysLeft < 0 ? 'expired ' + (-x.daysLeft) + ' days ago' : x.daysLeft + ' days left') + '</span></td><td>' + certPill(x.state) + '</td>' +
+        '<td>' + (x.email ? '<a href="mailto:' + esc(x.email) + '">' + esc(x.email) + '</a>' : '') + (x.phone ? '<br>' + esc(x.phone) : '') + '</td><td class="tr-muted">' + esc(x.reminded ? dY(x.reminded) : '–') + '</td>' +
+        '<td><button class="tr-btn ghost sm" data-act="renewed" data-n="' + esc(x.certNo) + '">Mark renewed</button></td></tr>';
+    }).join('') + '</table></div>';
+  }
+  function importView() {
+    var I = D.imp;
+    var h = '<p>Load candidates trained before this app, with their certificates and expiry dates, so renewals can be followed up. ' +
+      '<a href="#" data-act="imtpl">Download the Excel template</a>, fill the Candidates and Certificates tabs, then pick the file here. ' +
+      'The file is checked first; nothing is saved until you press Import.</p>' +
+      '<p class="tr-muted">Candidates without a number get one from 0000001 upwards (below the new 0022001+ range). Column names follow ERPNext (Student, Training Certificate), so the same file can be loaded there later.</p>';
+    if (!I) return h + '<div class="tr-drop"><button class="tr-btn or" data-act="impick">Pick the filled template (.xlsx)</button></div>';
+    if (I.busy) return h + load(I.busy);
+    var c = I.check || {};
+    h += '<div class="tr-card" style="background:#f8fafb"><div class="tr-row"><b class="tr-sp">' + esc(I.name) + '</b><button class="tr-btn ghost sm" data-act="imclear">Pick another file</button></div>' +
+      '<table>' + [['Rows read (example row left out)', I.rows.candidates.filter(notEx).length + ' candidates · ' + I.rows.certificates.filter(notEx).length + ' certificates'], ['New candidates', c.newCandidates], ['Already on record (details updated)', c.updatedCandidates], ['Certificates to add', c.certificates], ['Of these, expired or due for renewal', c.renewalsDue]]
+        .map(function (x) { return '<tr><td class="tr-muted">' + x[0] + '</td><td><b>' + esc(x[1] == null ? '–' : x[1]) + '</b></td></tr>'; }).join('') + '</table>';
+    if (c.imported) h += '<p>' + pill('Imported', 'ok') + ' Done. Open <a href="#" data-act="ctab" data-t="renew">Certificates and renewals</a> to see what to follow up.</p>';
+    else if (c.errorCount) h += '<p>' + pill(c.errorCount + ' problem' + (c.errorCount > 1 ? 's' : '') + ' to fix', 'bad') + ' Fix these in the file and pick it again. Nothing was saved.</p><ul>' + c.errors.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>' + (c.errorCount > c.errors.length ? '<p class="tr-muted">… and ' + (c.errorCount - c.errors.length) + ' more.</p>' : '');
+    else h += '<div class="tr-row" style="margin-top:8px"><span class="tr-muted tr-sp">Everything checks out.</span><button class="tr-btn or" data-act="imgo">Import ' + (c.newCandidates + c.updatedCandidates) + ' candidates and ' + c.certificates + ' certificates</button></div>';
+    return h + '</div>';
+  }
+  // ---------- Excel template for past records (built in the browser, so the Course list is always current) ----------
+  var IMP_CAND = [['Candidate No', 0, 'custom_candidate_no', 'Data (7 digits, unique)'], ['First Name', 1, 'first_name', 'Data'], ['Middle Name', 0, 'middle_name', 'Data'], ['Last Name', 1, 'last_name', 'Data'],
+    ['Gender', 0, 'gender', 'Link: Gender'], ['Date of Birth', 0, 'date_of_birth', 'Date'], ['Email', 0, 'student_email_id', 'Data (Email)'], ['Mobile', 0, 'student_mobile_number', 'Data (Phone)'],
+    ['Employer', 0, 'custom_employer', 'Link: Customer'], ['Designation', 0, 'custom_designation', 'Data'], ['City', 0, 'city', 'Data'], ['State', 0, 'state', 'Data'], ['Country', 0, 'country', 'Link: Country'],
+    ['ID Type', 0, 'custom_id_type', 'Select'], ['ID Number', 0, 'custom_id_number', 'Data'], ['Notes', 0, 'custom_notes', 'Small Text']];
+  var IMP_CERT = [['Certificate No', 1, 'name / certificate_no', 'Data (unique)'], ['Candidate No', 0, 'candidate', 'Link: Student'], ['Candidate Email', 0, 'candidate_email', 'Data (match only)'],
+    ['Course Code', 1, 'course', 'Link: Course'], ['Subject / Method', 0, 'subject', 'Data'], ['Level', 0, 'level', 'Select'], ['Batch No', 0, 'batch_no', 'Data'],
+    ['Training Start Date', 0, 'start_date', 'Date'], ['Training End Date', 0, 'end_date', 'Date'], ['Exam Date', 0, 'exam_date', 'Date'], ['Result', 1, 'result', 'Select'], ['Average Marks %', 0, 'average_marks', 'Percent'],
+    ['Issue Date', 1, 'issue_date', 'Date'], ['Expiry Date', 0, 'expiry_date', 'Date'], ['Status', 1, 'status', 'Select'], ['Renewed By Certificate No', 0, 'renewed_by', 'Link: Training Certificate'],
+    ['Issued Under Brand', 0, 'brand', 'Select'], ['Remarks', 0, 'remarks', 'Small Text']];
+  function templateXlsx(courses) {
+    var N = 1000, last = N + 2, xe = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+    var col = function (i) { var s = ''; i++; while (i) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
+    var serial = function (y, m, d) { return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5); };
+    var cell = function (ref, v, s) {
+      if (v == null || v === '') return s ? '<c r="' + ref + '" s="' + s + '"/>' : '';
+      if (typeof v === 'object' && v.f) return '<c r="' + ref + '"' + (s ? ' s="' + s + '"' : '') + '><f>' + xe(v.f) + '</f></c>';
+      if (typeof v === 'number') return '<c r="' + ref + '"' + (s ? ' s="' + s + '"' : '') + '><v>' + v + '</v></c>';
+      return '<c r="' + ref + '" t="inlineStr"' + (s ? ' s="' + s + '"' : '') + '><is><t xml:space="preserve">' + xe(v) + '</t></is></c>';
+    };
+    var sheet = function (rows, o) {   // rows: [[value or {v,s} ...]] ; o: widths, freeze, dv
+      o = o || {};
+      var x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">' +
+        (o.freeze ? '<pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/>' : '') + '</sheetView></sheetViews>';
+      if (o.widths) x += '<cols>' + o.widths.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols>';
+      x += '<sheetData>' + rows.map(function (r, i) {
+        return '<row r="' + (i + 1) + '"' + (o.h1 && i === 0 ? ' ht="32" customHeight="1"' : '') + '>' + r.map(function (c, j) { var cc = c && typeof c === 'object' && !c.f ? c : { v: c }; return cell(col(j) + (i + 1), cc.v, cc.s); }).join('') + '</row>';
+      }).join('') + '</sheetData>';
+      if (o.dv && o.dv.length) x += '<dataValidations count="' + o.dv.length + '">' + o.dv.map(function (d) {
+        return d.date ? '<dataValidation type="date" operator="greaterThan" allowBlank="1" showErrorMessage="1" error="Please type a date, e.g. 2021-03-15" sqref="' + d.r + '"><formula1>' + d.date + '</formula1></dataValidation>' :
+          '<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="' + d.r + '"><formula1>' + xe(d.list) + '</formula1></dataValidation>';
+      }).join('') + '</dataValidations>';
+      return x + '</worksheet>';
+    };
+    var H = function (cols, checks) { return cols.map(function (c) { return { v: c[0], s: c[1] ? 1 : 2 }; }).concat(checks.map(function (c) { return { v: c[0], s: 5 }; })); };
+    var exRow = function (vals, checks, r) { return vals.map(function (v) { return { v: v && v.d ? serial(v.d[0], v.d[1], v.d[2]) : v && v.p != null ? v.p : v, s: v && v.d ? 4 : v && v.p != null ? 9 : 3 }; }).concat(checks.map(function (c) { return { v: { f: c[1].replace(/\{r\}/g, r) }, s: 3 }; })); };
+    var fill = function (rows, ncols, checks) { for (var r = 3; r <= last; r++) { var row = []; for (var j = 0; j < ncols; j++) row.push(''); checks.forEach(function (c) { row.push({ v: { f: c[1].replace(/\{r\}/g, r) }, s: 10 }); }); rows.push(row); } return rows; };
+    var cs = courses.filter(function (c) { return c.active !== 'No'; }), nC = cs.length + 1;
+    var cChecks = [['Duplicate check', 'IF(G{r}="","",IF(COUNTIF($G$3:$G$' + last + ',G{r})>1,"Email repeated",""))']];
+    var xChecks = [['Course Name (check)', 'IF(D{r}="","",IFERROR(INDEX(Courses!$B$2:$B$' + nC + ',MATCH(D{r},Courses!$A$2:$A$' + nC + ',0)),"Unknown course code"))'],
+      ['Person found? (check)', 'IF(AND(B{r}="",C{r}=""),"",IF(OR(AND(B{r}<>"",COUNTIF(Candidates!$A$3:$A$' + last + ',B{r})>0),AND(C{r}<>"",COUNTIF(Candidates!$G$3:$G$' + last + ',C{r})>0)),"Yes","NOT FOUND"))'],
+      ['Duplicate check', 'IF(A{r}="","",IF(COUNTIF($A$3:$A$' + last + ',A{r})>1,"Certificate No repeated",""))']];
+    var candRows = fill([H(IMP_CAND, cChecks), exRow(['EXAMPLE', 'Rahul', 'S', 'Patil', 'Male', { d: [1990, 5, 14] }, 'rahul.patil@example.com', '9800000000', 'ABC Engineering Pvt Ltd', 'NDT Technician', 'Pune', 'Maharashtra', 'India', 'Aadhaar', 'XXXX-XXXX-1234', 'Example row, ignored by the upload'], cChecks, 2)], IMP_CAND.length, cChecks);
+    var certRows = fill([H(IMP_CERT, xChecks), exRow(['EXAMPLE/UT/0457', '', 'rahul.patil@example.com', 'ISO9712', 'Ultrasonic Testing', 'Level II', 'UT-2021-03', { d: [2021, 3, 1] }, { d: [2021, 3, 12] }, { d: [2021, 3, 13] }, 'Pass', { p: 0.84 }, { d: [2021, 3, 20] }, '', 'Valid', '', 'QInsight', 'Example row, ignored by the upload'], xChecks, 2)], IMP_CERT.length, xChecks);
+    var wid = function (cols, checks) { return cols.map(function (c) { return Math.max(14, c[0].length + 4); }).concat(checks.map(function (c) { return Math.max(18, c[0].length + 4); })); };
+    var R = function (r) { return r + '3:' + r + last; };
+    var readme = [['QInsight Training – past candidates and certificates (bulk upload template)', 6], ['Made by the Training tab on ' + todayIso() + '. Course list = the live Course Master.', 3], ['', 0], ['How to fill', 7],
+      ['1. Candidates tab: one row per person. Certificates tab: one row per certificate issued to that person.', 8],
+      ['2. Orange headers are required, navy headers are optional. Grey columns are checks only (formulas); they are not uploaded.', 8],
+      ['3. Row 2 on each data tab is an EXAMPLE and is ignored by the upload. Start your data on row 3.', 8],
+      ['4. Dates: type them as dates (e.g. 2021-03-15 or 15/03/2021). Use the dropdowns where they appear.', 8],
+      ['5. Candidate No: leave blank if the person never had one; the upload gives a 7-digit number (0000001 upwards). If you fill it, use up to 7 digits.', 8],
+      ['6. Certificate No: copy the number exactly as printed on the old certificate. Old formats are fine; it must be unique.', 8],
+      ['7. Expiry Date: leave blank to work it out from the course validity (Course Management). Courses with no validity never expire.', 8],
+      ['8. To link a certificate to a person without a Candidate No, put the same Email in both tabs.', 8],
+      ['9. Do not rename, reorder or delete columns. Up to 1,000 rows per tab: use more files for more.', 8], ['', 0], ['ERPNext compatibility', 7],
+      ['Column headers match the field labels on the Field map tab, so the same file can later go through ERPNext Data Import (Candidates → Student, Certificates → Training Certificate custom DocType, Courses → Course).', 8]]
+      .map(function (x) { return [{ v: x[0], s: x[1] }]; });
+    var fm = [[{ v: 'Tab', s: 2 }, { v: 'Column (label)', s: 2 }, { v: 'ERPNext DocType', s: 2 }, { v: 'ERPNext fieldname', s: 2 }, { v: 'Field type', s: 2 }, { v: 'Required', s: 2 }]];
+    IMP_CAND.forEach(function (c) { fm.push(['Candidates', c[0], 'Student', c[2], c[3], c[1] ? 'Yes' : '']); });
+    IMP_CERT.forEach(function (c) { fm.push(['Certificates', c[0], 'Training Certificate (custom)', c[2], c[3], c[1] ? 'Yes' : '']); });
+    fm.push(['Courses', 'Course Code', 'Course', 'course_name / custom_course_code', 'Data', 'Yes'], ['Courses', 'Validity (years)', 'Course', 'custom_validity_years', 'Int', '']);
+    var crs = [[{ v: 'Course Code', s: 2 }, { v: 'Course Name', s: 2 }, { v: 'Validity (years)', s: 2 }]].concat(cs.map(function (c) { return [c.code, c.title, c.validityYears === '' || c.validityYears == null ? '' : Number(c.validityYears)]; }));
+    var sheets = [['Read me', sheet(readme, { widths: [130] })],
+      ['Candidates', sheet(candRows, { widths: wid(IMP_CAND, cChecks), freeze: 1, h1: 1, dv: [{ r: R('E'), list: '"Male,Female,Other"' }, { r: R('N'), list: '"Aadhaar,PAN,Passport,Driving Licence,Other"' }, { r: R('F'), date: 'DATE(1940,1,1)' }] })],
+      ['Certificates', sheet(certRows, { widths: wid(IMP_CERT, xChecks), freeze: 1, h1: 1, dv: [{ r: R('D'), list: 'Courses!$A$2:$A$' + nC }, { r: R('F'), list: '"Level I,Level II,Level III,Not applicable"' }, { r: R('K'), list: '"Pass,Attended,Fail"' },
+        { r: R('O'), list: '"Valid,Expired,Revoked,Renewed"' }, { r: R('Q'), list: '"QInsight,IQS"' }, { r: R('H') + ' ' + R('I') + ' ' + R('J') + ' ' + R('M') + ' ' + R('N'), date: 'DATE(1980,1,1)' }] })],
+      ['Courses', sheet(crs, { widths: [14, 70, 16] })], ['Field map', sheet(fm, { widths: [14, 26, 30, 30, 26, 10] })]];
+    var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts>' +
+      '<fonts count="6"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><i/><sz val="11"/><color rgb="FF5A6A7A"/><name val="Calibri"/></font>' +
+      '<font><b/><sz val="14"/><color rgb="FF0E2841"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FF0E2841"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF0E2841"/><name val="Calibri"/></font></fonts>' +
+      '<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' + ['FFE97132', 'FF0E2841', 'FFEEF2F6', 'FFD9DEE5'].map(function (c) { return '<fill><patternFill patternType="solid"><fgColor rgb="' + c + '"/><bgColor indexed="64"/></patternFill></fill>'; }).join('') + '</fills>' +
+      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="11">' +
+      [[0, 0, 0], [0, 1, 2, 1], [0, 1, 3, 1], [0, 2, 4], [164, 2, 4], [0, 5, 5, 1], [0, 3, 0], [0, 4, 0], [0, 0, 0, 1], [9, 2, 4], [0, 2, 0]].map(function (a) {
+        return '<xf numFmtId="' + a[0] + '" fontId="' + a[1] + '" fillId="' + a[2] + '" borderId="0" xfId="0"' + (a[0] ? ' applyNumberFormat="1"' : '') + (a[1] ? ' applyFont="1"' : '') + (a[2] ? ' applyFill="1"' : '') + (a[3] ? ' applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>' : '/>');
+      }).join('') + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    var files = [['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+        sheets.map(function (s, i) { return '<sheet name="' + s[0] + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
+        '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml', styles]].concat(sheets.map(function (s, i) { return ['xl/worksheets/sheet' + (i + 1) + '.xml', s[1]]; }));
+    return zipStore(files);
+  }
+  function zipStore(files) {   // plain (stored) zip: enough for an .xlsx
+    var enc = new TextEncoder(), T = zipStore.t;
+    if (!T) { T = zipStore.t = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; } }
+    var crc = function (u) { var c = 0xFFFFFFFF; for (var i = 0; i < u.length; i++) c = T[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    var parts = [], cen = [], off = 0;
+    var le = function (n, b) { var a = []; for (var i = 0; i < b; i++) a.push((n >>> (8 * i)) & 255); return a; };
+    files.forEach(function (f) {
+      var name = enc.encode(f[0]), data = enc.encode(f[1]), c = crc(data);
+      var head = [].concat(le(0x04034b50, 4), le(20, 2), le(0x0800, 2), le(0, 2), le(0, 2), le(0x21, 2), le(c, 4), le(data.length, 4), le(data.length, 4), le(name.length, 2), le(0, 2));
+      parts.push(new Uint8Array(head), name, data);
+      cen.push(new Uint8Array([].concat(le(0x02014b50, 4), le(20, 2), le(20, 2), le(0x0800, 2), le(0, 2), le(0, 2), le(0x21, 2), le(c, 4), le(data.length, 4), le(data.length, 4), le(name.length, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(off, 4))), name);
+      off += head.length + name.length + data.length;
+    });
+    var cl = cen.reduce(function (s, u) { return s + u.length; }, 0);
+    return new Blob(parts.concat(cen, [new Uint8Array([].concat(le(0x06054b50, 4), le(0, 2), le(0, 2), le(files.length, 2), le(files.length, 2), le(cl, 4), le(off, 4), le(0, 2)))]),
+      { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  function downloadTemplate() {
+    var go2 = function () {
+      var blob = templateXlsx(D.courses.courses), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'Past-candidates-certificates-upload-template.xlsx'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
+    };
+    if (D.courses) return go2();
+    toast('Preparing the template…'); loadCourses(go2);
+  }
+  function notEx(r) { return !/^EXAMPLE/i.test(String(r['Candidate No'] || r['First Name'] || r['Certificate No'] || '')); }
+  function importPick() {
+    pick('.xlsx', function (file) {
+      D.imp = { name: file.name, busy: 'Reading ' + file.name + '…' }; render();
+      readXlsx(file).then(function (wb) {
+        var get = function (name) { var k = Object.keys(wb).filter(function (n) { return n.toLowerCase() === name.toLowerCase(); })[0]; return k ? toObjects(wb[k]) : []; };
+        D.imp.rows = { candidates: get('Candidates'), certificates: get('Certificates') };
+        if (!D.imp.rows.candidates.length && !D.imp.rows.certificates.length) throw new Error('No rows found. Please use the template (tabs “Candidates” and “Certificates”).');
+        return importRun(true);
+      }).catch(function (e) { D.imp = null; render(); fail(e); });
+    });
+  }
+  function importRun(dry) {
+    var I = D.imp; I.busy = dry ? 'Checking ' + (I.rows.candidates.length + I.rows.certificates.length) + ' rows…' : 'Importing… please keep this page open.'; render();
+    return api('trImport', { candidates: I.rows.candidates, certificates: I.rows.certificates, dryRun: dry, fileName: I.name }).then(function (r) {
+      I.busy = null; I.check = r; render(); if (r.imported) toast('Imported');
+    }).catch(function (e) { I.busy = null; render(); fail(e); });
+  }
+  // .xlsx reader (no library): unzip with the browser's DecompressionStream, then read the sheet XML.
+  function readXlsx(file) {
+    if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('This browser cannot read Excel files. Please use Chrome or Edge.'));
+    return file.arrayBuffer().then(function (buf) {
+      var u8 = new Uint8Array(buf), dv = new DataView(buf), e = -1, td = new TextDecoder();
+      for (var i = u8.length - 22; i >= 0 && i > u8.length - 70000; i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+      if (e < 0) throw new Error('This is not an .xlsx file.');
+      var n = dv.getUint16(e + 10, true), off = dv.getUint32(e + 16, true), Z = {};
+      for (var k = 0; k < n; k++) {
+        var meth = dv.getUint16(off + 10, true), csz = dv.getUint32(off + 20, true), nl = dv.getUint16(off + 28, true), el = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true), lo = dv.getUint32(off + 42, true);
+        var name = td.decode(u8.subarray(off + 46, off + 46 + nl)), ds = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true);
+        Z[name] = { m: meth, d: u8.subarray(ds, ds + csz) }; off += 46 + nl + el + cl;
+      }
+      var txt = function (name) {
+        var z = Z[name]; if (!z) return Promise.resolve('');
+        if (z.m === 0) return Promise.resolve(td.decode(z.d));
+        return new Response(new Blob([z.d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().then(function (b) { return td.decode(b); });
+      };
+      var X = function (s) { return new DOMParser().parseFromString(s, 'application/xml'); }, T = function (el, tag) { return Array.prototype.slice.call(el.getElementsByTagNameNS('*', tag)); };
+      return Promise.all([txt('xl/workbook.xml'), txt('xl/_rels/workbook.xml.rels'), txt('xl/sharedStrings.xml')]).then(function (a) {
+        var rel = {}; T(X(a[1]), 'Relationship').forEach(function (r) { rel[r.getAttribute('Id')] = r.getAttribute('Target'); });
+        var ss = a[2] ? T(X(a[2]), 'si').map(function (si) { return T(si, 't').map(function (t) { return t.textContent; }).join(''); }) : [];
+        var sheets = T(X(a[0]), 'sheet').map(function (sh) {
+          var rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'), tg = String(rel[rid] || '').replace(/^\/?xl\//, '').replace(/^\//, '');
+          return { name: sh.getAttribute('name'), path: 'xl/' + tg };
+        });
+        var out = {};
+        return Promise.all(sheets.map(function (sh) {
+          return txt(sh.path).then(function (x) {
+            var rows = [];
+            T(X(x), 'row').forEach(function (r) {
+              var ri = +r.getAttribute('r') - 1, row = rows[ri] = [];
+              T(r, 'c').forEach(function (c) {
+                var ref = c.getAttribute('r') || '', col = 0; ref.replace(/^[A-Z]+/, function (L) { for (var i = 0; i < L.length; i++) col = col * 26 + L.charCodeAt(i) - 64; return ''; });
+                var t = c.getAttribute('t'), v = T(c, 'v')[0], val = v ? v.textContent : '';
+                if (t === 's') val = ss[+val] || ''; else if (t === 'inlineStr') val = T(c, 't').map(function (z) { return z.textContent; }).join(''); else if (t === 'b') val = val === '1'; else if (t !== 'str' && t !== 'e' && val !== '') val = Number(val);
+                row[col - 1] = val;
+              });
+            });
+            out[sh.name] = rows;
+          });
+        })).then(function () { return out; });
+      });
+    });
+  }
+  function toObjects(rows) {
+    var head = (rows[0] || []).map(function (h) { return String(h == null ? '' : h).trim(); }), out = [];
+    for (var i = 1; i < rows.length; i++) {
+      var r = rows[i]; if (!r) continue;
+      var o = { _row: i + 1 }, any = false;
+      head.forEach(function (h, j) { if (!h || /\(check\)$|^Duplicate check$/.test(h)) return; var v = r[j]; if (v !== '' && v != null) { o[h] = v; any = true; } });
+      if (any) out.push(o);
+    }
+    return out;
+  }
+
   // ---------- batch management ----------
   function loadBatches() {
-    api('trBatches', { all: !!V.all }).then(function (r) { D.batches = r.batches; if (V.view === 'batches') render(); }).catch(fail);
+    api('trBatches', { all: true }).then(function (r) { D.batches = r.batches; if (V.view === 'home') render(); }).catch(fail);
     if (!D.fac) api('trFaculty').then(function (r) { D.fac = r.faculty; }).catch(function () {});
-  }
-  function vBatches() {
-    var h = '<div class="tr-card"><div class="tr-row"><h3 class="tr-sp" style="margin:0">Batches</h3><label class="tr-chk" style="margin:0"><input type="checkbox" data-act2="allb"' + (V.all ? ' checked' : '') + '> Show closed batches</label>' +
-      '<button class="tr-btn ghost" data-act="faculty">Faculty</button><button class="tr-btn ghost" data-act="announce" data-b="">Announcement</button><button class="tr-btn ghost" data-act="settings">Settings</button><button class="tr-btn or" data-act="newbatch">+ New batch</button></div>';
-    h += D.batches ? batchTable(D.batches) : load('Loading batches…');
-    return h + '</div>';
   }
   function loadBatch() {
     api('trBatch', { batchNo: V.b }).then(function (r) { D.batch = r.batch; D.busy = r.busy; V.marks = {}; if (V.view === 'batch') render(); }).catch(fail);
@@ -310,13 +605,13 @@
     var b = D.batch; if (!b || b.batchNo !== V.b) return load('Loading batch…');
     var si = STAGES.indexOf(b.stage), tab = V.tab || 'cands';
     var steps = ['Plan', 'Enrol', 'Train', 'Results', 'Certify & invoice'], cur = Math.min(si, 4);
-    var h = '<div class="tr-card"><div class="tr-row"><div class="tr-sp"><div class="tr-muted"><a href="#" data-act="go" data-v="batches">Batch Management</a> › ' + esc(b.batchNo) + '</div>' +
+    var h = '<div class="tr-card"><div class="tr-row"><div class="tr-sp"><div class="tr-muted"><a href="#" data-act="go" data-v="home">Calendar</a> › Batch ' + esc(b.batchNo) + '</div>' +
       '<h2 style="margin:2px 0">' + esc(b.course.title || b.course) + (b.subject ? ' · ' + esc(b.subject) : '') + '</h2>' +
       '<div>' + esc(b.dates) + ' · ' + esc(b.mode) + ' · ' + esc(b.venue) + ' · ' + esc(b.client || 'Open batch') + (b.oaRef ? ' · OA ' + esc(b.oaRef) : '') + '</div></div>' + stagePill(b.stage) + '</div>' +
       '<div class="tr-steps">' + steps.map(function (s, i) { return '<div class="' + (i < cur || b.stage === 'Closed' ? 'done' : i === cur ? 'cur' : '') + '">' + (i < cur || b.stage === 'Closed' ? '✓ ' : '') + (i + 1) + ' ' + s + '</div>'; }).join('') + '</div>' +
       '<div class="tr-row" style="margin-top:8px"><button class="tr-btn ghost sm" data-act="editbatch">Edit / reschedule</button><button class="tr-btn ghost sm" data-act="announce" data-b="' + esc(b.batchNo) + '">Announcement</button>' +
       '<span class="tr-sp"></span>' + (b.resultsFinal ? pill('Results final', 'ok') + ' <button class="tr-btn ghost sm" data-act="final" data-undo="1">Reopen results</button>' : '<button class="tr-btn sm" data-act="final">Finalise results</button>') +
-      (b.invoiceRaised ? pill('Invoice raised ' + pretty(b.invoiceRaised), 'ok') : '<button class="tr-btn sm or" data-act="invoice"' + (b.resultsFinal ? '' : ' disabled title="Finalise results first"') + '>Raise invoice</button>') +
+      (b.invoiceRaised ? pill('Invoice raised ' + pretty(b.invoiceRaised), 'ok') + ' <button class="tr-btn ghost sm" data-act="invoice" data-again="1">Raise again</button>' : '<button class="tr-btn sm or" data-act="invoice">Raise invoice</button>') +
       (b.feedbackSent ? pill('Feedback sent', 'ok') : '') + '</div></div>';
     h += '<div class="tr-sub">' + [['cands', 'Candidates (' + b.enrolled + (b.pending ? ' + ' + b.pending + ' pending' : '') + ')'], ['marks', 'Attendance & results'], ['certs', 'Certificates (' + b.certs + ')'], ['links', 'Links & faculty']].map(function (t) {
       return '<button data-act="btab" data-t="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
@@ -472,7 +767,8 @@
     api('trSettings').then(function (r) {
       modal('<div class="tr-row"><h2 class="tr-sp">Training settings</h2><button class="tr-btn ghost sm" data-act="close">Close</button></div>' +
         '<label>Accounts email(s) for “Raise invoice”</label><input type="text" id="st-acc" value="' + esc(r.accounts) + '" placeholder="accounts@iqs-ndt.org">' +
-        '<p class="tr-muted">Next candidate number: <b>' + esc(r.nextCandidate) + '</b> (numbers never repeat).</p><div class="tr-row"><span class="tr-sp"></span><button class="tr-btn" data-act="stsave">Save</button></div>');
+        '<label>Renewal reminders go to (weekly on Mondays)</label><input type="text" id="st-rem" value="' + esc(r.remind || '') + '" placeholder="kadambari.pedamkar@iqs-ndt.org">' +
+        '<p class="tr-muted">Next candidate number: <b>' + esc(r.nextCandidate) + '</b> (numbers never repeat). Batch numbers look like 26-27/001 and restart every April; certificate numbers look like 26-27/001/001 and restart in each batch.</p><div class="tr-row"><span class="tr-sp"></span><button class="tr-btn" data-act="stsave">Save</button></div>');
     }).catch(function (e) { closeModal(); fail(e); });
   }
 
@@ -487,6 +783,24 @@
       case 'tip': V.tipOff = (V.tipOff || 0) + 1; return render();
       case 'openbatch': closeModal(); return go('batch', { b: t.dataset.b, tab: 'cands' });
       case 'gocands': return go('cands');
+      case 'gorenew': return go('cands', { ctab: 'renew' });
+      case 'docs': var de = (b && b.enrolments || []).filter(function (z) { return z.id === t.dataset.id; })[0]; if (!de) return;
+        var need = (b.course.documents || []), dk = Object.keys(de.docs || {});
+        return modal('<div class="tr-row"><h2 class="tr-sp">Documents · ' + esc(de.name) + '</h2><button class="tr-btn ghost sm" data-act="close">Close</button></div><table>' +
+          need.concat(dk.filter(function (k) { return need.indexOf(k) < 0; }).sort()).map(function (k) { var f = (de.docs || {})[k];
+            return '<tr><td>' + esc(k) + (need.indexOf(k) < 0 ? ' <span class="tr-muted">(extra)</span>' : '') + '</td><td>' + (f && f.id ? '<a href="#" data-act="file" data-id="' + esc(f.id) + '">' + esc(f.name || 'Download') + '</a>' : pill('Missing', 'wait')) + '</td></tr>'; }).join('') + '</table>');
+      case 'calm': var n = +t.dataset.n, cm = V.month || todayIso().slice(0, 7), dd = new Date(+cm.slice(0, 4), +cm.slice(5, 7) - 1 + n, 1); V.month = n ? iso(dd).slice(0, 7) : todayIso().slice(0, 7); return render();
+      case 'calv': V.list = !!t.dataset.l; return render();
+      case 'calday': if (!D.fac) api('trFaculty').then(function (r) { D.fac = r.faculty; }); return batchForm({ kind: 'B2B', mode: 'Classroom', faculty: [], start: t.dataset.d });
+      case 'ctab': V.ctab = t.dataset.t; render(); return loadCands();
+      case 'rdays': return;
+      case 'renewed': var nn = prompt('Mark ' + t.dataset.n + ' as renewed. New certificate number (leave blank if renewed elsewhere):', ''); if (nn === null) return;
+        return api('trMarkRenewed', { certNo: t.dataset.n, newCertNo: nn, days: V.rdays || 90 }).then(function (r) { D.ren = r; toast('Marked renewed'); render(); }).catch(fail);
+      case 'zipall': return upload('cert', '', true);
+      case 'impick': return importPick();
+      case 'imtpl': return downloadTemplate();
+      case 'imgo': return importRun(false);
+      case 'imclear': D.imp = null; return render();
       case 'newbatch': if (!D.fac) api('trFaculty').then(function (r) { D.fac = r.faculty; }); return batchForm(null);
       case 'editbatch': return batchForm(b);
       case 'btab': V.tab = t.dataset.t; return render();
@@ -539,7 +853,7 @@
           var inc = ((D.batch && D.batch.enrolments) || []).filter(function (e) { return e.status === 'Enrolled' && e.calc && e.calc.result === 'Incomplete'; }).length;
           if (!confirm((inc ? inc + ' candidate' + (inc > 1 ? 's have' : ' has') + ' missing marks (Incomplete) and will get no certificate. ' : '') + 'Finalise the results? Trainers can no longer change marks after this.')) return; }
         return api('trFinalise', { batchNo: V.b, undo: !!t.dataset.undo }).then(function (r) { D.batch = r.batch; render(); toast(t.dataset.undo ? 'Results reopened' : 'Results finalised'); }).catch(fail);
-      case 'invoice': var nt = prompt('Raise invoice: Accounts get an email with the candidates and fees. Add a note for Accounts (optional):', ''); if (nt === null) return;
+      case 'invoice': var nt = prompt((t.dataset.again ? 'Raise another invoice for this batch (e.g. a balance or extra candidates). ' : 'Raise invoice: ') + 'Accounts get an email with the candidates and fees. Add a note for Accounts (optional):', ''); if (nt === null) return;
         return api('trInvoice', { batchNo: V.b, note: nt }).then(function (r) { D.batch = r.batch; render(); toast('Accounts emailed' + (r.batch.feedbackSent ? ' · feedback forms sent' : '')); }).catch(fail);
       case 'certprev': return certPreview();
       case 'certgen': return certGen();
@@ -550,7 +864,7 @@
       case 'faculty': if (!D.fac) return api('trFaculty').then(function (r) { D.fac = r.faculty; facultyModal(); }).catch(fail); return facultyModal();
       case 'fasave': return api('trFacultySave', { name: val('fa-name'), email: val('fa-email'), phone: val('fa-phone'), kind: val('fa-kind'), courses: val('fa-courses'), active: val('fa-off') ? 'No' : 'Yes' }).then(function (r) { D.fac = r.faculty; toast('Saved'); facultyModal(); }).catch(fail);
       case 'settings': return settingsModal();
-      case 'stsave': return api('trSettings', { accounts: val('st-acc') }).then(function () { closeModal(); toast('Saved'); }).catch(fail);
+      case 'stsave': return api('trSettings', { accounts: val('st-acc'), remind: val('st-rem') }).then(function () { closeModal(); toast('Saved'); }).catch(fail);
     }
   }
   function afterEnrol(r) { D.batch = r.batch; toast('Saved'); if (V.view === 'batch') render(); else loadCands(); }
@@ -576,7 +890,8 @@
     if (t.id === 'bf-course') { var c = (D.courses.courses || []).filter(function (x) { return x.code === t.value; })[0]; if (c && c.days && val('bf-start') && !val('bf-end')) { $('bf-end').value = Q.addDays(val('bf-start'), Math.max(0, c.days - 1)); refreshBusy(); } return; }
     if (t.id === 'an-scope') { var ap = $('an-people'); if (ap) ap.hidden = t.value !== 'people'; return; }
     if (t.dataset.act2 === 'paid') return api('trEnrolSet', { id: t.dataset.id, paid: t.checked }).then(afterEnrol).catch(fail);
-    if (t.dataset.act2 === 'allb') { V.all = t.checked; D.batches = null; render(); return loadBatches(); }
+    if (t.dataset.act2 === 'allb') { V.all = t.checked; return render(); }
+    if (t.id === 'tr-rdays') { V.rdays = +t.value; D.ren = null; render(); return loadCands(); }
     if (t.dataset.act2 === 'expires') return api('trTrainerLink', { batchNo: V.b, email: t.dataset.e, expires: t.value }).then(function (r) { D.batch = r.batch; toast('Link now works until ' + t.value); }).catch(fail);
   }
   function onKey(e) { if (e.key === 'Enter' && e.target.id === 'tr-cq') { V.cq = e.target.value.trim(); D.cands = null; render(); loadCands(); } if (e.key === 'Enter' && e.target.id === 'tr-rq') { V.rq = e.target.value.trim(); D.reg = null; render(); loadCerts(); } }
