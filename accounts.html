@@ -146,6 +146,7 @@ td.wrap{min-width:140px}
       <button data-tab="adv">Advances to settle</button>
       <button data-tab="bills">Client bills</button>
       <button data-tab="report">Claims report</button>
+      <button data-tab="orders">Open Orders</button>
     </nav>
   </div>
 </header>
@@ -307,6 +308,17 @@ td.wrap{min-width:140px}
     </div>
     <div id="rOut"></div>
   </section>
+
+  <!-- open orders (read-only, from the OA log) -->
+  <section id="tab-orders" class="hidden">
+    <div class="card">
+      <h2>Open Orders</h2>
+      <p class="sub">Every open Order Acknowledgement (latest revision) with its rates. Read-only: sales keep this list up to date.</p>
+      <div class="row" style="margin-top:8px"><div><input type="search" id="ooQ" placeholder="Search client, OA no., PO no." style="max-width:320px"></div><button class="btn fit" id="ooRun">Refresh</button></div>
+      <div id="ooMsg"></div>
+    </div>
+    <div id="ooOut"></div>
+  </section>
 </main>
 <aside class="side" id="sideR" aria-label="Checks and client bills"></aside>
 </div>
@@ -357,7 +369,7 @@ td.wrap{min-width:140px}
   function signOut(why) {
     if (S.session) call('acLogout').catch(function () {});
     S.session = null; try { localStorage.removeItem(KEY); } catch (e) {}
-    show('tabs', false); show('signout', false); $('lay').classList.remove('on'); document.body.classList.remove('wide'); $('sideL').innerHTML = $('sideR').innerHTML = ''; ['pay', 'pend', 'adv', 'bills', 'report'].forEach(function (t) { show('tab-' + t, false); });
+    show('tabs', false); show('signout', false); $('lay').classList.remove('on'); document.body.classList.remove('wide'); $('sideL').innerHTML = $('sideR').innerHTML = ''; ['pay', 'pend', 'adv', 'bills', 'report', 'orders'].forEach(function (t) { show('tab-' + t, false); });
     $('who').textContent = 'Client bills and claims reports';
     show('login', true); show('stepEmail', true); show('stepCode', false);
     msg('loginMsg', why ? 'info' : '', why ? esc(why) : '');
@@ -395,13 +407,42 @@ td.wrap{min-width:140px}
     }).catch(function (x) { if (S.session) msg('pMsg', 'err', esc(x.message)); });
   }
   function tab(t) {
-    if (['pay', 'pend', 'adv', 'bills', 'report'].indexOf(t) < 0) t = 'pay';
+    if (['pay', 'pend', 'adv', 'bills', 'report', 'orders'].indexOf(t) < 0) t = 'pay';
     [].forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === t); });
-    ['pay', 'pend', 'adv', 'bills', 'report'].forEach(function (x) { show('tab-' + x, x === t); });
+    ['pay', 'pend', 'adv', 'bills', 'report', 'orders'].forEach(function (x) { show('tab-' + x, x === t); });
     if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
     if (t === 'adv' && A.inited && !A.loaded) { A.loaded = true; runAdv(); }
     if (t === 'pend' && W.inited && !W.loaded) { W.loaded = true; runPend(); }
+    if (t === 'orders' && S.session && !OO.loaded) { OO.loaded = true; runOO(); }
   }
+  // ---------------- open orders (OA log, read-only) ----------------
+  var OO = { loaded: false, data: null };
+  function ooNum(n) { return Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+  function drawOO() {
+    var d = OO.data; if (!d) return;
+    var q = ($('ooQ').value || '').toLowerCase().trim();
+    var rows = (d.rows || []).filter(function (o) { return !q || [o.oaNo, o.client, o.poNo, o.woNo, o.gstin].join(' ').toLowerCase().indexOf(q) >= 0; });
+    var h = '<div class="card"><b>' + (d.rows || []).length + ' open order' + ((d.rows || []).length === 1 ? '' : 's') + '</b>' +
+      ((d.totals || []).length ? ' &middot; value before GST: ' + d.totals.map(function (t) { return esc(t.text); }).join(' &middot; ') : '') + '</div>';
+    if (!rows.length) { $('ooOut').innerHTML = h + '<div class="card sub">' + (q ? 'No open order matches the search.' : 'No open orders yet.') + '</div>'; return; }
+    h += rows.map(function (o) {
+      var lines = (o.lines || []).map(function (l) {
+        return '<tr><td>' + esc(l.desc) + '</td><td>' + esc(ooNum(l.qty)) + ' ' + esc(l.uom || '') + '</td><td style="white-space:nowrap">' + esc(l.cur) + ' ' + esc(ooNum(l.rate)) + '</td><td>' + esc(String(l.gst || 0)) + '%</td><td style="white-space:nowrap;text-align:right">' + esc(l.cur) + ' ' + esc(ooNum((+l.qty || 0) * (+l.rate || 0))) + '</td></tr>';
+      }).join('');
+      return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>' + esc(o.oaNo) + '</b> &middot; ' + esc(o.client) + '</div><div style="white-space:nowrap">' + esc(o.date || '') + '</div></div>' +
+        '<div class="sub" style="margin:4px 0 8px">' + esc(o.service || '') + (o.woNo ? ' &middot; WO ' + esc(o.woNo) : '') + ' &middot; PO ' + esc(o.poNo || '-') + (o.poDate ? ' (' + esc(o.poDate) + ')' : '') + (o.gstin ? ' &middot; GSTIN ' + esc(o.gstin) : '') + '<br>Payment terms: ' + esc(o.terms || '-') + ' &middot; Responsible: ' + esc(o.responsible || '-') + ' &middot; Prepared by: ' + esc(o.preparedBy || '-') + '</div>' +
+        '<div style="overflow-x:auto"><table><thead><tr><th style="text-align:left">Item</th><th style="text-align:left">Qty</th><th style="text-align:left">Rate</th><th style="text-align:left">GST</th><th style="text-align:right">Amount</th></tr></thead><tbody>' + lines + '</tbody></table></div>' +
+        '<div style="text-align:right;margin-top:6px">Value: <b>' + esc(o.value || '-') + '</b> &middot; with GST: <b>' + esc(o.valueGst || '-') + '</b></div></div>';
+    }).join('');
+    $('ooOut').innerHTML = h;
+  }
+  function runOO() {
+    $('ooMsg').innerHTML = '<div class="sub">Loading open orders…</div>';
+    call('acOpenOrders').then(function (j) { OO.data = j; $('ooMsg').innerHTML = ''; drawOO(); },
+      function (e) { OO.loaded = false; $('ooMsg').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; });
+  }
+  $('ooRun').onclick = function () { OO.loaded = true; runOO(); };
+  $('ooQ').oninput = drawOO;
   $('tabs').onclick = function (ev) { var b = ev.target.closest('button'); if (b) tab(b.dataset.tab); };
 
 
