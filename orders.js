@@ -12,7 +12,7 @@
     '.oa-nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}.oa-nav::-webkit-scrollbar{display:none}' +
     '.oa-nav button{flex:none;border:1px solid #c5ced8;background:#fff;border-radius:99px;padding:9px 16px;font-weight:700;font-size:15px;color:#0e2841;min-height:40px}.oa-nav button.on{background:#0e2841;border-color:#0e2841;color:#fff}' +
     '.oa-card{background:#fff;border-radius:10px;box-shadow:-3px 3px 13px rgba(0,0,0,.08);padding:16px;margin-bottom:14px}' +
-    '.oa-k{display:grid;gap:12px;grid-template-columns:repeat(2,1fr);margin-bottom:14px}@media(min-width:900px){.oa-k{grid-template-columns:repeat(4,1fr)}}' +
+    '.oa-k{display:grid;gap:12px;grid-template-columns:repeat(2,1fr);margin-bottom:14px}@media(min-width:900px){.oa-k{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}' +
     '.oa-kpi{background:#fff;border-radius:10px;box-shadow:-3px 3px 13px rgba(0,0,0,.08);padding:14px 16px;border-top:6px solid #0e2841}.oa-kpi b{display:block;font-size:30px;color:#0e2841;line-height:1.1}.oa-kpi div{font-weight:700;color:#0e2841}.oa-kpi span{font-size:13px;color:#5a6a7a}' +
     '.oa-g2{display:grid;gap:14px;grid-template-columns:1fr}@media(min-width:900px){.oa-g2{grid-template-columns:1fr 1fr}.oa-side{grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr)}}' +
     '.oa table{width:100%;border-collapse:collapse;font-size:14px}.oa th{font-size:13px;color:#5a6a7a;text-align:left;font-weight:700;padding:8px;border-bottom:1px solid #dde3ea;white-space:nowrap}' +
@@ -33,6 +33,8 @@
     '.oa-dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;font-size:14px}.oa-dl span{display:block;color:#5a6a7a;font-size:13px}.oa-dl b{color:#2c3e50}' +
     '.oa-note{padding:10px 12px;border-radius:8px;background:#f3f6f9;font-size:14px;line-height:1.45}' +
     '.oa-modal{position:fixed;inset:0;background:rgba(14,40,65,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:6vh 10px;overflow-y:auto}.oa-modal>div{background:#fff;border-radius:14px;padding:18px;width:min(560px,100%)}' +
+    '.oa-kpi.click{cursor:pointer}.oa-kpi.click:hover,.oa-kpi.on{box-shadow:0 0 0 2px #e97132,-3px 3px 13px rgba(0,0,0,.08)}.oa-mix.click{cursor:pointer;border-radius:6px}.oa-mix.click:hover{background:#f3f6f9}.oa-mixd{margin:-4px 0 8px 128px;font-size:13px;color:#2c3e50;background:#f3f6f9;border-radius:6px;padding:6px 10px}' +
+    '.oa-md{display:grid;gap:14px;grid-template-columns:1fr}@media(min-width:700px){.oa-md{grid-template-columns:1fr 1fr}}.oa-md .lv{border:1px solid #dde3ea;border-radius:10px;padding:12px 14px}.oa-md .lv h4{margin:0 0 8px;color:#0e2841;font-size:16px}.oa-md .ln{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}.oa-md .ln b{color:#0e2841}.oa-md .av{font-size:26px;font-weight:700}' +
     '.oa-empty{padding:18px;text-align:center;color:#5a6a7a}.oa-chk{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:15px}.oa-chk input{width:20px;height:20px}';
 
   // ---------- helpers ----------
@@ -53,10 +55,12 @@
   }
   function val(id) { var el = $(id); return el ? (el.type === 'checkbox' ? el.checked : el.value) : ''; }
   function sales() { return role === 'sales'; }
+  function rates() { return role === 'sales' || role === 'lead'; }
+  function md(n) { n = Math.round((Number(n) || 0) * 2) / 2; return n % 1 ? n.toFixed(1) : String(n); }
   function blankLine() { return { desc: '', uom: 'Per day', qty: 1, cur: 'INR', rate: '', gst: 18 }; }
   function blankForm() {
     return { client: '', address: '', gstin: '', proposalNo: '', poNo: '', poDate: '', contactPerson: '', contactPhone: '', contactEmail: '', place: '', svc: '', b2b: false, scope: '', methods: '', codeStd: '', acceptance: '',
-      start: '', end: '', visits: '', reportDue: 1, siteReq: '', lines: [blankLine()], terms: '', conveyance: 'QInsight scope', outstation: 'Customer scope', budget: '', other: '', preparedBy: (Q.S().name || '') };
+      start: '', end: '', visits: '', l2Days: '', l3Days: '', reportDue: 1, siteReq: '', lines: [blankLine()], terms: '', conveyance: 'QInsight scope', outstation: 'Customer scope', budget: '', other: '', preparedBy: (Q.S().name || '') };
   }
   function fromOa(o) {
     var f = blankForm();
@@ -81,7 +85,7 @@
   function inject() { if ($('oa-css')) return; var s = document.createElement('style'); s.id = 'oa-css'; s.textContent = css; document.head.appendChild(s); }
 
   // ---------- navigation ----------
-  function views() { var v = [['home', 'Dashboard'], ['log', 'OA log']]; if (sales()) v.push(['new', 'New OA'], ['open', 'Open Orders']); return v; }
+  function views() { var v = [['home', 'Dashboard'], ['log', 'OA log']]; if (sales()) v.push(['new', 'New OA']); if (rates()) v.push(['open', 'Open Orders']); return v; }
   function go(v, extra) { V.view = v; Object.assign(V, extra || {}); render(); window.scrollTo(0, 0); fetchFor(v); }
   function fetchFor(v) {
     if (!D.meta) api('oaMeta').then(function (r) { D.meta = r; if (V.view === 'new') render(); }).catch(function () {});
@@ -107,11 +111,14 @@
       '<div class="oa-kpi"><b>' + k.oas + '</b><div>OAs issued</div><span>FY ' + esc(h.fy) + ' · ' + k.month + ' this month</span></div>' +
       (k.inr != null ? '<div class="oa-kpi" style="border-top-color:#e97132"><b>' + inrShort(k.inr) + '</b><div>Order value booked</div><span>Excl. GST · INR equivalent</span></div>' : '') +
       '<div class="oa-kpi" style="border-top-color:#156082"><b>' + k.wos + '</b><div>Work Orders created</div><span>I / C OAs and B2B training</span></div>' +
-      '<div class="oa-kpi" style="border-top-color:#b23b2e"><b>' + k.drafts + '</b><div>Drafts not submitted</div><span>' + (k.oldestDraft ? 'Oldest from ' + esc(pretty(k.oldestDraft)) : 'None waiting') + '</span></div></div>';
+      '<div class="oa-kpi" style="border-top-color:#b23b2e"><b>' + k.drafts + '</b><div>Drafts not submitted</div><span>' + (k.oldestDraft ? 'Oldest from ' + esc(pretty(k.oldestDraft)) : 'None waiting') + '</span></div>' +
+      (h.md ? '<div class="oa-kpi click' + (V.md ? ' on' : '') + '" style="border-top-color:#17694a" data-act="md" role="button" tabindex="0"><b>' + md(h.md.booked.l2 + h.md.booked.l3) + '</b><div>Man-days booked</div><span>FY ' + esc(h.fy) + ' · L II ' + md(h.md.booked.l2) + ' · L III ' + md(h.md.booked.l3) + ' · tap for availability</span></div>' : '') + '</div>' +
+      (h.md && V.md ? mdPanel(h.md) : '');
     var mix = '<div class="oa-card"><h3>OAs by service, this FY</h3>' + h.mix.map(function (m, i) {
       var c = m.code === 'I' ? '#0e2841' : m.code === 'T' ? '#156082' : '#e97132';
-      return '<div class="oa-mix"><span>' + esc(m.name) + '</span><div class="oa-bar"><div style="width:' + Math.round(m.n * 100 / maxN) + '%;background:' + c + '"></div></div><b>' + m.n + (m.inr != null ? ' · ' + inrShort(m.inr) : '') + '</b></div>';
-    }).join('') + (k.inr != null ? '<div class="oa-muted">AED, USD and EUR are converted roughly to INR for this view only.</div>' : '') + '</div>';
+      return '<div class="oa-mix click" data-act="mix" data-v="' + esc(m.code) + '" role="button" tabindex="0"><span>' + esc(m.name) + '</span><div class="oa-bar"><div style="width:' + Math.round(m.n * 100 / maxN) + '%;background:' + c + '"></div></div><b>' + m.n + (m.inr != null ? ' · ' + inrShort(m.inr) : '') + '</b></div>' +
+        (V.mix === m.code ? '<div class="oa-mixd">Open OAs: <b>' + (m.open || 0) + '</b> · still to deliver: Level II <b>' + md(m.l2) + '</b> man-days · Level III <b>' + md(m.l3) + '</b> man-days</div>' : '');
+    }).join('') + '<div class="oa-muted">Tap a service to see Level II / III man-days under its open OAs.</div>' + (k.inr != null ? '<div class="oa-muted">AED, USD and EUR are converted roughly to INR for this view only.</div>' : '') + '</div>';
     var att = '<div class="oa-card"><h3>Needs attention</h3>' + (h.attention.length ? h.attention.map(function (a) {
       var tag = a.kind === 'draft' ? '<span class="oa-pill pd">Draft</span>' : '<span class="oa-pill pr">Revised</span>';
       var btn = a.kind === 'draft' ? (sales() ? '<button class="oa-btn sm ghost" data-act="draft" data-id="' + esc(a.id) + '">Open</button>' : '') : '<button class="oa-btn sm ghost" data-act="open" data-no="' + esc(a.no) + '">View</button>';
@@ -139,15 +146,34 @@
     var det = V.sel ? '<div>' + detail() + '</div>' : '';
     return head('OA log', sales() ? '<button class="oa-btn" data-act="new">+ New OA</button>' : '') + bar + '<div class="oa-g2 oa-side" style="align-items:start">' + list + det + '</div>';
   }
+  function mdPanel(m) {
+    function lv(t, k, col) {
+      var cap = m.cap[k], open = m.open[k], av = m.avail[k], pct = cap > 0 ? Math.min(100, Math.round(open * 100 / cap)) : (open ? 100 : 0);
+      return '<div class="lv" style="border-top:5px solid ' + col + '"><h4>' + t + '</h4>' +
+        '<div class="ln"><span>Booked this FY</span><b>' + md(m.booked[k]) + '</b></div>' +
+        '<div class="ln"><span>Consumed so far</span><b>' + md(m.consumed[k]) + '</b></div>' +
+        '<div class="ln"><span>Still to deliver (open OAs)</span><b>' + md(open) + '</b></div>' +
+        '<div class="ln"><span>Team days left to ' + esc(pretty(m.cap.to)) + '</span><b>' + md(cap) + '</b></div>' +
+        '<div class="oa-bar" style="margin:8px 0"><div style="width:' + pct + '%;background:' + (av < 0 ? '#b23b2e' : col) + '"></div></div>' +
+        '<div class="ln" style="align-items:baseline"><span>Available for new work</span><span class="av" style="color:' + (av < 0 ? '#b23b2e' : '#17694a') + '">' + md(av) + '</span></div></div>';
+    }
+    var ppl = (m.people || []).length ? '<div class="oa-scroll" style="margin-top:12px"><table><thead><tr><th>Team member</th><th>Level</th><th>Methods</th><th class="r">L II days left</th><th class="r">L III days left</th></tr></thead><tbody>' +
+      m.people.map(function (p) { return '<tr><td>' + esc(p.name) + '</td><td>' + esc(p.level ? 'Level ' + p.level : '–') + '</td><td>' + esc(p.methods || '–') + '</td><td class="r">' + md(p.l2) + '</td><td class="r">' + md(p.l3) + '</td></tr>'; }).join('') + '</tbody></table></div>'
+      : '<div class="oa-empty">No Level II or Level III certifications found. Add them in the admin portal (Certifications), with method and level.</div>';
+    return '<div class="oa-card"><div class="oa-row"><h3 style="margin:0">Man-days, FY ' + esc(m.fy) + '</h3><span class="oa-sp"></span><button class="oa-btn sm ghost" data-act="md">Close</button></div>' +
+      (m.cap.error ? '<div class="oa-note" style="margin-top:8px;color:#b23b2e">' + esc(m.cap.error) + '</div>' : '') +
+      '<div class="oa-md" style="margin-top:12px">' + lv('Level II', 'l2', '#156082') + lv('Level III', 'l3', '#0e2841') + '</div>' + ppl +
+      '<div class="oa-muted" style="margin-top:8px">Team days: Monday to Saturday from today, less holidays and approved leave, for each person at their highest valid Level II / III certification (admin portal → Certifications). Consumed days will come from the Visit Register (half days count).</div></div>';
+  }
   function detail() {
     var s = D.sel; if (!s || (s.oa.oaNo !== V.sel && s.oa.baseNo !== V.sel)) return '<div class="oa-card">' + load() + '</div>';
     var o = s.oa, live = o.status !== 'Superseded';
     var dl = [['Client', o.client], ['GSTIN', o.gstin], ['Customer PO', o.poNo + (o.poDate ? ' · ' + pretty(o.poDate) : '')], ['Proposal', o.proposalNo], ['Contact', [o.contactPerson, o.contactPhone].filter(String).join(' · ')], ['Email', o.contactEmail],
       ['Place of delivery', o.place], ['Responsible', o.responsible], ['Prepared by', o.preparedBy], ['Payment terms', o.terms], ['Expected', [pretty(o.start), pretty(o.end)].filter(String).join(' to ')], ['Visits · report due', [o.visits, o.reportDueDays !== '' ? o.reportDueDays + ' day(s)' : ''].filter(String).join(' · ')],
       ['NDT methods', o.methods], ['Code / standard', o.codeStd], ['Acceptance', o.acceptance], ['Conveyance · outstation', [o.conveyance, o.outstation].filter(String).join(' · ')], ['Approved budget', o.budget]];
-    if (sales()) dl.push(['Order value', o.value], ['With GST', o.valueGst]);
-    var lines = '<div class="oa-scroll"><table><thead><tr><th>Item</th><th>UOM</th><th class="r">Qty</th>' + (sales() ? '<th class="r">Rate</th><th class="r">GST</th>' : '') + '</tr></thead><tbody>' + (o.lines || []).map(function (l) {
-      return '<tr><td>' + esc(l.desc) + '</td><td>' + esc(l.uom) + '</td><td class="r">' + esc(l.qty) + '</td>' + (sales() ? '<td class="r">' + esc(money(l.cur, l.rate)) + '</td><td class="r">' + esc(l.gst) + '%</td>' : '') + '</tr>';
+    if (rates()) dl.push(['Order value', o.value], ['With GST', o.valueGst]);
+    var lines = '<div class="oa-scroll"><table><thead><tr><th>Item</th><th>UOM</th><th class="r">Qty</th>' + (rates() ? '<th class="r">Rate</th><th class="r">GST</th>' : '') + '</tr></thead><tbody>' + (o.lines || []).map(function (l) {
+      return '<tr><td>' + esc(l.desc) + '</td><td>' + esc(l.uom) + '</td><td class="r">' + esc(l.qty) + '</td>' + (rates() ? '<td class="r">' + esc(money(l.cur, l.rate)) + '</td><td class="r">' + esc(l.gst) + '%</td>' : '') + '</tr>';
     }).join('') + '</tbody></table></div>';
     var hist = s.history.map(function (h) { return '<div class="oa-row" style="font-size:14px;margin:3px 0"><span style="width:84px" class="oa-muted">' + esc(pretty(String(h.updated || h.date).slice(0, 10))) + '</span><span>' + esc(h.oaNo) + ' · ' + esc(h.status) + '</span></div>'; }).join('');
     var acts = '<div class="oa-row" style="margin-top:12px">' +
@@ -159,6 +185,9 @@
       (o.woNo ? '<div class="oa-note" style="margin:10px 0;border-left:0;background:#e8eef4"><b style="color:#0e2841">Work Order ' + esc(o.woNo) + '</b> · ' + esc(s.wo ? s.wo.status : '') + ' · with ' + esc(o.responsible) + '</div>' : '') +
       '<div class="oa-dl" style="margin:12px 0">' + dl.filter(function (x) { return x[1] !== '' && x[1] != null; }).map(function (x) { return '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>' +
       '<div class="oa-note"><b style="color:#0e2841">Scope.</b> ' + esc(o.scope) + (o.siteReq ? '<br><b style="color:#0e2841">Site requirements.</b> ' + esc(o.siteReq) : '') + (o.other ? '<br><b style="color:#0e2841">Other.</b> ' + esc(o.other) : '') + '</div>' +
+      (o.md ? '<h3 style="margin-top:14px">Man-days</h3><div class="oa-scroll"><table><thead><tr><th>Level</th><th class="r">Booked</th><th class="r">Consumed</th><th class="r">Balance</th></tr></thead><tbody>' +
+        [['Level II', o.md.l2], ['Level III', o.md.l3]].map(function (x) { return '<tr><td>' + x[0] + '</td><td class="r">' + md(x[1].booked) + '</td><td class="r">' + md(x[1].consumed) + '</td><td class="r"><b>' + md(x[1].balance) + '</b></td></tr>'; }).join('') +
+        '</tbody></table></div><div class="oa-muted">Consumed days come from the Visit Register once it is live.</div>' : '') +
       '<h3 style="margin-top:14px">Line items</h3>' + lines + '<h3 style="margin-top:14px">History</h3>' + hist + acts +
       '<div class="oa-muted" style="margin-top:8px">A revision keeps the number with -R1, -R2… and updates the Work Order.</div></div>';
   }
@@ -191,6 +220,7 @@
       '<div id="oa-b2b"' + (f.svc === 'T' ? '' : ' hidden') + '><label class="oa-chk" style="font-weight:400;color:#2c3e50"><input type="checkbox" data-f="b2b"' + (f.b2b ? ' checked' : '') + (rev ? ' disabled' : '') + '> Institutional (B2B) customer: creates a Work Order</label></div>' +
       '<h3 style="margin-top:18px">2 · Scope</h3><div class="oa-f"><div class="full"><label>Scope summary <i>*</i></label><textarea data-f="scope" class="' + (miss.scope ? 'miss' : '') + '" placeholder="What we will deliver, in two or three lines">' + esc(f.scope) + '</textarea></div>' +
       inp('methods', 'NDT methods', 0, 'text', 'UT, MT, PT, VT…') + inp('codeStd', 'Code / standard', 0, 'text', 'ASME Sec V, ISO 17640…') + inp('acceptance', 'Acceptance criteria', 0, 'text', 'Optional') + inp('visits', 'No. of visits', 0, 'number') +
+      inp('l2Days', 'Level II man-days', 0, 'number', 'e.g. 6 or 2.5') + inp('l3Days', 'Level III man-days', 0, 'number', 'e.g. 1.5') +
       inp('start', 'Expected start', 0, 'date') + inp('end', 'Expected end', 0, 'date') + inp('reportDue', 'Report due (days after visit)', 0, 'number') +
       '<div class="full"><label>Site requirements</label><textarea data-f="siteReq" rows="2" placeholder="Gate pass, PPE, permits, access hours…">' + esc(f.siteReq) + '</textarea></div></div>' +
       '<h3 style="margin-top:18px">3 · Commercials</h3>' + lines +
@@ -221,7 +251,7 @@
     $('oa-wotag').innerHTML = makes ? '<span class="oa-pill pw">' + (V.reviseWo ? 'Will be updated' : 'Will be created') + '</span>' : '<span class="oa-pill pn">No WO</span>';
     function d(v) { return esc(String(v == null ? '' : v).trim() || '–'); }
     wo.innerHTML = makes ? '<div style="font-size:20px;font-weight:700;color:#0e2841">WO ' + esc(V.reviseWo || (m.fy + '/' + String(m.nextWo).padStart(5, '0'))) + '</div>' +
-      '<div class="oa-dl" style="margin:8px 0">' + [['Client', f.client], ['PO', f.poNo], ['Methods', f.methods], ['Visits', f.visits], ['Code', f.codeStd], ['Approved budget', f.budget], ['Start', pretty(f.start)], ['Report due', f.reportDue !== '' ? f.reportDue + ' day(s)' : '']].map(function (x) { return '<div><span>' + x[0] + '</span><b>' + d(x[1]) + '</b></div>'; }).join('') + '</div>' +
+      '<div class="oa-dl" style="margin:8px 0">' + [['Client', f.client], ['PO', f.poNo], ['Methods', f.methods], ['Visits', f.visits], ['L II man-days', f.l2Days], ['L III man-days', f.l3Days], ['Code', f.codeStd], ['Approved budget', f.budget], ['Start', pretty(f.start)], ['Report due', f.reportDue !== '' ? f.reportDue + ' day(s)' : '']].map(function (x) { return '<div><span>' + x[0] + '</span><b>' + d(x[1]) + '</b></div>'; }).join('') + '</div>' +
       '<div style="font-size:14px"><b style="color:#0e2841">Scope:</b> ' + d(f.scope) + '</div>' +
       '<div style="font-size:14px;margin-top:6px"><b style="color:#0e2841">Items:</b> ' + d(f.lines.filter(function (l) { return l.desc; }).map(function (l) { return l.desc + ' (' + l.qty + ' ' + l.uom.toLowerCase() + ')'; }).join('; ')) + '</div>' +
       '<div class="oa-note" style="margin-top:8px;font-size:13px">Rates and totals are hidden on the Work Order. It goes to ' + esc(rp) + ' to plan the To-Do List.</div>'
@@ -248,10 +278,10 @@
   }
   function openTable(rows) {
     if (!rows.length) return '<div class="oa-empty">No open orders.</div>';
-    return '<div class="oa-scroll"><table><thead><tr><th>OA no.</th><th>Date</th><th>Client</th><th>PO no.</th><th>Service</th><th>Line items</th><th class="r">Order value</th><th class="r">With GST</th><th>Payment terms</th></tr></thead><tbody>' +
+    return '<div class="oa-scroll"><table><thead><tr><th>OA no.</th><th>Date</th><th>Client</th><th>PO no.</th><th>Service</th><th>Line items</th><th class="r">Man-days<br>L II / L III</th><th class="r">Order value</th><th class="r">With GST</th><th>Payment terms</th></tr></thead><tbody>' +
       rows.map(function (r) {
         return '<tr><td class="nw"><b style="color:#0e2841">' + esc(r.oaNo) + '</b></td><td class="nw">' + esc(pretty(r.date)) + '</td><td>' + esc(r.client) + (r.gstin ? '<br><span class="oa-muted">' + esc(r.gstin) + '</span>' : '') + '</td><td>' + esc(r.poNo) + '</td><td>' + esc(r.service) + '</td><td>' +
-          (r.lines || []).map(function (l) { return esc(l.desc) + ' · ' + esc(l.qty) + ' × ' + esc(money(l.cur, l.rate)) + ' + ' + esc(l.gst) + '%'; }).join('<br>') + '</td><td class="r"><b>' + esc(r.value) + '</b></td><td class="r">' + esc(r.valueGst) + '</td><td>' + esc(r.terms) + '</td></tr>';
+          (r.lines || []).map(function (l) { return esc(l.desc) + ' · ' + esc(l.qty) + ' × ' + esc(money(l.cur, l.rate)) + ' + ' + esc(l.gst) + '%'; }).join('<br>') + '</td><td class="r nw">' + (r.md ? md(r.md.l2.booked) + ' / ' + md(r.md.l3.booked) : '–') + '</td><td class="r"><b>' + esc(r.value) + '</b></td><td class="r">' + esc(r.valueGst) + '</td><td>' + esc(r.terms) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -260,7 +290,7 @@
     var w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print the OA.');
     var rows = [['Client', o.client], ['Address', o.address], ['GSTIN', o.gstin], ['Customer PO', o.poNo + (o.poDate ? ' dated ' + pretty(o.poDate) : '')], ['Proposal no.', o.proposalNo], ['Contact', [o.contactPerson, o.contactPhone, o.contactEmail].filter(String).join(' · ')],
       ['Service', o.service], ['Place of delivery', o.place], ['Scope', o.scope], ['NDT methods', o.methods], ['Code / standard', o.codeStd], ['Acceptance criteria', o.acceptance], ['Expected', [pretty(o.start), pretty(o.end)].filter(String).join(' to ')],
-      ['Visits', o.visits], ['Payment terms', o.terms], ['Local conveyance', o.conveyance], ['Outstation travel', o.outstation], ['Other', o.other], ['Execution responsible', o.responsible], ['Prepared by', o.preparedBy]];
+      ['Visits', o.visits], ['Man-days', (+o.l2Days || +o.l3Days) ? 'Level II: ' + md(o.l2Days) + ' · Level III: ' + md(o.l3Days) : ''], ['Payment terms', o.terms], ['Local conveyance', o.conveyance], ['Outstation travel', o.outstation], ['Other', o.other], ['Execution responsible', o.responsible], ['Prepared by', o.preparedBy]];
     var t = totals(o.lines || []);
     w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(o.oaNo) + '</title><style>body{font-family:Calibri,Carlito,Arial,sans-serif;color:#2c3e50;margin:28px;font-size:13px}h1{color:#0e2841;margin:0;font-size:24px}.r{width:90px;height:5px;background:#e97132;margin:6px 0 16px}table{border-collapse:collapse;width:100%;margin-bottom:14px}td,th{border:1px solid #c5ced8;padding:6px 8px;text-align:left;vertical-align:top}th{background:#0e2841;color:#fff}td.k{width:28%;color:#5a6a7a}.n{text-align:right}.bar{height:8px;background:#0e2841;margin:-28px -28px 20px}.bar i{display:block;width:180px;height:4px;background:#f59a35}@media print{button{display:none}}</style></head><body>' +
       '<div class="bar"><i></i></div><div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div style="color:#5a6a7a">QInsight Consol Pvt Ltd · Order Acknowledgement</div><h1>' + esc(o.oaNo) + '</h1><div class="r"></div></div><div>Date: <b>' + esc(pretty(o.date)) + '</b>' + (o.woNo ? '<br>WO: <b>' + esc(o.woNo) + '</b>' : '') + '</div></div>' +
@@ -278,6 +308,8 @@
     if (a === 'nav') { if (t.dataset.v === 'new') return startNew(); return go(t.dataset.v); }
     if (a === 'new') return startNew();
     if (a === 'open') { V.sel = t.dataset.no; D.sel = null; return go('log'); }
+    if (a === 'md') { V.md = !V.md; return render(); }
+    if (a === 'mix') { V.mix = V.mix === t.dataset.v ? '' : t.dataset.v; return render(); }
     if (a === 'svc') { V.svc = t.dataset.v; D.list = null; return go('log'); }
     if (a === 'ladd') { V.f.lines.push(Object.assign(blankLine(), { cur: V.f.lines[V.f.lines.length - 1].cur, gst: V.f.lines[V.f.lines.length - 1].gst })); return render(); }
     if (a === 'ldel') { V.f.lines.splice(+t.dataset.i, 1); return render(); }
