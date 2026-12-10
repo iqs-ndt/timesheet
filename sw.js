@@ -1,7 +1,7 @@
 // QInsight Daily Log: offline support.
 // Bump VERSION whenever you upload changed app files, so phones pick up the new version.
-var VERSION = 'qts-v37';
-var SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo.png', './claims.js', './tips.js', './loader.js', './hd-widget.js', './training.js', './trtips.js', './orders.js'];
+var VERSION = 'qts-v38';
+var SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo.png', './claims.js', './tips.js', './loader.js', './hd-widget.js', './training.js', './trtips.js', './orders.js', './po-view.js'];
 
 self.addEventListener('install', function (e) {
   // cache: 'reload' skips the browser's own HTTP cache, so a new version never stores an old copy of the app

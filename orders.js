@@ -55,17 +55,26 @@
   }
   function val(id) { var el = $(id); return el ? (el.type === 'checkbox' ? el.checked : el.value) : ''; }
   function sales() { return role === 'sales'; }
+  var COS = [['QC', 'QInsight Consol'], ['IQS', 'Insight Quality Services'], ['IGF', 'Insight Global FZE']];
+  function coSel(withAll) { return '<select id="oa-co" style="width:auto;min-height:32px">' + (withAll ? [['', 'All companies']] : []).concat(COS).map(function (x) { return '<option value="' + x[0] + '"' + ((V.co || '') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>'; }
+  function coInfo(k) { var m = D.meta && D.meta.companies; return (m && m[k]) || { key: k, name: (COS.filter(function (x) { return x[0] === k; })[0] || COS[0])[1], tax: k === 'IGF' ? 'VAT' : 'GST', cur: k === 'IGF' ? 'AED' : 'INR', gst: k === 'IGF' ? 5 : 18 }; }
+  function poView(oaNo, action) {
+    toast('Opening the PO copy…');
+    var go2 = function () { (action ? Q.api(action, { oaNo: oaNo }) : api('oaPoView', { oaNo: oaNo })).then(function (r) { QPoView.open(r); }).catch(fail); };
+    if (window.QPoView) return go2();
+    var sc = document.createElement('script'); sc.src = 'po-view.js'; sc.onload = go2; sc.onerror = function () { toast('The viewer could not load.'); }; document.head.appendChild(sc);
+  }
   function rates() { return role === 'sales' || role === 'lead'; }
   function md(n) { n = Math.round((Number(n) || 0) * 2) / 2; return n % 1 ? n.toFixed(1) : String(n); }
   function blankLine() { return { desc: '', uom: 'Per day', qty: 1, cur: 'INR', rate: '', gst: 18 }; }
   function blankForm() {
     return { client: '', address: '', gstin: '', proposalNo: '', poNo: '', poDate: '', contactPerson: '', contactPhone: '', contactEmail: '', place: '', svc: '', b2b: false, scope: '', methods: '', codeStd: '', acceptance: '',
-      start: '', end: '', visits: '', l2Days: '', l3Days: '', reportDue: 1, siteReq: '', lines: [blankLine()], terms: '', conveyance: 'QInsight scope', outstation: 'Customer scope', budget: '', other: '', preparedBy: (Q.S().name || '') };
+      company: 'QC', start: '', end: '', visits: '', l2Days: '', l3Days: '', reportDue: 1, siteReq: '', lines: [blankLine()], terms: '', conveyance: 'QInsight scope', outstation: 'Customer scope', budget: '', other: '', preparedBy: (Q.S().name || '') };
   }
   function fromOa(o) {
     var f = blankForm();
     Object.keys(f).forEach(function (k) { if (o[k] != null && o[k] !== '') f[k] = o[k]; });
-    f.svc = o.code; f.b2b = o.b2b === 'Yes'; f.reportDue = o.reportDueDays; f.lines = (o.lines || []).map(function (l) { return Object.assign(blankLine(), l); });
+    f.svc = o.code; f.company = o.company || 'QC'; f.b2b = o.b2b === 'Yes'; f.reportDue = o.reportDueDays; f.lines = (o.lines || []).map(function (l) { return Object.assign(blankLine(), l); });
     if (!f.lines.length) f.lines = [blankLine()];
     return f;
   }
@@ -89,10 +98,10 @@
   function go(v, extra) { V.view = v; Object.assign(V, extra || {}); render(); window.scrollTo(0, 0); fetchFor(v); }
   function fetchFor(v) {
     if (!D.meta) api('oaMeta').then(function (r) { D.meta = r; if (V.view === 'new') render(); }).catch(function () {});
-    if (v === 'home') api('oaHome').then(function (r) { D.home = r; if (V.view === 'home') render(); }).catch(fail);
-    if (v === 'log') api('oaList', { q: V.q || '', svc: V.svc || '', status: V.st || '' }).then(function (r) { D.list = r.rows; if (V.view === 'log') render(); }).catch(fail);
+    if (v === 'home') api('oaHome', { company: V.co || '' }).then(function (r) { D.home = r; if (V.view === 'home') render(); }).catch(fail);
+    if (v === 'log') api('oaList', { q: V.q || '', svc: V.svc || '', status: V.st || '', company: V.co || '' }).then(function (r) { D.list = r.rows; if (V.view === 'log') render(); }).catch(fail);
     if (v === 'log' && V.sel) api('oaGet', { oaNo: V.sel }).then(function (r) { D.sel = r; if (V.view === 'log') render(); }).catch(fail);
-    if (v === 'open') api('oaOpenSelf').then(function (r) { D.open = r; if (V.view === 'open') render(); }).catch(fail);
+    if (v === 'open') api('oaOpenSelf', { company: V.co || '' }).then(function (r) { D.open = r; if (V.view === 'open') render(); }).catch(fail);
   }
   function render() {
     if (!root) return;
@@ -120,12 +129,12 @@
         (V.mix === m.code ? '<div class="oa-mixd">Open OAs: <b>' + (m.open || 0) + '</b> · still to deliver: Level II <b>' + md(m.l2) + '</b> man-days · Level III <b>' + md(m.l3) + '</b> man-days</div>' : '');
     }).join('') + '<div class="oa-muted">Tap a service to see Level II / III man-days under its open OAs.</div>' + (k.inr != null ? '<div class="oa-muted">AED, USD and EUR are converted roughly to INR for this view only.</div>' : '') + '</div>';
     var att = '<div class="oa-card"><h3>Needs attention</h3>' + (h.attention.length ? h.attention.map(function (a) {
-      var tag = a.kind === 'draft' ? '<span class="oa-pill pd">Draft</span>' : '<span class="oa-pill pr">Revised</span>';
+      var tag = a.kind === 'draft' ? '<span class="oa-pill pd">Draft</span>' : a.kind === 'po' ? '<span class="oa-pill pr">No PO</span>' : '<span class="oa-pill pr">Revised</span>';
       var btn = a.kind === 'draft' ? (sales() ? '<button class="oa-btn sm ghost" data-act="draft" data-id="' + esc(a.id) + '">Open</button>' : '') : '<button class="oa-btn sm ghost" data-act="open" data-no="' + esc(a.no) + '">View</button>';
       return '<div class="oa-att">' + tag + '<div class="oa-sp"><b style="color:#0e2841">' + esc(a.title) + '</b><br><span class="oa-muted">' + esc(a.text) + '</span></div>' + btn + '</div>';
     }).join('') : '<div class="oa-empty">Nothing waiting.</div>') + '</div>';
     var recent = '<div class="oa-card"><div class="oa-row"><h3>Latest OAs</h3><span class="oa-sp"></span><button class="oa-btn sm ghost" data-act="nav" data-v="log">Full OA log</button></div>' + table(h.recent, false) + '</div>';
-    return head('Orders at a glance', sales() ? '<button class="oa-btn" data-act="new">+ New OA</button>' : '') + kpis + '<div class="oa-g2">' + mix + att + '</div>' + recent;
+    return head('Orders at a glance', coSel(true) + (sales() ? '<button class="oa-btn" data-act="new">+ New OA</button>' : '')) + kpis + '<div class="oa-g2">' + mix + att + '</div>' + recent;
   }
   function table(rows, withPo) {
     if (!rows || !rows.length) return '<div class="oa-empty">No OAs yet.</div>';
@@ -140,7 +149,7 @@
     var f = [['', 'All'], ['I', 'Inspection & NDT'], ['C', 'Consultancy'], ['T', 'Training']];
     var st = [['', 'Any status'], ['Open', 'Open'], ['Closed', 'Closed'], ['Cancelled', 'Cancelled']];
     var bar = '<div class="oa-row" style="margin-bottom:12px">' + f.map(function (x) { return '<button class="oa-btn sm ' + ((V.svc || '') === x[0] ? 'navy' : 'ghost') + '" data-act="svc" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
-      '<select id="oa-st" style="width:auto;min-height:32px">' + st.map(function (x) { return '<option value="' + x[0] + '"' + ((V.st || '') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' +
+      coSel(true) + '<select id="oa-st" style="width:auto;min-height:32px">' + st.map(function (x) { return '<option value="' + x[0] + '"' + ((V.st || '') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' +
       '<span class="oa-sp"></span><input type="search" id="oa-q" placeholder="Client, OA, PO or WO no. (Enter)" value="' + esc(V.q || '') + '" style="width:260px;max-width:100%"></div>';
     var list = '<div class="oa-card" style="padding:8px">' + (D.list ? table(D.list, true) : load()) + '</div>';
     var det = V.sel ? '<div>' + detail() + '</div>' : '';
@@ -168,11 +177,15 @@
   function detail() {
     var s = D.sel; if (!s || (s.oa.oaNo !== V.sel && s.oa.baseNo !== V.sel)) return '<div class="oa-card">' + load() + '</div>';
     var o = s.oa, live = o.status !== 'Superseded';
-    var dl = [['Client', o.client], ['GSTIN', o.gstin], ['Customer PO', o.poNo + (o.poDate ? ' · ' + pretty(o.poDate) : '')], ['Proposal', o.proposalNo], ['Contact', [o.contactPerson, o.contactPhone].filter(String).join(' · ')], ['Email', o.contactEmail],
+    var po = '<h3 style="margin-top:14px">Customer PO copy</h3>' + (o.po ? '<div class="oa-row"><span class="oa-sp" style="font-size:14px"><b style="color:#0e2841">' + esc(o.po.name) + '</b><br><span class="oa-muted">Uploaded ' + esc(o.po.on) + ' by ' + esc(o.po.by) + ' · view only</span></span><button class="oa-btn sm navy" data-act="poview">View PO</button>' +
+      (sales() && live ? '<button class="oa-btn sm ghost" data-act="popick">Replace</button><button class="oa-btn sm ghost" data-act="podel">Delete</button>' : '') + '</div>'
+      : '<div class="oa-row"><span class="oa-muted oa-sp">No PO copy uploaded yet.</span>' + (sales() && live ? '<button class="oa-btn sm" data-act="popick">Upload PO copy</button>' : '') + '</div>') +
+      (sales() && live ? '<input type="file" id="oa-pofile" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden><div class="oa-muted">PDF, JPG or PNG, up to 10 MB. Shown in the app only; it cannot be downloaded.</div>' : '');
+    var dl = [['Company', o.companyName], ['Client', o.client], ['GSTIN', o.gstin], ['Customer PO', o.poNo + (o.poDate ? ' · ' + pretty(o.poDate) : '')], ['Proposal', o.proposalNo], ['Contact', [o.contactPerson, o.contactPhone].filter(String).join(' · ')], ['Email', o.contactEmail],
       ['Place of delivery', o.place], ['Responsible', o.responsible], ['Prepared by', o.preparedBy], ['Payment terms', o.terms], ['Expected', [pretty(o.start), pretty(o.end)].filter(String).join(' to ')], ['Visits · report due', [o.visits, o.reportDueDays !== '' ? o.reportDueDays + ' day(s)' : ''].filter(String).join(' · ')],
       ['NDT methods', o.methods], ['Code / standard', o.codeStd], ['Acceptance', o.acceptance], ['Conveyance · outstation', [o.conveyance, o.outstation].filter(String).join(' · ')], ['Approved budget', o.budget]];
     if (rates()) dl.push(['Order value', o.value], ['With GST', o.valueGst]);
-    var lines = '<div class="oa-scroll"><table><thead><tr><th>Item</th><th>UOM</th><th class="r">Qty</th>' + (rates() ? '<th class="r">Rate</th><th class="r">GST</th>' : '') + '</tr></thead><tbody>' + (o.lines || []).map(function (l) {
+    var lines = '<div class="oa-scroll"><table><thead><tr><th>Item</th><th>UOM</th><th class="r">Qty</th>' + (rates() ? '<th class="r">Rate</th><th class="r">' + esc(o.tax || 'GST') + '</th>' : '') + '</tr></thead><tbody>' + (o.lines || []).map(function (l) {
       return '<tr><td>' + esc(l.desc) + '</td><td>' + esc(l.uom) + '</td><td class="r">' + esc(l.qty) + '</td>' + (rates() ? '<td class="r">' + esc(money(l.cur, l.rate)) + '</td><td class="r">' + esc(l.gst) + '%</td>' : '') + '</tr>';
     }).join('') + '</tbody></table></div>';
     var hist = s.history.map(function (h) { return '<div class="oa-row" style="font-size:14px;margin:3px 0"><span style="width:84px" class="oa-muted">' + esc(pretty(String(h.updated || h.date).slice(0, 10))) + '</span><span>' + esc(h.oaNo) + ' · ' + esc(h.status) + '</span></div>'; }).join('');
@@ -188,7 +201,7 @@
       (o.md ? '<h3 style="margin-top:14px">Man-days</h3><div class="oa-scroll"><table><thead><tr><th>Level</th><th class="r">Booked</th><th class="r">Consumed</th><th class="r">Balance</th></tr></thead><tbody>' +
         [['Level II', o.md.l2], ['Level III', o.md.l3]].map(function (x) { return '<tr><td>' + x[0] + '</td><td class="r">' + md(x[1].booked) + '</td><td class="r">' + md(x[1].consumed) + '</td><td class="r"><b>' + md(x[1].balance) + '</b></td></tr>'; }).join('') +
         '</tbody></table></div><div class="oa-muted">Consumed days come from the Visit Register once it is live.</div>' : '') +
-      '<h3 style="margin-top:14px">Line items</h3>' + lines + '<h3 style="margin-top:14px">History</h3>' + hist + acts +
+      po + '<h3 style="margin-top:14px">Line items</h3>' + lines + '<h3 style="margin-top:14px">History</h3>' + hist + acts +
       '<div class="oa-muted" style="margin-top:8px">A revision keeps the number with -R1, -R2… and updates the Work Order.</div></div>';
   }
 
@@ -200,7 +213,7 @@
     function sel(k, label, opts, req) { return '<div><label>' + label + (req ? ' <i>*</i>' : '') + '</label><select data-f="' + k + '" class="' + (req && miss[k] ? 'miss' : '') + '">' + opts.map(function (o) { var v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + (String(f[k]) === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>'; }
     var svcOpts = [['', 'Choose…']].concat(Object.keys(m.services).map(function (k) { return [k, m.services[k]]; }));
     var termOpts = [['', 'Choose…']].concat(m.terms.map(function (t) { return [t, t]; })).concat([['__add', '+ Add a new term…']]);
-    var lines = '<div class="oa-scroll oa-lines"><table><thead><tr><th style="min-width:200px">Description</th><th>UOM</th><th style="width:72px">Qty</th><th>Currency</th><th style="width:110px">Rate <i style="color:#b23b2e;font-style:normal">*</i></th><th style="width:70px">GST %</th><th class="r">Total</th><th></th></tr></thead><tbody>' +
+    var lines = '<div class="oa-scroll oa-lines"><table><thead><tr><th style="min-width:200px">Description</th><th>UOM</th><th style="width:72px">Qty</th><th>Currency</th><th style="width:110px">Rate <i style="color:#b23b2e;font-style:normal">*</i></th><th style="width:70px">' + esc(coInfo(f.company).tax) + ' %</th><th class="r">Total</th><th></th></tr></thead><tbody>' +
       f.lines.map(function (l, i) {
         return '<tr><td><input type="text" data-l="' + i + '" data-k="desc" value="' + esc(l.desc) + '" placeholder="e.g. UT of butt welds"></td>' +
           '<td><select data-l="' + i + '" data-k="uom">' + m.uom.map(function (u) { return '<option' + (u === l.uom ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select></td>' +
@@ -212,7 +225,7 @@
           '<td>' + (f.lines.length > 1 ? '<button class="oa-btn sm ghost" data-act="ldel" data-i="' + i + '" aria-label="Remove line">✕</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div><div class="oa-row" style="margin-top:6px"><button class="oa-btn sm ghost" data-act="ladd">+ Add line item</button><span class="oa-sp"></span><span class="oa-muted">Order value:</span> <b id="oa-tot" style="color:#0e2841"></b></div>';
     var form = '<div class="oa-card">' +
-      '<h3>1 · Client and order</h3><div class="oa-f">' + inp('client', 'Client name', 1, 'text', 'Registered name') + inp('gstin', 'GSTIN', 0, 'text', '27ABCDE1234F1Z5') +
+      '<h3>1 · Client and order</h3><div class="oa-f">' + (rev ? '<div><label>Company</label><input type="text" value="' + esc(coInfo(f.company).name) + '" disabled></div>' : sel('company', 'Company (as on the PO)', COS, 1)) + '<div class="oa-muted" style="align-self:end;padding-bottom:10px">Each company has its own OA count.</div>' + inp('client', 'Client name', 1, 'text', 'Registered name') + inp('gstin', 'GSTIN', 0, 'text', '27ABCDE1234F1Z5') +
       (rev ? '<div><label>Service type</label><input type="text" value="' + esc(m.services[f.svc]) + '" disabled></div>' : sel('svc', 'Service type', svcOpts, 1)) +
       inp('proposalNo', 'Proposal no.', 0, 'text', 'QI/PR/…') + inp('poNo', 'Customer PO no.', 1, 'text', 'PO / LOI number') + inp('poDate', 'PO date', 0, 'date') +
       inp('contactPerson', 'Contact person', 1) + inp('contactPhone', 'Contact number', 0, 'tel') + inp('contactEmail', 'Contact email', 1, 'email', 'name@client.com') + inp('place', 'Place of delivery', 0, 'text', 'Site / city') +
@@ -245,7 +258,7 @@
     $('oa-pbar').style.cssText = 'width:' + pct + '%;background:' + (pct === 100 ? '#1f8a5b' : '#e97132');
     $('oa-miss').innerHTML = miss.map(function (x) { return '<div style="font-size:14px;color:#8a4410">○ ' + esc(x[1]) + '</div>'; }).join('') || '<div style="font-size:14px;color:#17694a">All required fields are filled.</div>';
     var code = f.svc || '?', rp = (m.resp[f.svc] || {}).name || 'Picked from the service type';
-    $('oa-no').textContent = V.reviseOf ? V.reviseOf.replace(/-R\d+$/, '') + '-R' + (Number(V.reviseRev || 0) + 1) : 'OA-' + m.yy + '/' + code + '/' + String(m.nextOa).padStart(5, '0');
+    $('oa-no').textContent = V.reviseOf ? V.reviseOf.replace(/-R\d+$/, '') + '-R' + (Number(V.reviseRev || 0) + 1) : (m.nextNo && m.nextNo[f.company || 'QC'] ? m.nextNo[f.company || 'QC'].replace('{S}', code) : 'OA-' + m.yy + '/' + code + '/' + String(m.nextOa).padStart(5, '0'));
     $('oa-resp').textContent = rp;
     var makes = f.svc && (f.svc !== 'T' || f.b2b), wo = $('oa-wo');
     $('oa-wotag').innerHTML = makes ? '<span class="oa-pill pw">' + (V.reviseWo ? 'Will be updated' : 'Will be created') + '</span>' : '<span class="oa-pill pn">No WO</span>';
@@ -272,15 +285,15 @@
   // ---------- open orders ----------
   function openView() {
     var o = D.open; if (!o) return head('Open Orders') + load();
-    return head('Open Orders', '<span class="oa-pill pn">This is what Accounts sees, read-only</span>') +
+    return head('Open Orders', coSel(true) + '<span class="oa-pill pn">This is what Accounts sees, read-only</span>') +
       '<div class="oa-k">' + o.totals.map(function (t, i) { return '<div class="oa-kpi" style="border-top-color:' + ['#0e2841', '#e97132', '#156082', '#5a6a7a'][i % 4] + '"><b>' + esc(t.text) + '</b><span>Open ' + t.cur + ' orders, excl. GST</span></div>'; }).join('') + '</div>' +
       '<div class="oa-card" style="padding:8px">' + openTable(o.rows) + '</div>';
   }
   function openTable(rows) {
     if (!rows.length) return '<div class="oa-empty">No open orders.</div>';
-    return '<div class="oa-scroll"><table><thead><tr><th>OA no.</th><th>Date</th><th>Client</th><th>PO no.</th><th>Service</th><th>Line items</th><th class="r">Man-days<br>L II / L III</th><th class="r">Order value</th><th class="r">With GST</th><th>Payment terms</th></tr></thead><tbody>' +
+    return '<div class="oa-scroll"><table><thead><tr><th>OA no.</th><th>Date</th><th>Company</th><th>Client</th><th>PO no.</th><th>Service</th><th>Line items</th><th class="r">Man-days<br>L II / L III</th><th class="r">Order value</th><th class="r">With GST</th><th>Payment terms</th></tr></thead><tbody>' +
       rows.map(function (r) {
-        return '<tr><td class="nw"><b style="color:#0e2841">' + esc(r.oaNo) + '</b></td><td class="nw">' + esc(pretty(r.date)) + '</td><td>' + esc(r.client) + (r.gstin ? '<br><span class="oa-muted">' + esc(r.gstin) + '</span>' : '') + '</td><td>' + esc(r.poNo) + '</td><td>' + esc(r.service) + '</td><td>' +
+        return '<tr><td class="nw"><b style="color:#0e2841">' + esc(r.oaNo) + '</b></td><td class="nw">' + esc(pretty(r.date)) + '</td><td>' + esc(r.companyName || '') + '</td><td>' + esc(r.client) + (r.gstin ? '<br><span class="oa-muted">' + esc(r.gstin) + '</span>' : '') + '</td><td>' + esc(r.poNo) + (r.hasPo ? '<br><button class="oa-btn sm ghost" data-act="oapo" data-no="' + esc(r.oaNo) + '">View PO</button>' : '') + '</td><td>' + esc(r.service) + '</td><td>' +
           (r.lines || []).map(function (l) { return esc(l.desc) + ' · ' + esc(l.qty) + ' × ' + esc(money(l.cur, l.rate)) + ' + ' + esc(l.gst) + '%'; }).join('<br>') + '</td><td class="r nw">' + (r.md ? md(r.md.l2.booked) + ' / ' + md(r.md.l3.booked) : '–') + '</td><td class="r"><b>' + esc(r.value) + '</b></td><td class="r">' + esc(r.valueGst) + '</td><td>' + esc(r.terms) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
@@ -291,13 +304,16 @@
     var rows = [['Client', o.client], ['Address', o.address], ['GSTIN', o.gstin], ['Customer PO', o.poNo + (o.poDate ? ' dated ' + pretty(o.poDate) : '')], ['Proposal no.', o.proposalNo], ['Contact', [o.contactPerson, o.contactPhone, o.contactEmail].filter(String).join(' · ')],
       ['Service', o.service], ['Place of delivery', o.place], ['Scope', o.scope], ['NDT methods', o.methods], ['Code / standard', o.codeStd], ['Acceptance criteria', o.acceptance], ['Expected', [pretty(o.start), pretty(o.end)].filter(String).join(' to ')],
       ['Visits', o.visits], ['Man-days', (+o.l2Days || +o.l3Days) ? 'Level II: ' + md(o.l2Days) + ' · Level III: ' + md(o.l3Days) : ''], ['Payment terms', o.terms], ['Local conveyance', o.conveyance], ['Outstation travel', o.outstation], ['Other', o.other], ['Execution responsible', o.responsible], ['Prepared by', o.preparedBy]];
-    var t = totals(o.lines || []);
+    var t = totals(o.lines || []), ci = coInfo(o.company || 'QC'), tax = ci.tax || 'GST';
+    var logo = ci.logo ? '<img src="' + new URL(ci.logo === 'oa-logo-qc.png' ? 'logo.png' : ci.logo, location.href).href + '" alt="" style="height:54px">' : '<div style="font-size:20px;font-weight:700;color:#0e2841">' + esc(ci.name) + '</div>';
+    var letter = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #0e2841;padding-bottom:8px;margin-bottom:14px">' + logo +
+      '<div style="text-align:right;font-size:11px;color:#5a6a7a;max-width:55%">' + (ci.logo ? '<b style="color:#0e2841">' + esc(ci.name) + '</b><br>' : '') + esc(ci.address || '') + (ci.contact ? '<br>' + esc(ci.contact) : '') + (ci.gstin ? '<br>' + (tax === 'VAT' ? 'TRN' : 'GSTIN') + ': ' + esc(ci.gstin) : '') + '</div></div>';
     w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(o.oaNo) + '</title><style>body{font-family:Calibri,Carlito,Arial,sans-serif;color:#2c3e50;margin:28px;font-size:13px}h1{color:#0e2841;margin:0;font-size:24px}.r{width:90px;height:5px;background:#e97132;margin:6px 0 16px}table{border-collapse:collapse;width:100%;margin-bottom:14px}td,th{border:1px solid #c5ced8;padding:6px 8px;text-align:left;vertical-align:top}th{background:#0e2841;color:#fff}td.k{width:28%;color:#5a6a7a}.n{text-align:right}.bar{height:8px;background:#0e2841;margin:-28px -28px 20px}.bar i{display:block;width:180px;height:4px;background:#f59a35}@media print{button{display:none}}</style></head><body>' +
-      '<div class="bar"><i></i></div><div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div style="color:#5a6a7a">QInsight Consol Pvt Ltd · Order Acknowledgement</div><h1>' + esc(o.oaNo) + '</h1><div class="r"></div></div><div>Date: <b>' + esc(pretty(o.date)) + '</b>' + (o.woNo ? '<br>WO: <b>' + esc(o.woNo) + '</b>' : '') + '</div></div>' +
+      letter + '<div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div style="color:#5a6a7a">Order Acknowledgement</div><h1>' + esc(o.oaNo) + '</h1><div class="r"></div></div><div>Date: <b>' + esc(pretty(o.date)) + '</b>' + (o.woNo ? '<br>WO: <b>' + esc(o.woNo) + '</b>' : '') + '</div></div>' +
       '<table>' + rows.filter(function (r) { return r[1] !== '' && r[1] != null; }).map(function (r) { return '<tr><td class="k">' + r[0] + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table>' +
-      '<table><tr><th>Description</th><th>UOM</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">GST %</th><th class="n">Total</th></tr>' + (o.lines || []).map(function (l) { var a = num(l.qty) * num(l.rate); return '<tr><td>' + esc(l.desc) + '</td><td>' + esc(l.uom) + '</td><td class="n">' + esc(l.qty) + '</td><td class="n">' + esc(money(l.cur, l.rate)) + '</td><td class="n">' + esc(l.gst) + '</td><td class="n">' + esc(money(l.cur, a * (1 + num(l.gst) / 100))) + '</td></tr>'; }).join('') +
-      '<tr><td colspan="5" class="n"><b>Total excl. GST</b></td><td class="n"><b>' + esc(totalsText(t, 'sub')) + '</b></td></tr><tr><td colspan="5" class="n"><b>Total incl. GST</b></td><td class="n"><b>' + esc(totalsText(t, 'total')) + '</b></td></tr></table>' +
-      '<div style="color:#8a9aab;font-size:11px">QInsight Consol Pvt Ltd | Confidential</div><button onclick="print()" style="margin-top:14px;padding:8px 16px">Print / Save as PDF</button></body></html>');
+      '<table><tr><th>Description</th><th>UOM</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">' + tax + ' %</th><th class="n">Total</th></tr>' + (o.lines || []).map(function (l) { var a = num(l.qty) * num(l.rate); return '<tr><td>' + esc(l.desc) + '</td><td>' + esc(l.uom) + '</td><td class="n">' + esc(l.qty) + '</td><td class="n">' + esc(money(l.cur, l.rate)) + '</td><td class="n">' + esc(l.gst) + '</td><td class="n">' + esc(money(l.cur, a * (1 + num(l.gst) / 100))) + '</td></tr>'; }).join('') +
+      '<tr><td colspan="5" class="n"><b>Total excl. ' + tax + '</b></td><td class="n"><b>' + esc(totalsText(t, 'sub')) + '</b></td></tr><tr><td colspan="5" class="n"><b>Total incl. ' + tax + '</b></td><td class="n"><b>' + esc(totalsText(t, 'total')) + '</b></td></tr></table>' +
+      '<div style="color:#8a9aab;font-size:11px">' + esc(ci.name) + ' | Confidential</div><button onclick="print()" style="margin-top:14px;padding:8px 16px">Print / Save as PDF</button></body></html>');
     w.document.close(); setTimeout(function () { try { w.print(); } catch (e) {} }, 400);
   }
 
@@ -308,6 +324,10 @@
     if (a === 'nav') { if (t.dataset.v === 'new') return startNew(); return go(t.dataset.v); }
     if (a === 'new') return startNew();
     if (a === 'open') { V.sel = t.dataset.no; D.sel = null; return go('log'); }
+    if (a === 'poview') return D.sel && poView(D.sel.oa.oaNo);
+    if (a === 'oapo') return poView(t.dataset.no);
+    if (a === 'popick') { var fi = $('oa-pofile'); if (fi) { fi.value = ''; fi.click(); } return; }
+    if (a === 'podel') return confirmBox('Delete the PO copy of this OA? You can upload another one afterwards.', function () { busy = true; api('oaPoDelete', { oaNo: D.sel.oa.oaNo }).then(function (r) { busy = false; D.sel.oa = r.oa; D.home = null; toast('PO copy deleted'); render(); }).catch(fail); });
     if (a === 'md') { V.md = !V.md; return render(); }
     if (a === 'mix') { V.mix = V.mix === t.dataset.v ? '' : t.dataset.v; return render(); }
     if (a === 'svc') { V.svc = t.dataset.v; D.list = null; return go('log'); }
@@ -325,6 +345,18 @@
     }, st === 'Cancelled'); }
     if (a === 'mok') { var cb = V.modalCb, n = $('oa-mnote') ? $('oa-mnote').value : ''; closeModal(); return cb && cb(n); }
     if (a === 'mno') return closeModal();
+  }
+  function poUpload(inp) {
+    var file = inp.files && inp.files[0]; if (!file) return;
+    if (!/^(application\/pdf|image\/(jpeg|jpg|png))$/i.test(file.type)) return toast('Please choose a PDF, JPG or PNG file.');
+    if (file.size > 10 * 1024 * 1024) return toast('The file is larger than 10 MB.');
+    var rd = new FileReader(); busy = true; toast('Uploading the PO copy…');
+    rd.onload = function () {
+      var b64 = String(rd.result).replace(/^data:[^,]*,/, '');
+      api('oaPoUpload', { oaNo: D.sel.oa.oaNo, name: file.name, mime: file.type, data: b64 }).then(function (r) { busy = false; D.sel.oa = r.oa; D.home = null; toast('PO copy saved'); render(); }).catch(fail);
+    };
+    rd.onerror = function () { busy = false; toast('The file could not be read.'); };
+    rd.readAsDataURL(file);
   }
   function confirmBox(msg, cb, withNote) {
     closeModal(); V.modalCb = cb;
@@ -355,6 +387,7 @@
       if (k === 'terms' && t.value === '__add') return addTerm(t);
       V.f[k] = t.type === 'checkbox' ? t.checked : t.value;
       if (k === 'svc') { var b = $('oa-b2b'); if (b) b.hidden = t.value !== 'T'; }
+      if (k === 'company') { var ci = coInfo(t.value); V.f.lines.forEach(function (l) { if (!num(l.rate)) { l.cur = ci.cur; l.gst = ci.gst; } }); return render(); }
       return updateSide();
     }
     if (t.dataset.l !== undefined) { V.f.lines[+t.dataset.l][t.dataset.k] = t.value; return updateSide(); }
@@ -372,6 +405,8 @@
   function onChange(e) {
     var t = e.target;
     if (t.id === 'oa-st') { V.st = t.value; D.list = null; return go('log'); }
+    if (t.id === 'oa-co') { V.co = t.value; D.list = null; D.home = null; D.open = null; return go(V.view); }
+    if (t.id === 'oa-pofile') return poUpload(t);
     if (t.dataset.f) { var cur = V.f[t.dataset.f], nv = t.type === 'checkbox' ? t.checked : t.value; if (cur === nv) return; return onInput(e); }
     if (t.dataset.l !== undefined) { if (String(V.f.lines[+t.dataset.l][t.dataset.k]) === t.value) return; return onInput(e); }
   }
