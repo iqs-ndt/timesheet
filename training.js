@@ -7,6 +7,9 @@
   var Q = null, root = null, allowed = false, V = { view: 'home' }, D = {}, busy = false;
   var VIEWS = [['home', 'Calendar'], ['courses', 'Course Management'], ['cands', 'Candidate Management'], ['certs', 'Certificate Management']];
   var STAGES = ['Planned', 'Enrolling', 'Training', 'Results', 'Certify & invoice', 'Closed'];
+  // the three companies of the OA module (Amit, 10 Dec 2026); the digit starts the batch number
+  var COS = [['QC', 'QInsight Consol', '3'], ['IQS', 'Insight Quality Services', '1'], ['IGF', 'Insight Global FZE', '2']];
+  function coName(k) { var c = COS.filter(function (x) { return x[0] === k; })[0]; return c ? c[1] : COS[0][1]; }
   var css = '' +
     '#tab-training{max-width:1200px;margin:0 auto;padding:12px 12px 120px}' +
     'body.tr-on .side{display:none!important}' +
@@ -155,21 +158,23 @@
     var h = '<div class="tr-card"><div class="tr-calhead">' +
       (list ? '<h3>All batches</h3>' : '<button class="tr-btn ghost sm" data-act="calm" data-n="-1" aria-label="Previous month">‹</button><h3 style="text-align:center">' + esc(label) + '</h3><button class="tr-btn ghost sm" data-act="calm" data-n="1" aria-label="Next month">›</button><button class="tr-btn ghost sm" data-act="calm" data-n="0">Today</button>') +
       '<span class="tr-sp"></span><span class="tr-seg"><button data-act="calv" data-l="" class="' + (list ? '' : 'on') + '">Calendar</button><button data-act="calv" data-l="1" class="' + (list ? 'on' : '') + '">List</button></span>' +
+      '<select id="tr-co" style="max-width:200px" aria-label="Company"><option value="">All companies</option>' + COS.map(function (c) { return '<option value="' + c[0] + '"' + (V.co === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>' +
       '<button class="tr-btn ghost sm" data-act="faculty">Faculty</button><button class="tr-btn ghost sm" data-act="announce" data-b="">Announcement</button><button class="tr-btn ghost sm" data-act="settings">Settings</button></div>';
     if (!D.batches) return h + load('Loading batches…') + '</div>';
+    var allB = D.batches.filter(function (b) { return !V.co || (b.company || 'QC') === V.co; });
     if (list) {
-      var t30 = Q.addDays(todayIso(), -60), bl = D.batches.filter(function (b) { return V.all || (b.stage !== 'Closed' && b.stage !== 'Cancelled') || (b.end || '') >= t30; });
+      var t30 = Q.addDays(todayIso(), -60), bl = allB.filter(function (b) { return V.all || (b.stage !== 'Closed' && b.stage !== 'Cancelled') || (b.end || '') >= t30; });
       return h + '<div class="tr-row" style="margin-bottom:6px"><label class="tr-chk" style="margin:0"><input type="checkbox" data-act2="allb"' + (V.all ? ' checked' : '') + '> Show closed and cancelled batches</label></div>' + batchTable(bl) + '</div>';
     }
     var start = new Date(y, mo, 1 - ((first.getDay() + 6) % 7)), today = todayIso(), cells = '';
     ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(function (d) { cells += '<div class="dh">' + d + '</div>'; });
-    var bs = D.batches.filter(function (b) { return b.start; });
+    var bs = allB.filter(function (b) { return b.start; });
     for (var i = 0; i < 42; i++) {
       var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), ds = iso(d), dow = (d.getDay() + 6) % 7;
       if (i >= 35 && d.getMonth() !== mo) break;
       var chips = bs.filter(function (b) { return b.start <= ds && (b.end || b.start) >= ds; }).sort(function (p, q) { return p.start < q.start ? -1 : p.start > q.start ? 1 : (p.batchNo < q.batchNo ? -1 : 1); }).map(function (b) {
         var cont = b.start < ds && dow !== 0;
-        return '<span class="c' + (b.stage === 'Cancelled' ? ' x' : '') + (cont ? ' cont' : '') + '" style="background:' + ccol(b.courseCode) + '" data-act="openbatch" data-b="' + esc(b.batchNo) + '" title="' + esc(b.batchNo + ' · ' + b.course + (b.subject ? ' · ' + b.subject : '') + ' · ' + (b.client || 'Open batch') + ' · ' + b.dates + ' · ' + b.stage) + '">' +
+        return '<span class="c' + (b.stage === 'Cancelled' ? ' x' : '') + (cont ? ' cont' : '') + '" style="background:' + ccol(b.courseCode) + '" data-act="openbatch" data-b="' + esc(b.batchNo) + '" title="' + esc(b.batchNo + ' · ' + (b.companyName || '') + ' · ' + b.course + (b.subject ? ' · ' + b.subject : '') + ' · ' + (b.client || 'Open batch') + ' · ' + b.dates + ' · ' + b.stage) + '">' +
           esc(b.courseCode || '') + '<span>' + (b.client ? ' · ' + esc(b.client) : b.kind === 'Open' ? ' · Open' : '') + '</span></span>';
       }).join('');
       cells += '<div class="d' + (d.getMonth() !== mo ? ' out' : '') + (dow === 6 ? ' we' : '') + (ds === today ? ' today' : '') + '" data-act="calday" data-d="' + ds + '" title="Plan a new batch starting ' + esc(pretty(ds)) + '"><div class="n"><b>' + d.getDate() + '</b><i>+ batch</i></div>' + chips + '</div>';
@@ -255,13 +260,17 @@
   function vCerts() {
     var r = D.courses; if (!r) return load('Loading…');
     var g = r.globalFiles || [];
-    var h = '<div class="tr-card"><div class="tr-row"><h3 class="tr-sp" style="margin:0">Certificate templates and course material</h3><button class="tr-btn or sm" data-act="zipall">Upload all designs (.zip)</button></div><p class="tr-muted">Upload each course’s certificate design as a Word .docx, or all of them at once as one .zip (each file goes to the course with the same number at the start of its name, e.g. 04_…). with placeholders such as {{NAME}}, {{EMPLOYER}}, {{DATES}}, {{VENUE}}, {{HOURS}}, {{CERT_NO}}, {{CANDIDATE_NO}}, {{QR}}. ' +
+    var h = '<div class="tr-card"><div class="tr-row"><h3 class="tr-sp" style="margin:0">Certificate templates and course material</h3><button class="tr-btn or sm" data-act="zipall">Upload all designs (.zip)</button></div><p class="tr-muted">Upload each course’s certificate design as a Word .docx, or all of them at once as one .zip (each file goes to the course with the same number at the start of its name, e.g. 04_…). ' +
+      'The main design is used for every company; a company can also have its own design for a course (e.g. IQS branding), which is then used for that company’s batches. Designs use placeholders such as {{NAME}}, {{EMPLOYER}}, {{DATES}}, {{VENUE}}, {{HOURS}}, {{CERT_NO}}, {{CANDIDATE_NO}}, {{QR}}. ' +
       '<a href="#" data-act="tags">See all placeholders</a>. Your 30 designs already have them.</p>' +
       '<div class="tr-scroll"><table><tr><th>Course</th><th>Certificate template</th><th>Course material</th><th>Enrolment templates (this course only)</th></tr>' + r.courses.filter(function (c) { return c.active !== 'No'; }).map(function (c) {
         var mats = (c.files || []).filter(function (f) { return f.kind === 'material'; }), et = (c.files || []).filter(function (f) { return f.kind === 'exp' || f.kind === 'wp'; });
         return '<tr><td><b>' + esc(c.code) + '</b><br><span class="tr-muted">' + esc(c.title) + '</span></td>' +
           '<td>' + (c.template && c.template.id ? '<a href="#" data-act="file" data-id="' + esc(c.template.id) + '">' + esc(c.template.file) + '</a><br><span class="tr-muted">' + esc((c.template.tags || []).length) + ' placeholders · ' + esc(c.template.at || '') + '</span><br>' : '<span class="tr-muted">' + (c.template && c.template.file ? 'Design ' + esc(c.template.file) + ' not uploaded yet' : 'None') + '</span><br>') +
-          '<button class="tr-btn ghost sm" data-act="up" data-kind="cert" data-c="' + esc(c.code) + '">' + (c.template && c.template.id ? 'Replace' : 'Upload .docx') + '</button></td>' +
+          '<button class="tr-btn ghost sm" data-act="up" data-kind="cert" data-c="' + esc(c.code) + '">' + (c.template && c.template.id ? 'Replace' : 'Upload .docx') + '</button>' +
+          COS.filter(function (k) { return ((c.template || {}).co || {})[k[0]]; }).map(function (k) { var x = c.template.co[k[0]];
+            return '<div style="margin-top:4px"><span class="tr-muted">' + esc(k[1]) + ':</span> <a href="#" data-act="file" data-id="' + esc(x.id) + '">' + esc(x.file) + '</a> <a href="#" data-act="tpldel" data-c="' + esc(c.code) + '" data-co="' + k[0] + '" title="Remove this company design" style="color:#8e2a1f">✕</a></div>'; }).join('') +
+          ' <button class="tr-btn ghost sm" data-act="upco" data-c="' + esc(c.code) + '">+ Company design</button></td>' +
           '<td>' + mats.map(function (f) { return fileChip(f, c.code); }).join('') + '<button class="tr-btn ghost sm" data-act="up" data-kind="material" data-c="' + esc(c.code) + '">+ Add file</button></td>' +
           '<td>' + et.map(function (f) { return '<span class="tr-muted">' + (f.kind === 'exp' ? 'Experience' : 'Written Practice') + ':</span> ' + fileChip(f, c.code); }).join('') +
           '<button class="tr-btn ghost sm" data-act="up" data-kind="exp" data-c="' + esc(c.code) + '">+ Experience</button> <button class="tr-btn ghost sm" data-act="up" data-kind="wp" data-c="' + esc(c.code) + '">+ Written Practice</button></td></tr>';
@@ -277,22 +286,27 @@
       }).join('') + '</table></div>' : '<div class="tr-empty">No certificates yet.</div>') : load('Loading register…')) + '</div>';
     return h;
   }
-  function upload(kind, course, zip) {
+  function coPick(title, act, code) {
+    modal('<div class="tr-row"><h2 class="tr-sp">' + esc(title) + '</h2><button class="tr-btn ghost sm" data-act="close">Close</button></div><p class="tr-muted">Which company are these designs for?</p><div class="tr-row" style="flex-wrap:wrap;gap:8px">' +
+      (act === 'zipco' ? '<button class="tr-btn" data-act="zipco" data-co="">Main designs (every company)</button>' : '') +
+      COS.map(function (k) { return '<button class="tr-btn ' + (act === 'zipco' ? 'ghost' : '') + '" data-act="' + act + '" data-co="' + k[0] + '" data-c="' + esc(code || '') + '">' + esc(k[1]) + ' only</button>'; }).join('') + '</div>');
+  }
+  function upload(kind, course, zip, co) {
     pick(zip ? '.zip' : kind === 'cert' ? '.docx,.doc,.zip' : '', function (file) {
-      if (kind === 'cert' && (zip || /\.zip$/i.test(file.name))) return uploadZip(file);
+      if (kind === 'cert' && (zip || /\.zip$/i.test(file.name))) return uploadZip(file, co);
       if (kind === 'cert' && /\.doc$/i.test(file.name)) return toast('This is an old Word .doc file. In Word use File › Save As › Word Document (.docx), then upload the .docx.');
       if (file.size > 10 * 1024 * 1024) return toast('Please keep each file under 10 MB.');
       toast('Uploading ' + file.name + '…');
-      toB64(file).then(function (b64) { return api('trCourseFile', { kind: kind, course: course, name: file.name, mime: file.type, b64: b64 }); })
-        .then(function (r) { toast(kind === 'cert' ? 'Template uploaded · ' + (r.tags || []).length + ' placeholders found' : 'File uploaded'); loadCourses(); })
+      toB64(file).then(function (b64) { return api('trCourseFile', { kind: kind, course: course, company: co || '', name: file.name, mime: file.type, b64: b64 }); })
+        .then(function (r) { toast(kind === 'cert' ? (co ? coName(co) + ' design' : 'Template') + ' uploaded · ' + (r.tags || []).length + ' placeholders found' : 'File uploaded'); loadCourses(); })
         .catch(fail);
     });
   }
-  function uploadZip(file) {
+  function uploadZip(file, co) {
     if (file.size > 25 * 1024 * 1024) return toast('Please keep the .zip under 25 MB.');
     modal(load('Uploading ' + esc(file.name) + ' and matching each design to its course… this can take a minute.'));
-    toB64(file).then(function (b64) { return api('trTemplatesZip', { name: file.name, b64: b64 }); }).then(function (r) {
-      modal('<div class="tr-row"><h2 class="tr-sp">' + r.done.length + ' design' + (r.done.length === 1 ? '' : 's') + ' uploaded</h2><button class="tr-btn ghost sm" data-act="close">Close</button></div>' +
+    toB64(file).then(function (b64) { return api('trTemplatesZip', { name: file.name, b64: b64, company: co || '' }); }).then(function (r) {
+      modal('<div class="tr-row"><h2 class="tr-sp">' + r.done.length + (co ? ' ' + esc(coName(co)) : '') + ' design' + (r.done.length === 1 ? '' : 's') + ' uploaded</h2><button class="tr-btn ghost sm" data-act="close">Close</button></div>' +
         (r.done.length ? '<table><tr><th>File</th><th>Course</th><th>Placeholders</th></tr>' + r.done.map(function (x) { return '<tr><td>' + esc(x.file) + '</td><td><b>' + esc(x.course) + '</b></td><td>' + x.tags + '</td></tr>'; }).join('') + '</table>' : '') +
         (r.skipped.length ? '<h3 style="margin-top:12px">Not uploaded (' + r.skipped.length + ')</h3><table>' + r.skipped.map(function (x) { return '<tr><td>' + esc(x.file) + '</td><td class="tr-muted">' + esc(x.why) + '</td></tr>'; }).join('') + '</table>' : ''), true);
       loadCourses();
@@ -300,7 +314,7 @@
   }
   function tagsHelp() {
     var T = [['NAME', 'Candidate name'], ['EMPLOYER', 'Employer (always shown)'], ['CANDIDATE_NO', 'Candidate number (7 digits)'], ['CERT_NO', 'Certificate number'], ['DATES', 'Training dates'], ['VENUE', 'Venue (Online for online batches)'], ['HOURS', 'Training hours'],
-      ['ISSUE_DATE', 'Issue date'], ['VALID_UNTIL', 'Valid until (course validity)'], ['EXAM_DATE', 'Examination date (last day)'], ['RESULT', 'Pass / Attended'], ['SUBJECT', 'Batch subject (e.g. method)'], ['COURSE', 'Course title'], ['BATCH_NO', 'Batch number'],
+      ['ISSUE_DATE', 'Issue date'], ['VALID_UNTIL', 'Valid until (course validity)'], ['EXAM_DATE', 'Examination date (last day)'], ['RESULT', 'Pass / Attended'], ['SUBJECT', 'Batch subject (e.g. method)'], ['COURSE', 'Course title'], ['BATCH_NO', 'Batch number'], ['COMPANY', 'Company running the batch (full name)'], ['COMPANY_SHORT', 'Company (short name)'], ['COMPANY_ADDRESS', 'Company address'],
       ['PART1 … PART6', 'Part marks % (only if the course prints marks)'], ['AVERAGE', 'Average %'], ['GRADE', 'A ≥90, B ≥80, C ≥70'], ['QR', 'QR code to the verify page (write {{QR:600000}} for a smaller one)']];
     modal('<div class="tr-row"><h2 class="tr-sp">Placeholders for certificate templates</h2><button class="tr-btn ghost sm" data-act="close">Close</button></div><p class="tr-muted">Type them in Word exactly as shown, in capitals with double braces. Keep the formatting you want on the placeholder itself.</p><table>' +
       T.map(function (t) { return '<tr><td><code>{{' + t[0] + '}}</code></td><td>' + t[1] + '</td></tr>'; }).join('') + '</table>');
@@ -413,7 +427,7 @@
     ['Course Code', 1, 'course', 'Link: Course'], ['Subject / Method', 0, 'subject', 'Data'], ['Level', 0, 'level', 'Select'], ['Batch No', 0, 'batch_no', 'Data'],
     ['Training Start Date', 0, 'start_date', 'Date'], ['Training End Date', 0, 'end_date', 'Date'], ['Exam Date', 0, 'exam_date', 'Date'], ['Result', 1, 'result', 'Select'], ['Average Marks %', 0, 'average_marks', 'Percent'],
     ['Issue Date', 1, 'issue_date', 'Date'], ['Expiry Date', 0, 'expiry_date', 'Date'], ['Status', 1, 'status', 'Select'], ['Renewed By Certificate No', 0, 'renewed_by', 'Link: Training Certificate'],
-    ['Issued Under Brand', 0, 'brand', 'Select'], ['Remarks', 0, 'remarks', 'Small Text']];
+    ['Remarks', 0, 'remarks', 'Small Text']];
   function templateXlsx(courses) {
     var N = 1000, last = N + 2, xe = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
     var col = function (i) { var s = ''; i++; while (i) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
@@ -447,7 +461,7 @@
       ['Person found? (check)', 'IF(AND(B{r}="",C{r}=""),"",IF(OR(AND(B{r}<>"",COUNTIF(Candidates!$A$3:$A$' + last + ',B{r})>0),AND(C{r}<>"",COUNTIF(Candidates!$G$3:$G$' + last + ',C{r})>0)),"Yes","NOT FOUND"))'],
       ['Duplicate check', 'IF(A{r}="","",IF(COUNTIF($A$3:$A$' + last + ',A{r})>1,"Certificate No repeated",""))']];
     var candRows = fill([H(IMP_CAND, cChecks), exRow(['EXAMPLE', 'Rahul', 'S', 'Patil', 'Male', { d: [1990, 5, 14] }, 'rahul.patil@example.com', '9800000000', 'ABC Engineering Pvt Ltd', 'NDT Technician', 'Pune', 'Maharashtra', 'India', 'Aadhaar', 'XXXX-XXXX-1234', 'Example row, ignored by the upload'], cChecks, 2)], IMP_CAND.length, cChecks);
-    var certRows = fill([H(IMP_CERT, xChecks), exRow(['EXAMPLE/UT/0457', '', 'rahul.patil@example.com', 'ISO9712', 'Ultrasonic Testing', 'Level II', 'UT-2021-03', { d: [2021, 3, 1] }, { d: [2021, 3, 12] }, { d: [2021, 3, 13] }, 'Pass', { p: 0.84 }, { d: [2021, 3, 20] }, '', 'Valid', '', 'QInsight', 'Example row, ignored by the upload'], xChecks, 2)], IMP_CERT.length, xChecks);
+    var certRows = fill([H(IMP_CERT, xChecks), exRow(['EXAMPLE/UT/0457', '', 'rahul.patil@example.com', 'ISO9712', 'Ultrasonic Testing', 'Level II', 'UT-2021-03', { d: [2021, 3, 1] }, { d: [2021, 3, 12] }, { d: [2021, 3, 13] }, 'Pass', { p: 0.84 }, { d: [2021, 3, 20] }, '', 'Valid', '', 'Example row, ignored by the upload'], xChecks, 2)], IMP_CERT.length, xChecks);
     var wid = function (cols, checks) { return cols.map(function (c) { return Math.max(14, c[0].length + 4); }).concat(checks.map(function (c) { return Math.max(18, c[0].length + 4); })); };
     var R = function (r) { return r + '3:' + r + last; };
     var readme = [['QInsight Training – past candidates and certificates (bulk upload template)', 6], ['Made by the Training tab on ' + todayIso() + '. Course list = the live Course Master.', 3], ['', 0], ['How to fill', 7],
@@ -470,7 +484,7 @@
     var sheets = [['Read me', sheet(readme, { widths: [130] })],
       ['Candidates', sheet(candRows, { widths: wid(IMP_CAND, cChecks), freeze: 1, h1: 1, dv: [{ r: R('E'), list: '"Male,Female,Other"' }, { r: R('N'), list: '"Aadhaar,PAN,Passport,Driving Licence,Other"' }, { r: R('F'), date: 'DATE(1940,1,1)' }] })],
       ['Certificates', sheet(certRows, { widths: wid(IMP_CERT, xChecks), freeze: 1, h1: 1, dv: [{ r: R('D'), list: 'Courses!$A$2:$A$' + nC }, { r: R('F'), list: '"Level I,Level II,Level III,Not applicable"' }, { r: R('K'), list: '"Pass,Attended,Fail"' },
-        { r: R('O'), list: '"Valid,Expired,Revoked,Renewed"' }, { r: R('Q'), list: '"QInsight,IQS"' }, { r: R('H') + ' ' + R('I') + ' ' + R('J') + ' ' + R('M') + ' ' + R('N'), date: 'DATE(1980,1,1)' }] })],
+        { r: R('O'), list: '"Valid,Expired,Revoked,Renewed"' }, { r: R('H') + ' ' + R('I') + ' ' + R('J') + ' ' + R('M') + ' ' + R('N'), date: 'DATE(1980,1,1)' }] })],
       ['Courses', sheet(crs, { widths: [14, 70, 16] })], ['Field map', sheet(fm, { widths: [14, 26, 30, 30, 26, 10] })]];
     var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts>' +
       '<fonts count="6"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><i/><sz val="11"/><color rgb="FF5A6A7A"/><name val="Calibri"/></font>' +
@@ -607,7 +621,7 @@
     var steps = ['Plan', 'Enrol', 'Train', 'Results', 'Certify & invoice'], cur = Math.min(si, 4);
     var h = '<div class="tr-card"><div class="tr-row"><div class="tr-sp"><div class="tr-muted"><a href="#" data-act="go" data-v="home">Calendar</a> › Batch ' + esc(b.batchNo) + '</div>' +
       '<h2 style="margin:2px 0">' + esc(b.course.title || b.course) + (b.subject ? ' · ' + esc(b.subject) : '') + '</h2>' +
-      '<div>' + esc(b.dates) + ' · ' + esc(b.mode) + ' · ' + esc(b.venue) + ' · ' + esc(b.client || 'Open batch') + (b.oaRef ? ' · OA ' + esc(b.oaRef) : '') + '</div></div>' + stagePill(b.stage) + '</div>' +
+      '<div><b>' + esc(b.companyName || coName(b.company)) + '</b> · ' + esc(b.dates) + ' · ' + esc(b.mode) + ' · ' + esc(b.venue) + ' · ' + esc(b.client || 'Open batch') + (b.oaRef ? ' · OA ' + esc(b.oaRef) : '') + '</div></div>' + stagePill(b.stage) + '</div>' +
       '<div class="tr-steps">' + steps.map(function (s, i) { return '<div class="' + (i < cur || b.stage === 'Closed' ? 'done' : i === cur ? 'cur' : '') + '">' + (i < cur || b.stage === 'Closed' ? '✓ ' : '') + (i + 1) + ' ' + s + '</div>'; }).join('') + '</div>' +
       '<div class="tr-row" style="margin-top:8px"><button class="tr-btn ghost sm" data-act="editbatch">Edit / reschedule</button><button class="tr-btn ghost sm" data-act="announce" data-b="' + esc(b.batchNo) + '">Announcement</button>' +
       '<span class="tr-sp"></span>' + (b.resultsFinal ? pill('Results final', 'ok') + ' <button class="tr-btn ghost sm" data-act="final" data-undo="1">Reopen results</button>' : '<button class="tr-btn sm" data-act="final">Finalise results</button>') +
@@ -647,7 +661,9 @@
       '<div class="tr-f"><div class="full"><label>Course (from the Course Master)</label><select id="bf-course">' + (b.courseCode ? '' : '<option value="">Pick a course</option>') + cs.map(function (c) { return '<option value="' + esc(c.code) + '"' + (c.code === b.courseCode ? ' selected' : '') + '>' + esc(c.code + ' · ' + c.title) + '</option>'; }).join('') + '</select></div>' +
       '<div><label>Batch type</label><select id="bf-kind"><option value="B2B"' + (b.kind !== 'Open' ? ' selected' : '') + '>Company (B2B, one invoice)</option><option value="Open"' + (b.kind === 'Open' ? ' selected' : '') + '>Open batch (individuals)</option></select></div>' +
       '<div><label>Client company</label><input type="text" id="bf-client" value="' + esc(b.client || '') + '"></div>' +
-      '<div><label>OA number (optional)</label><input type="text" id="bf-oa" value="' + esc(b.oaRef || '') + '" placeholder="OA-26/T/00118"></div>' +
+      '<div><label>OA number (optional)</label><input type="text" id="bf-oa" value="' + esc(b.oaRef || '') + '" placeholder="3-26/T/00118"></div>' +
+      '<div><label>Company running this batch</label><select id="bf-co">' + COS.map(function (c) { return '<option value="' + c[0] + '"' + ((b.company || 'QC') === c[0] ? ' selected' : '') + '>' + c[1] + ' (' + c[2] + ')</option>'; }).join('') + '</select>' +
+      '<div class="tr-muted" style="font-size:12px">Its digit starts the batch number' + (b.batchNo ? '' : ', e.g. ' + COS[0][2] + '-26-27/001') + '. An OA number picks its company.</div></div>' +
       '<div><label>Subject (optional, printed where the design has a subject line)</label><input type="text" id="bf-subject" value="' + esc(b.subject || '') + '" placeholder="e.g. Visual Testing (VT)"></div>' +
       '<div><label>Mode</label><select id="bf-mode">' + ['Classroom', 'On premise', 'Online', 'Hybrid'].map(function (m) { return '<option' + (m === b.mode ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select></div>' +
       '<div><label>Venue (for on premise: the customer address)</label><input type="text" id="bf-venue" value="' + esc(b.venue || '') + '"></div>' +
@@ -680,7 +696,7 @@
     api('trBusy', { from: days[0], to: days[days.length - 1], batchNo: V.formBatch }).then(function (r) { D.formBusy = r.busy; drawFac(); }).catch(function () { drawFac(); });
   }
   function saveBatch(no) {
-    var a = { batchNo: no || '', courseCode: val('bf-course'), kind: val('bf-kind'), client: val('bf-client'), oaRef: val('bf-oa'), subject: val('bf-subject'), mode: val('bf-mode'), venue: val('bf-venue'),
+    var a = { batchNo: no || '', courseCode: val('bf-course'), kind: val('bf-kind'), client: val('bf-client'), oaRef: val('bf-oa'), company: val('bf-co'), subject: val('bf-subject'), mode: val('bf-mode'), venue: val('bf-venue'),
       start: val('bf-start'), end: val('bf-end'), hours: val('bf-hours'), seats: val('bf-seats'), fee: val('bf-fee'), contact: val('bf-contact'), notes: val('bf-notes'), faculty: V.fac, notify: val('bf-notify') };
     if ($('bf-cancel')) a.status = val('bf-cancel') ? 'Cancelled' : 'Planned';
     if (!a.courseCode) return toast('Please pick a course.');
@@ -796,7 +812,12 @@
       case 'rdays': return;
       case 'renewed': var nn = prompt('Mark ' + t.dataset.n + ' as renewed. New certificate number (leave blank if renewed elsewhere):', ''); if (nn === null) return;
         return api('trMarkRenewed', { certNo: t.dataset.n, newCertNo: nn, days: V.rdays || 90 }).then(function (r) { D.ren = r; toast('Marked renewed'); render(); }).catch(fail);
-      case 'zipall': return upload('cert', '', true);
+      case 'zipall': return coPick('Upload all designs (.zip)', 'zipco');
+      case 'zipco': closeModal(); return upload('cert', '', true, t.dataset.co);
+      case 'upco': return coPick('Company design for ' + t.dataset.c, 'upcert', t.dataset.c);
+      case 'upcert': closeModal(); return upload('cert', t.dataset.c, false, t.dataset.co);
+      case 'tpldel': if (!confirm('Remove the ' + coName(t.dataset.co) + ' design of ' + t.dataset.c + '? Its batches will use the main design.')) return;
+        return api('trTplDel', { course: t.dataset.c, company: t.dataset.co }).then(function () { toast('Removed'); loadCourses(); }).catch(fail);
       case 'impick': return importPick();
       case 'imtpl': return downloadTemplate();
       case 'imgo': return importRun(false);
@@ -887,6 +908,8 @@
       t.value = ''; return refreshBusy();
     }
     if (t.id === 'bf-start' || t.id === 'bf-end') return refreshBusy();
+    if (t.id === 'bf-oa') { var om = String(t.value).trim().match(/^([0-9])-/), oc = om && COS.filter(function (x) { return x[2] === om[1]; })[0]; if (oc && $('bf-co')) $('bf-co').value = oc[0]; return; }
+    if (t.id === 'tr-co') { V.co = t.value; return render(); }
     if (t.id === 'bf-course') { var c = (D.courses.courses || []).filter(function (x) { return x.code === t.value; })[0]; if (c && c.days && val('bf-start') && !val('bf-end')) { $('bf-end').value = Q.addDays(val('bf-start'), Math.max(0, c.days - 1)); refreshBusy(); } return; }
     if (t.id === 'an-scope') { var ap = $('an-people'); if (ap) ap.hidden = t.value !== 'people'; return; }
     if (t.dataset.act2 === 'paid') return api('trEnrolSet', { id: t.dataset.id, paid: t.checked }).then(afterEnrol).catch(fail);

@@ -34,7 +34,7 @@
     return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action }, extra || {})), redirect: 'follow', signal: ctrl ? ctrl.signal : undefined })
       .catch(function () { throw new Error('No connection. Please check your internet and try again.'); })
       .then(function (r) { clearTimeout(t); return r.json().catch(function () { throw new Error('The server is busy. Please try again in a minute.'); }); })
-      .then(function (j) { if (!j.ok) { var e = new Error(j.error || 'Something went wrong'); e.code = j.code; throw e; } return j; });
+      .then(function (j) { if (!j.ok) { var e = new Error(j.error || 'Something went wrong'); e.code = j.code; throw e; } if (j.company) brand(j.company); return j; });
   }
   function toB64(file) { return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).split(',')[1] || ''); }; fr.onerror = rej; fr.readAsDataURL(file); }); }
   /** Shrinks photos to max 1600 px (JPEG) so uploads stay small on phones. Other files are sent as they are. */
@@ -61,7 +61,15 @@
   function header(title, sub) {
     return '<div class="hd"><div class="row"><img src="logo.png" alt="QInsight"><div><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div></div></div>';
   }
+  /** The batch's company (QInsight Consol, Insight Quality Services or Insight Global FZE) replaces the default name and logo in the header. */
+  function brand(co) {
+    var hd = document.querySelector('#top .hd'); if (!hd || !co || !co.name) return;
+    var img = hd.querySelector('img'), sm = hd.querySelector('small');
+    if (img) { if (co.logo) { img.src = co.logo; img.alt = co.short || co.name; img.hidden = false; } else img.hidden = true; }
+    if (sm) sm.textContent = co.name;
+    else { var b = hd.querySelector('b'); if (b) { sm = document.createElement('small'); sm.textContent = co.name; b.parentNode.appendChild(sm); } }
+  }
   function loading(t) { return window.QScan ? QScan.html(t || 'Loading…') : '<div class="card muted">' + esc(t || 'Loading…') + '</div>'; }
   inject();
-  window.TRP = { api: api, esc: esc, qs: qs, toB64: toB64, shrink: shrink, download: download, toast: toast, header: header, loading: loading };
+  window.TRP = { api: api, esc: esc, qs: qs, toB64: toB64, shrink: shrink, download: download, toast: toast, header: header, loading: loading, brand: brand };
 })();

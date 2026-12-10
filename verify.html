@@ -24,7 +24,7 @@
     app.innerHTML = '<div class="card">' + st + '<p class="big" style="font-size:24px;margin:4px 0">' + T.esc(r.name) + '</p><div class="muted">' + T.esc(r.employer || '') + '</div><table style="margin-top:10px">' +
       [['Certificate no.', r.certNo], ['Candidate no.', r.candidateNo], ['Course', r.course], ['Training', r.dates + (r.hours ? ' · ' + r.hours + ' hours' : '')], ['Result', r.result], ['Issued', r.issued], ['Valid until', r.validUntil || 'No expiry'], ['Signed by', r.signatory]]
         .filter(function (x) { return x[1]; }).map(function (x) { return '<tr><td class="muted">' + x[0] + '</td><td><b>' + T.esc(x[1]) + '</b></td></tr>'; }).join('') + '</table>' +
-      '<p class="muted" style="margin-top:12px">Issued by QInsight Consol Pvt Ltd, Pune. This page shows only what is printed on the certificate.</p></div>';
+      '<p class="muted" style="margin-top:12px">Issued by ' + T.esc((r.company && r.company.name) || 'QInsight Consol Pvt Ltd') + '. This page shows only what is printed on the certificate.</p></div>';
   }
   if (!c || !k) return show({ found: false });
   app.innerHTML = T.loading('Checking the certificate…');
