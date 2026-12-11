@@ -434,6 +434,25 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
 .hero .hs{font-size:13px;color:var(--sec);margin-top:2px}
 .hero.pop .ring{animation:qpop .5s ease-out}
 </style>
+<style id="qts-clean">
+/* Clean tab bar (Amit, 11 Dec 2026): icons only, the open tab also shows its name; names stay as tooltips. HelpDesk ? sits above Submit day on phones. */
+@media (min-width:768px){
+  .tabs svg{display:block!important;width:20px;height:20px}
+  .tabs button{display:flex!important;align-items:center;justify-content:center;gap:7px}
+  .tabs .tl,.tabs .ts{display:none!important}
+  .tabs button.on{flex:0 0 auto!important;padding:6px 16px!important}
+  .tabs button.on .tl{display:inline!important;white-space:nowrap}
+}
+.tabs button[data-count]{position:relative}
+.tabs button[data-count]::after{content:attr(data-count);position:absolute;top:1px;left:calc(50% + 5px);min-width:16px;height:16px;box-sizing:border-box;border-radius:8px;background:#e97132;color:#fff;font:700 10px/16px Calibri,Arial,sans-serif;padding:0 4px;text-align:center}
+.tabs button.on[data-count]::after{display:none}
+@media (max-width:767px){
+  .tabs .ts{display:none!important}
+  .tabs button.on .ts{display:inline!important}
+  .tabs button{justify-content:center}
+  .qhd-btn{right:10px!important;bottom:calc(128px + env(safe-area-inset-bottom))!important;width:38px!important;height:38px!important;font-size:17px!important;line-height:38px!important}
+}
+</style>
 </head>
 <body>
 <div id="app" hidden>
@@ -446,7 +465,7 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
         <button class="install" id="installBtn" hidden>Install</button>
         <button class="pill" id="pill" title="Tap to sync now"><i></i><span>…</span></button>
       </div>
-      <nav class="tabs"><button data-tab="log" class="on"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 10.4V6h-2v7.2l5 3 1-1.7-4-2.1Z"/></svg><span class="tl">Log my day</span><span class="ts">Today</span></button><button data-tab="hist"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg><span class="tl">My history</span><span class="ts">History</span></button><button data-tab="co"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 7h14v10H5V9Z"/></svg><span class="tl">Leave &amp; Comp-off</span><span class="ts">Leave</span></button><button data-tab="todo" id="todoTab"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6v2h4v17H5V5h4V3Zm2 2v2h2V5h-2ZM7 7v13h10V7h-2v2H9V7H7Zm9.1 3.6-4.6 4.9-2.6-2.4-1.1 1.2 3.8 3.5 5.7-6.1-1.2-1.1Z"/></svg><span class="tl">Mine to do</span><span class="ts">To do</span></button><button data-tab="claims" id="claimsTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Zm2 2v2h14V8H5Zm2 6v2h5v-2H7Z"/></svg><span class="tl">Claims</span><span class="ts">Claims</span></button><button data-tab="training" id="trainTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3Zm-7 9.2V16c0 1.7 3.1 4 7 4s7-2.3 7-4v-3.8l-7 3.8-7-3.8Z"/></svg><span class="tl">Training</span><span class="ts">Training</span></button><button data-tab="orders" id="ordersTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 1.5V8h4.5L14 3.5ZM8 12v2h8v-2H8Zm0 4v2h5v-2H8Z"/></svg><span class="tl">Orders</span><span class="ts">Orders</span></button><button data-tab="consult" id="consultTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 2h10l4 4v16H5V2Zm9 1.5V7h3.5L14 3.5ZM8 10v2h8v-2H8Zm0 4v2h8v-2H8Zm0 4v2h5v-2H8Z"/></svg><span class="tl">Procedures</span><span class="ts">Procedures</span></button></nav>
+      <nav class="tabs"><button data-tab="log" class="on"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 10.4V6h-2v7.2l5 3 1-1.7-4-2.1Z"/></svg><span class="tl">Log my day</span><span class="ts">Today</span></button><button data-tab="hist"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg><span class="tl">My history</span><span class="ts">History</span></button><button data-tab="co"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 7h14v10H5V9Z"/></svg><span class="tl">Leave &amp; Comp-off</span><span class="ts">Leave</span></button><button data-tab="todo" id="todoTab"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6v2h4v17H5V5h4V3Zm2 2v2h2V5h-2ZM7 7v13h10V7h-2v2H9V7H7Zm9.1 3.6-4.6 4.9-2.6-2.4-1.1 1.2 3.8 3.5 5.7-6.1-1.2-1.1Z"/></svg><span class="tl">Mine to do</span><span class="ts">To do</span></button><button data-tab="claims" id="claimsTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Zm2 2v2h14V8H5Zm2 6v2h5v-2H7Z"/></svg><span class="tl">Claims</span><span class="ts">Claims</span></button><button data-tab="training" id="trainTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3Zm-7 9.2V16c0 1.7 3.1 4 7 4s7-2.3 7-4v-3.8l-7 3.8-7-3.8Z"/></svg><span class="tl">Training</span><span class="ts">Training</span></button><button data-tab="orders" id="ordersTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 2h14v20l-2.3-1.6L14.3 22 12 20.4 9.7 22l-2.4-1.6L5 22V2Zm3 5v2h8V7H8Zm0 4v2h8v-2H8Zm0 4v2h5v-2H8Z"/></svg><span class="tl">Orders</span><span class="ts">Orders</span></button><button data-tab="consult" id="consultTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4.5C4 3.1 5.1 2 6.5 2H20v16H6.5a.5.5 0 0 0 0 1H20v3H6.5A2.5 2.5 0 0 1 4 19.5v-15ZM8 6v2h8V6H8Zm0 4v2h6v-2H8Z"/></svg><span class="tl">Procedures</span><span class="ts">Procedures</span></button></nav>
     </div>
   </header>
 
@@ -572,9 +591,10 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
   }
 
   // ---------- boot ----------
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { var l = b.querySelector('.tl'); if (l) { b.title = l.textContent; b.setAttribute('aria-label', l.textContent); } });
   var qp = new URLSearchParams(location.search), t = qp.get('t'), settleNo = qp.get('settle');
   if (t) {
-    if (S.token && S.token !== t) { S.prevProfileId = S.profile && S.profile.id; S.profile = null; }
+    if (S.token && S.token !== t) { S.prevProfileId = S.profile && S.profile.id; S.profile = null; delete S.trAllowed; delete S.oaRole; delete S.c2Admin; }
     S.token = t; persist();
     if (!window.QTS_IOS) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
   }
@@ -597,7 +617,7 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
   function useLink(raw) {
     var tk = tokenFrom(raw);
     if (!tk) { toast('That does not look like your timesheet link. Copy the whole link and try again.'); return; }
-    if (S.token && S.token !== tk) { S.prevProfileId = S.profile && S.profile.id; S.profile = null; }
+    if (S.token && S.token !== tk) { S.prevProfileId = S.profile && S.profile.id; S.profile = null; delete S.trAllowed; delete S.oaRole; delete S.c2Admin; }
     S.token = tk; persist();
     if (window.QTS_IOS) { try { history.replaceState(null, '', location.pathname + '?t=' + encodeURIComponent(tk)); } catch (e) {} }
     boot();
