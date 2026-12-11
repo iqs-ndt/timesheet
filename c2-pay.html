@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2841">
+<title>Confirm payment · QInsight Consultancy</title>
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<script src="tr-pub.js"></script>
+</head>
+<body>
+<div id="top"></div>
+<div class="wrap" id="app"><div class="card muted">Loading…</div></div>
+<script>
+(function () {
+  var T = TRP, k = T.qs('k'), app = document.getElementById('app'), D = null;
+  document.getElementById('top').innerHTML = T.header('Confirm payment', 'Accounts · QInsight Consol Pvt Ltd');
+  function render() {
+    var d = D, rows = [['Request', d.reqNo], ['Customer', d.customer], ['GSTIN', d.gstin], ['OA', d.oaNo], ['Procedures', d.methods], ['Approved by customer', String(d.approved || '').slice(0, 16)]];
+    var html = '<h1>Consultancy procedures · payment</h1><div class="rule"></div><div class="card"><table>' + rows.filter(function (r) { return r[1]; }).map(function (r) { return '<tr><td class="muted">' + r[0] + '</td><td><b>' + T.esc(r[1]) + '</b></td></tr>'; }).join('') + '</table></div>';
+    if (d.paid) html += '<div class="card"><div class="msg okm" style="font-weight:700">✓ Payment confirmed on ' + T.esc(d.paid.on) + ' by ' + T.esc(d.paid.by) + '</div>' + (d.paid.invoiceNo ? '<p>Invoice ' + T.esc(d.paid.invoiceNo) + '</p>' : '') + '<p class="muted">The consultancy team has been told. Status: ' + T.esc(d.status) + '.</p></div>';
+    else html += '<div class="card"><h2>Payment received?</h2><p class="muted">Confirming makes the final documents (without watermark) for printing and Level III signature.</p>' +
+      '<label for="by">Your name</label><input type="text" id="by" autocomplete="name"><label for="inv">Invoice no.</label><input type="text" id="inv"><label for="amt">Amount received (optional)</label><input type="text" id="amt">' +
+      '<label for="ref">Payment reference / UTR (optional)</label><input type="text" id="ref"><p><button class="btn or" id="go" style="width:100%">Confirm payment received</button></p></div>';
+    app.innerHTML = html;
+  }
+  app.addEventListener('click', function (e) {
+    if (e.target.id !== 'go') return;
+    var v = function (id) { return document.getElementById(id).value.trim(); };
+    if (!v('by')) return T.toast('Please enter your name.');
+    var b = e.target; b.disabled = true; b.textContent = 'Confirming and making the final documents…';
+    T.api('c2PubPayConfirm', { k: k, args: { by: v('by'), invoiceNo: v('inv'), amount: v('amt'), ref: v('ref') } }).then(function (r) { D = r; render(); })
+      .catch(function (x) { if (x.code === 'DONE') return load(); if (/connection|busy/i.test(x.message)) { T.toast('Still working. Reload the page in a minute to see the result.'); b.textContent = 'Working…'; return; } b.disabled = false; b.textContent = 'Confirm payment received'; T.toast(x.message); });
+  });
+  function load() {
+    if (!k) { app.innerHTML = '<div class="card"><div class="msg err">This link is not complete.</div></div>'; return; }
+    app.innerHTML = T.loading();
+    T.api('c2PubPay', { k: k }).then(function (r) { D = r; render(); }).catch(function (e) { app.innerHTML = '<div class="card"><div class="msg err">' + T.esc(e.message) + '</div></div>'; });
+  }
+  load();
+})();
+</script>
+</body>
+</html>

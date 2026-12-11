@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2841">
+<title>Your NDT procedures · QInsight Consol</title>
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<script src="tr-pub.js"></script>
+<script src="c2kit.js"></script>
+<style>
+.mcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.mcard{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;background:#fff;font-weight:700;color:var(--navy)}
+.mcard.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy) inset;background:#f2f6fa}.mcard input{width:20px;height:20px}.mcard small{display:block;font-weight:400;color:var(--muted)}
+.foot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}.foot .row{max-width:760px;margin:0 auto}
+.rv h3{color:var(--navy);margin:14px 0 4px;font-size:16px}.rv td:first-child{color:var(--muted);width:42%}.saved{font-size:13px;color:var(--muted)}
+.steps div{font-size:12px}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<div class="wrap" id="app"><div class="card muted">Loading…</div></div>
+<div class="foot" id="foot" hidden><div class="row"><button class="btn ghost" id="back">Back</button><span class="sp saved" id="saved"></span><button class="btn or" id="next">Next</button></div></div>
+<script>
+(function () {
+  var T = TRP, F = C2F, k = T.qs('k'), app = document.getElementById('app'), foot = document.getElementById('foot');
+  var D = null, st = { step: 0, methods: [], common: {}, m: {}, logo: null }, steps = [];
+  F.inject();
+  document.getElementById('top').innerHTML = T.header('Your NDT procedures', 'QInsight Consol Pvt Ltd');
+  var SK = 'c2form:' + k;
+  function save() { try { var s = Object.assign({}, st, { logo: null }); localStorage.setItem(SK, JSON.stringify(s)); document.getElementById('saved').textContent = 'Saved on this device'; } catch (e) {} }
+  function restore() { try { var s = JSON.parse(localStorage.getItem(SK) || 'null'); if (s && s.common) { st = Object.assign(st, s, { logo: null }); return true; } } catch (e) {} return false; }
+  function isLook(f) { return /look/i.test(f.section || ''); }
+  function common() { return D.form.fields.filter(function (f) { return !f.method; }); }
+  function mfields(c) { return D.form.fields.filter(function (f) { return f.method === c; }); }
+  function mname(c) { var m = D.form.methods.filter(function (x) { return x.code === c; })[0]; return m ? m.name : c; }
+  function build() {
+    steps = [{ kind: 'company', title: 'Company' }, { kind: 'methods', title: 'Methods' }];
+    st.methods.forEach(function (c) { steps.push({ kind: 'method', code: c, title: c }); });
+    if (common().some(isLook)) steps.push({ kind: 'look', title: 'Look' });
+    steps.push({ kind: 'review', title: 'Send' });
+    if (st.step >= steps.length) st.step = steps.length - 1;
+  }
+  function stepper() { return '<div class="steps">' + steps.map(function (s, i) { return '<div class="' + (i < st.step ? 'done' : i === st.step ? 'cur' : '') + '">' + T.esc(s.title) + '</div>'; }).join('') + '</div>'; }
+  function lookFields() {
+    var all = common().filter(isLook), std = /qinsight/i.test(st.common.look || '');
+    return all.filter(function (f) { return f.fieldname === 'look' || !std; });
+  }
+  function render() {
+    build();
+    var s = steps[st.step], body = '';
+    if (s.kind === 'company') {
+      body = '<h1>Tell us about your company</h1><div class="rule"></div><p class="muted">We use these details on your procedures and for the invoice. Reference ' + T.esc(D.reqNo) + '.</p>' +
+        F.sections(common().filter(function (f) { return !isLook(f); })).map(function (sec) { return '<div class="card"><h2>' + T.esc(sec.name) + '</h2>' + F.html(sec.fields, st.common) + '</div>'; }).join('');
+    } else if (s.kind === 'methods') {
+      body = '<h1>Which procedures do you need?</h1><div class="rule"></div><p class="muted">Pick every method you need a procedure for. You will answer a few questions for each.</p><div class="card"><div class="mcards">' +
+        D.form.methods.map(function (m) { var on = st.methods.indexOf(m.code) >= 0; return '<label class="mcard' + (on ? ' on' : '') + '"><input type="checkbox" value="' + T.esc(m.code) + '"' + (on ? ' checked' : '') + ' data-m><span>' + T.esc(m.code) + '<small>' + T.esc(m.name) + '</small></span></label>'; }).join('') + '</div></div>';
+    } else if (s.kind === 'method') {
+      body = '<h1>' + T.esc(mname(s.code)) + '</h1><div class="rule"></div><p class="muted">Details for your ' + T.esc(s.code) + ' procedure. Add as many equipment rows as you need.</p><div class="card">' + (F.html(mfields(s.code), st.m[s.code] || {}) || '<p class="muted">No questions for this method. Press Next.</p>') + '</div>';
+    } else if (s.kind === 'look') {
+      body = '<h1>How should the documents look?</h1><div class="rule"></div><p class="muted">Choose our standard format, or give us your logo, font and header / footer text.</p><div class="card">' + F.html(lookFields(), st.common) + '</div>';
+    } else body = review();
+    app.innerHTML = stepper() + body;
+    F.wire(app);
+    if (s.kind === 'look' && st.logo) showLogo();
+    foot.hidden = false;
+    document.getElementById('back').style.visibility = st.step ? 'visible' : 'hidden';
+    var nx = document.getElementById('next'); nx.textContent = s.kind === 'review' ? 'Send to QInsight' : 'Next'; nx.disabled = false;
+    window.scrollTo(0, 0);
+  }
+  function review() {
+    var row = function (f, v) { var t = F.show(f, v); return t ? '<tr><td>' + T.esc(f.label) + '</td><td>' + T.esc(t).replace(/\n/g, '<br>') + '</td></tr>' : ''; };
+    var html = '<h1>Check and send</h1><div class="rule"></div><p class="muted">Please check your answers. Use Back to change anything.</p><div class="card rv">';
+    F.sections(common()).forEach(function (sec) { var b = sec.fields.filter(function (f) { return f.fieldtype !== 'Attach Image'; }).map(function (f) { return row(f, st.common[f.fieldname]); }).join(''); if (b) html += '<h3>' + T.esc(sec.name) + '</h3><table>' + b + '</table>'; });
+    if (st.logo) html += '<p class="muted">Logo: ' + T.esc(st.logo.name) + '</p>';
+    st.methods.forEach(function (c) { var b = mfields(c).map(function (f) { return row(f, (st.m[c] || {})[f.fieldname]); }).join(''); html += '<h3>' + T.esc(mname(c)) + ' (' + c + ')</h3>' + (b ? '<table>' + b + '</table>' : '<p class="muted">No details.</p>'); });
+    return html + '</div><p class="muted">After you send, we prepare your first drafts. You get an email with a link to review them.</p>';
+  }
+  function collect() {
+    var s = steps[st.step];
+    if (s.kind === 'company' || s.kind === 'look') Object.assign(st.common, F.read(app, s.kind === 'look' ? lookFields() : common().filter(function (f) { return !isLook(f); })));
+    if (s.kind === 'method') st.m[s.code] = F.read(app, mfields(s.code));
+    if (s.kind === 'methods') st.methods = Array.prototype.map.call(app.querySelectorAll('[data-m]:checked'), function (i) { return i.value; });
+    save();
+  }
+  function check() {
+    var s = steps[st.step], miss = [];
+    if (s.kind === 'company') miss = F.missing(app, common().filter(function (f) { return !isLook(f); }), st.common);
+    if (s.kind === 'look') miss = F.missing(app, lookFields(), st.common);
+    if (s.kind === 'method') miss = F.missing(app, mfields(s.code), st.m[s.code] || {});
+    if (s.kind === 'methods' && !st.methods.length) { T.toast('Please pick at least one method.'); return false; }
+    if (s.kind === 'company' && st.common.contact_email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(st.common.contact_email)) miss.push('a valid email');
+    if (miss.length) { T.toast('Please fill in: ' + miss.slice(0, 3).join(', ') + (miss.length > 3 ? '…' : '')); var q = app.querySelector('.c2f-q.miss'); if (q) q.scrollIntoView({ block: 'center' }); return false; }
+    return true;
+  }
+  function showLogo() { var box = app.querySelector('.c2f-logo'); if (!box || !st.logo) return; var img = box.querySelector('img'); img.src = 'data:' + st.logo.mime + ';base64,' + st.logo.b64; img.hidden = false; box.querySelector('[data-c2fname]').textContent = st.logo.name; }
+  function submit() {
+    var nx = document.getElementById('next'); nx.disabled = true; nx.textContent = 'Sending…';
+    var methods = {}; st.methods.forEach(function (c) { methods[c] = st.m[c] || {}; });
+    T.api('c2PubSubmit', { k: k, args: { methods: st.methods, answers: { common: st.common, methods: methods }, logo: st.logo } })
+      .then(function (r) { try { localStorage.removeItem(SK); } catch (e) {} done(r.copy); })
+      .catch(function (e) { nx.disabled = false; nx.textContent = 'Send to QInsight'; if (e.code === 'DONE') return load(); T.toast(e.message); });
+  }
+  function done(copy) {
+    foot.hidden = true;
+    var html = '<div class="card"><div class="msg okm" style="font-size:18px;font-weight:700">✓ Thank you, we have your details</div><p>Reference <b>' + T.esc(D.reqNo) + '</b>. We are preparing your draft procedures now and will email you a link to review them. A copy of your answers was emailed to you.</p></div>';
+    if (copy) {
+      html += '<div class="card rv"><h2>Your answers</h2>';
+      F.sections(D.form.fields.filter(function (f) { return !f.method; })).forEach(function (sec) { var b = sec.fields.map(function (f) { var t = F.show(f, copy.common[f.fieldname]); return t ? '<tr><td>' + T.esc(f.label) + '</td><td>' + T.esc(t).replace(/\n/g, '<br>') + '</td></tr>' : ''; }).join(''); if (b) html += '<h3>' + T.esc(sec.name) + '</h3><table>' + b + '</table>'; });
+      Object.keys(copy.methods || {}).forEach(function (c) { var b = mfields(c).map(function (f) { var t = F.show(f, copy.methods[c][f.fieldname]); return t ? '<tr><td>' + T.esc(f.label) + '</td><td>' + T.esc(t).replace(/\n/g, '<br>') + '</td></tr>' : ''; }).join(''); html += '<h3>' + T.esc(mname(c)) + '</h3><table>' + b + '</table>'; });
+      html += '<p><button class="btn ghost sm" onclick="window.print()">Print a copy</button></p></div>';
+    }
+    app.innerHTML = html;
+  }
+  document.getElementById('next').onclick = function () {
+    if (steps[st.step].kind === 'review') return submit();
+    collect(); if (!check()) return;
+    st.step++; save(); render();
+  };
+  document.getElementById('back').onclick = function () { collect(); if (st.step) st.step--; save(); render(); };
+  app.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.matches('[data-m]')) t.closest('.mcard').classList.toggle('on', t.checked);
+    if (t.matches('[data-c2f="look"]')) { st.common.look = t.value; collect(); render(); }
+    if (t.matches('[data-c2flogo]')) {
+      var file = t.files && t.files[0]; if (!file) return;
+      if (!/^image\/(png|jpeg)$/.test(file.type)) { T.toast('Please pick a PNG or JPG image.'); t.value = ''; return; }
+      if (file.size > 2 * 1024 * 1024) { T.toast('Please keep the logo under 2 MB.'); t.value = ''; return; }
+      T.toB64(file).then(function (b64) { var img = new Image(); img.onload = function () { st.logo = { name: file.name, mime: file.type, b64: b64, w: img.naturalWidth, h: img.naturalHeight }; showLogo(); }; img.src = 'data:' + file.type + ';base64,' + b64; });
+    }
+  });
+  function load() {
+    if (!k) { app.innerHTML = '<div class="card"><div class="msg err">This link is not complete. Please open the link from your email again.</div></div>'; return; }
+    app.innerHTML = T.loading('Opening your form…');
+    T.api('c2PubForm', { k: k }).then(function (r) {
+      D = r;
+      if (r.done) return done(r.copy);
+      if (!restore()) { st.methods = (r.preset || []).slice(); st.common = Object.assign({}, r.prefill || {}); }
+      render();
+    }).catch(function (e) { app.innerHTML = '<div class="card"><div class="msg err">' + T.esc(e.message) + '</div></div>'; });
+  }
+  load();
+})();
+</script>
+</body>
+</html>

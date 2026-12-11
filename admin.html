@@ -171,6 +171,7 @@ canvas{max-width:100%}
         <div class="row">
           <div><label>Email (for link, reminders, weekly summary)</label><input type="email" id="aEmail"></div>
           <div><label>Manager email (gets challenge alerts)</label><input type="email" id="aMgr"></div>
+          <div><label>Designation</label><select id="aDesig"><option value="">Not set</option><option>Manager</option><option>Asst Manager</option><option>Sr. Engineer</option><option>Engineer</option><option>Associate</option><option>Team Member</option><option>Consultant</option></select></div>
         </div>
         <div class="row">
           <div><label>Birthday</label><input type="date" id="aBday"></div>
@@ -502,7 +503,7 @@ canvas{max-width:100%}
 
   // ---------------- team ----------------
   function loadTeam() {
-    return call('edTeam').then(function (r) { S.team = r.team; renderTeam(); fillMemberSelects(); lMembers(); }).catch(function (x) { msg('teamMsg', 'err', esc(x.message)); });
+    return Promise.all([call('edTeam'), call('tkDesig').catch(function () { return { desig: {} }; })]).then(function (x) { var r = x[0]; S.desig = x[1].desig || {}; S.team = r.team; renderTeam(); fillMemberSelects(); lMembers(); }).catch(function (x) { msg('teamMsg', 'err', esc(x.message)); });
   }
   function renderTeam() {
     var q = $('teamSearch').value.trim().toLowerCase();
@@ -511,7 +512,7 @@ canvas{max-width:100%}
     $('teamCount').textContent = S.team.filter(function (m) { return m.active; }).length + ' active · ' + S.team.length + ' in total';
     $('teamList').innerHTML = list.map(function (m) {
       return '<div class="member"><div class="grow"><div class="nm">' + esc(m.name) + (m.active ? '' : ' <span class="chip off">switched off</span>') + '</div>' +
-        '<div class="small muted">' + esc(m.id) + ' · ' + esc(m.dept) + (m.email ? ' · ' + esc(m.email) : ' · <i>no email</i>') + '</div>' +
+        '<div class="small muted">' + esc(m.id) + ' · ' + esc(m.dept) + ((S.desig || {})[m.id] ? ' · <b>' + esc(S.desig[m.id]) + '</b>' : '') + (m.email ? ' · ' + esc(m.email) : ' · <i>no email</i>') + '</div>' +
         '<div class="small muted">Last logged: ' + (m.last && m.last !== '—' ? esc(prettyDate(m.last)) : '—') + ' · days logged in last 30: ' + m.days30 + '</div>' +
         '<div class="small muted">' + [m.bday ? '🎂 ' + esc(dayMon(m.bday)) : '<i>no birthday</i>', m.doj ? 'joined ' + esc(prettyDate(m.doj)) : '<i>no joining date</i>', m.bio ? 'biometric ID ' + esc(m.bio) : '<i>no biometric ID</i>'].concat(m.prob && m.prob >= S.today ? ['probation till ' + esc(prettyDate(m.prob))] : []).join(' · ') + '</div></div>' +
         '<div class="acts">' + (m.link ? '<button class="btn sm" data-a="copy" data-id="' + esc(m.id) + '">Copy link</button>' +
@@ -522,6 +523,9 @@ canvas{max-width:100%}
     }).join('') || '<p class="muted">No team members match.</p>';
   }
   var PANEL = { id: '', mode: '' };
+  var DESIG = ['Manager','Asst Manager','Sr. Engineer','Engineer','Associate','Team Member','Consultant'];
+  function desigOpts(cur) { return '<option value="">Not set</option>' + DESIG.map(function (d) { return '<option' + (d === cur ? ' selected' : '') + '>' + d + '</option>'; }).join(''); }
+  function saveDesig(id, d) { if (((S.desig || {})[id] || '') === (d || '')) return Promise.resolve(); return call('tkDesigSet', { args: { id: id, desig: d || '' } }).then(function (r) { S.desig = r.desig || S.desig; }); }
   function dayMon(d) { var p = d.split('-'); return (+p[2]) + ' ' + MON[+p[1] - 1]; }
   function memberPanel(m) {
     if (PANEL.id !== m.id) return '';
@@ -529,6 +533,7 @@ canvas{max-width:100%}
       '<div><label>Birthday</label><input type="date" id="eBday" value="' + esc(m.bday) + '" max="' + esc(S.today) + '"></div>' +
       '<div><label>Date of joining</label><input type="date" id="eDoj" value="' + esc(m.doj) + '"></div>' +
       '<div><label>Biometric ID</label><input type="text" id="eBio" maxlength="30" value="' + esc(m.bio) + '"></div>' +
+      '<div><label>Designation</label><select id="eDesig">' + desigOpts((S.desig || {})[m.id]) + '</select></div>' +
       '<div><label>Probation ends</label><input type="date" id="eProb" value="' + esc(m.prob) + '" title="Leave empty to use ' + ((SIDE && SIDE.probMonths) || 6) + ' months from joining"></div></div>' +
       '<div class="row" style="margin-top:8px"><button class="btn pri fit" data-a="esave" data-id="' + esc(m.id) + '">Save</button><button class="btn fit" data-a="ecancel" data-id="' + esc(m.id) + '">Cancel</button>' +
       '<span class="small muted" style="align-self:center">Birthday wishes and work-anniversary emails go out at about 8 am on the day; HR and the manager hear about anniversaries 3 days ahead.</span></div></div>';
@@ -544,7 +549,7 @@ canvas{max-width:100%}
     var v = { name: $('aName').value.trim(), dept: $('aDept').value.trim(), email: $('aEmail').value.trim(), mgr: $('aMgr').value.trim(), send: $('aSend').checked, bday: $('aBday').value, doj: $('aDoj').value, bio: $('aBio').value.trim() };
     if (!v.name || !v.dept) return msg('teamMsg', 'err', 'Name and department are required.');
     $('aSave').disabled = true; msg('teamMsg', 'info', 'Adding…');
-    call('edAdd', { args: v }).then(function (r) {
+    call('edAdd', { args: v }).then(function (r) { var dg = $('aDesig').value; $('aDesig').value = ''; return (dg ? saveDesig(r.member.id, dg).catch(function () {}) : Promise.resolve()).then(function () { return r; }); }).then(function (r) {
       $('aSave').disabled = false; S.team = r.team; renderTeam(); fillMemberSelects(); sideLoad();
       ['aName', 'aEmail', 'aMgr', 'aBday', 'aDoj', 'aBio'].forEach(function (id) { $(id).value = ''; });
       msg('teamMsg', 'ok', '<b>' + esc(v.name) + '</b> added as ' + esc(r.member.id) + (r.member.sent ? ' · link emailed to ' + esc(v.email) : v.send && !v.email ? ' · no email given, so the link was not sent' : '') +
@@ -569,7 +574,8 @@ canvas{max-width:100%}
     } else if (b.dataset.a === 'esave' || b.dataset.a === 'ssave') {
       var st = b.dataset.a === 'ssave', args = st ? { id: m.id, active: !m.active, note: $('eNote').value.trim() } : { id: m.id, bday: $('eBday').value, doj: $('eDoj').value, bio: $('eBio').value.trim(), prob: $('eProb').value };
       b.disabled = true;
-      call('edUpdate', { args: args }).then(function (r) {
+      var dg = st ? null : $('eDesig').value;
+      call('edUpdate', { args: args }).then(function (r) { return (dg === null ? Promise.resolve() : saveDesig(m.id, dg)).then(function () { return r; }); }).then(function (r) {
         S.team = r.team; PANEL = { id: '', mode: '' }; renderTeam(); fillMemberSelects(); sideLoad();
         msg('teamMsg', 'ok', st ? '<b>' + esc(m.name) + '</b> is now ' + (args.active ? 'active' : 'inactive') + '; their manager has been emailed.' : 'Details saved for <b>' + esc(m.name) + '</b>.');
       }).catch(function (x) { b.disabled = false; msg('teamMsg', 'err', esc(x.message)); });

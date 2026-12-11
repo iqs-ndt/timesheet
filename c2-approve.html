@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2841">
+<title>Review your draft procedures · QInsight Consol</title>
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<script src="tr-pub.js"></script>
+<style>
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.choice button{min-height:54px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:16px;color:var(--navy)}
+.choice button.on{border-color:var(--navy);background:#f2f6fa}.choice button.ok.on{border-color:var(--ok);color:var(--ok);background:#e6f3ec}
+.hist{font-size:14px;border-left:3px solid var(--line);padding-left:10px;margin:6px 0}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<div class="wrap" id="app"><div class="card muted">Loading…</div></div>
+<script>
+(function () {
+  var T = TRP, k = T.qs('k'), app = document.getElementById('app'), D = null, pick = '';
+  document.getElementById('top').innerHTML = T.header('Review your draft procedures', 'QInsight Consol Pvt Ltd');
+  function render() {
+    var d = D, html = '<h1>Draft procedures · ' + T.esc(d.customer) + '</h1><div class="rule"></div><p class="muted">Reference ' + T.esc(d.reqNo) + ' · revision R' + d.rev + '</p>';
+    if (d.state === 'approved') html += '<div class="card"><div class="msg okm" style="font-weight:700">✓ Approved' + (d.approved ? ' on ' + T.esc(String(d.approved).slice(0, 10)) : '') + '. Thank you!</div><p>We will send the invoice. The final documents, signed by our Level III, are issued once the payment is received.</p></div>';
+    else if (d.state === 'changes') html += '<div class="card"><div class="msg" style="background:#fdf1e7;color:#b85a1c;font-weight:700">We are working on your changes.</div><p>You will get an email when the new draft is ready.</p></div>';
+    html += '<div class="card"><h2>Your drafts</h2><p class="muted">Each draft carries a DRAFT watermark. Open and read each one before you decide.</p>' +
+      d.docs.map(function (x) { return '<div class="doc"><div class="sp"><b>' + T.esc(x.name) + '</b><div class="muted">' + T.esc(x.code) + ' · R' + d.rev + '</div></div>' + (x.ready && d.state === 'open' ? '<button class="btn sm" data-open="' + T.esc(x.code) + '">Open PDF</button>' : '<span class="pill wait">' + (d.state === 'open' ? 'Not ready' : 'Closed') + '</span>') + '</div>'; }).join('') + '</div>';
+    if (d.state === 'open') html += '<div class="card"><h2>Your decision</h2><div class="choice"><button class="ok' + (pick === 'approve' ? ' on' : '') + '" data-pick="approve">✓ Approve all</button><button class="' + (pick === 'changes' ? 'on' : '') + '" data-pick="changes">Ask for changes</button></div>' +
+      (pick ? '<label for="nm">Your name</label><input type="text" id="nm" autocomplete="name"><label for="nt">' + (pick === 'changes' ? 'What should we change? Mention the procedure and section.' : 'Comment (optional)') + '</label><textarea id="nt" rows="5"></textarea>' +
+        '<p><button class="btn or" id="go" style="width:100%">' + (pick === 'approve' ? 'Approve the drafts' : 'Send my changes') + '</button></p>' : '') + '</div>';
+    if (d.history && d.history.length) html += '<div class="card"><h2>History</h2>' + d.history.map(function (h) { return '<div class="hist"><b>' + T.esc(h.ev) + '</b> <span class="muted">' + T.esc(h.on) + '</span>' + (h.note ? '<div>' + T.esc(h.note) + '</div>' : '') + '</div>'; }).join('') + '</div>';
+    app.innerHTML = html;
+  }
+  app.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.dataset.pick) { pick = t.dataset.pick; render(); var n = document.getElementById('nm'); if (n) n.focus(); }
+    if (t.dataset.open) {
+      var w = null; try { w = window.open('', '_blank'); if (w) w.document.write('<p style="font-family:sans-serif">Opening the draft…</p>'); } catch (x) {}
+      t.disabled = true; t.textContent = 'Opening…';
+      T.api('c2PubPdf', { k: k, code: t.dataset.open }).then(function (r) {
+        var bin = atob(r.file.b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        var url = URL.createObjectURL(new Blob([u8], { type: 'application/pdf' }));
+        if (w && !w.closed) w.location.href = url; else T.download(r.file);
+        t.disabled = false; t.textContent = 'Open PDF';
+      }).catch(function (x) { if (w) w.close(); t.disabled = false; t.textContent = 'Open PDF'; T.toast(x.message); });
+    }
+    if (t.id === 'go') {
+      var nm = document.getElementById('nm').value.trim(), nt = document.getElementById('nt').value.trim();
+      if (!nm) return T.toast('Please enter your name.');
+      if (pick === 'changes' && !nt) return T.toast('Please tell us what to change.');
+      t.disabled = true; t.textContent = 'Sending…';
+      T.api('c2PubDecide', { k: k, args: { decision: pick, name: nm, note: nt } }).then(function (r) { D = r; pick = ''; render(); window.scrollTo(0, 0); })
+        .catch(function (x) { t.disabled = false; t.textContent = 'Try again'; T.toast(x.message); if (x.code === 'DONE') load(); });
+    }
+  });
+  function load() {
+    if (!k) { app.innerHTML = '<div class="card"><div class="msg err">This link is not complete. Please open the link from your email again.</div></div>'; return; }
+    app.innerHTML = T.loading('Opening your drafts…');
+    T.api('c2PubApproval', { k: k }).then(function (r) { D = r; render(); }).catch(function (e) { app.innerHTML = '<div class="card"><div class="msg err">' + T.esc(e.message) + '</div></div>'; });
+  }
+  load();
+})();
+</script>
+</body>
+</html>
