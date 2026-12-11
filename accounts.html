@@ -333,6 +333,7 @@ td.wrap{min-width:140px}
   var PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
   var S = { session: null, email: '', cfg: null, today: '', options: null, report: null };
   var $ = function (id) { return document.getElementById(id); };
+  var clT = function (t) { return t === 'Local' ? 'Monthly conveyance' : t; };   // stored type 'Local' shows as Monthly conveyance
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var show = function (el, on) { (typeof el === 'string' ? $(el) : el).classList.toggle('hidden', !on); };
   var msg = function (id, kind, html) { if (html && kind === 'info' && window.QScan && /…$/.test(String(html))) html = QScan.html(html, { small: true }); $(id).innerHTML = html ? '<div class="msg ' + kind + '">' + html + '</div>' : ''; };
@@ -570,7 +571,7 @@ td.wrap{min-width:140px}
       var paid = r.status === 'Paid', dis = r.status === 'Dismissed', dm = r.dismissed || {};
       var main = '<tr data-row="' + esc(r.no) + '">' +
         '<td>' + (paid || dis ? '' : '<input type="checkbox" data-p="' + esc(r.no) + '"' + (P.sel[r.no] ? ' checked' : '') + '>') + '</td>' +
-        '<td style="white-space:nowrap"><b>' + esc(r.no) + '</b><div class="small muted">' + esc(r.kind === 'Advance' ? 'Advance' : r.type + ' claim') + (r.dates ? ' · ' + esc(String(r.dates).replace(/\d{4}-\d{2}-\d{2}/g, pd)) : '') + '</div></td>' +
+        '<td style="white-space:nowrap"><b>' + esc(r.no) + '</b><div class="small muted">' + esc(r.kind === 'Advance' ? 'Advance' : clT(r.type) + ' claim') + (r.dates ? ' · ' + esc(String(r.dates).replace(/\d{4}-\d{2}-\d{2}/g, pd)) : '') + '</div></td>' +
         '<td class="wrap">' + esc(r.name) + '<div class="small muted">' + esc(r.dept) + (r.customers ? ' · ' + esc(r.customers) : '') + '</div></td>' +
         '<td class="small">' + esc(pd(r.decidedOn)) + '<div class="muted">' + esc(r.decidedBy) + '</div></td>' +
         '<td class="n">' + esc(amtText(r.due)) + (r.kind === 'Claim' && r.net && r.net !== r.approved ? '<div class="small muted">approved ' + esc(r.approved) + ', less advance</div>' : '') + '</td>' +
@@ -767,7 +768,7 @@ td.wrap{min-width:140px}
     $('wList').innerHTML = W.rows.map(function (r) {
       var today = r.lastReminder && r.lastReminder === S.today;
       return '<tr><td><input type="checkbox" data-w="' + esc(r.no) + '"' + (W.sel[r.no] ? ' checked' : '') + (r.mgr ? '' : ' disabled title="No manager email"') + '></td>' +
-        '<td style="white-space:nowrap"><b>' + esc(r.no) + '</b><div class="small muted">' + esc(r.kind === 'Advance' ? 'Advance' : (r.type || 'Claim')) + ' · ' + esc(String(r.dates || '').replace(/\d{4}-\d{2}-\d{2}/g, function (d) { return prettyDate(d); })) + '</div></td>' +
+        '<td style="white-space:nowrap"><b>' + esc(r.no) + '</b><div class="small muted">' + esc(r.kind === 'Advance' ? 'Advance' : (clT(r.type) || 'Claim')) + ' · ' + esc(String(r.dates || '').replace(/\d{4}-\d{2}-\d{2}/g, function (d) { return prettyDate(d); })) + '</div></td>' +
         '<td class="wrap">' + esc(r.name) + '<div class="small muted">' + esc(r.dept) + '</div></td>' +
         '<td class="small">' + (r.mgr ? esc(r.mgr) : '<span style="color:var(--red)">no manager email</span>') + '</td>' +
         '<td class="n">' + esc(r.amount) + '</td>' +
@@ -1100,7 +1101,7 @@ td.wrap{min-width:140px}
     h += '</div>';
     h += '<div class="card"><h2>Claims and advances</h2>' + (r.rows.length ? '<div class="tbl"><table><thead><tr><th>No</th><th>Type</th><th>Employee</th><th>Submitted</th><th>Dates</th><th>Customers</th><th class="n">Claimed / requested</th><th class="n">Approved</th><th class="n">Net payable</th><th>Status</th><th>Paid on</th><th>Payment ref</th></tr></thead><tbody>' +
       r.rows.map(function (x) {
-        return '<tr><td style="white-space:nowrap">' + esc(x.no) + '</td><td>' + esc(x.type) + '</td><td>' + esc(x.name) + '<br><span class="small muted">' + esc(x.dept) + '</span></td><td style="white-space:nowrap">' + esc(x.submitted ? prettyDate(x.submitted) : '') + '</td>' +
+        return '<tr><td style="white-space:nowrap">' + esc(x.no) + '</td><td>' + esc(clT(x.type)) + '</td><td>' + esc(x.name) + '<br><span class="small muted">' + esc(x.dept) + '</span></td><td style="white-space:nowrap">' + esc(x.submitted ? prettyDate(x.submitted) : '') + '</td>' +
           '<td style="white-space:nowrap">' + esc(String(x.dates).replace(/\d{4}-\d{2}-\d{2}/g, function (d) { return prettyDate(d); })) + '</td><td class="wrap">' + esc(x.customers) + (x.invoiceable ? '<br><span class="small muted">Invoiceable: ' + esc(x.invoiceable) + '</span>' : '') + '</td>' +
           '<td class="n">' + esc(x.claimed) + '</td><td class="n">' + esc(x.approved) + '</td><td class="n">' + esc(x.net) + '</td><td>' + esc(x.status) + '</td><td style="white-space:nowrap">' + esc(x.paidOn ? prettyDate(x.paidOn) : '') + '</td><td>' + esc(x.ref) + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="muted">Nothing matches these filters.</p>') + '</div>';
@@ -1116,7 +1117,7 @@ td.wrap{min-width:140px}
     lib('xlsx').then(function () {
       var X = window.XLSX, wb = X.utils.book_new();
       var recs = [['No', 'Type', 'Employee', 'Department', 'Submitted', 'Dates', 'Customers', 'Invoiceable', 'Claimed / requested', 'Approved', 'Net payable', 'Status', 'Decided by', 'Paid on', 'Paid', 'Payment ref']]
-        .concat(r.rows.map(function (x) { return [x.no, x.type, x.name, x.dept, x.submitted, x.dates, x.customers, x.invoiceable, x.claimed, x.approved, x.net, x.status, x.decidedBy, x.paidOn, x.paid, x.ref]; }));
+        .concat(r.rows.map(function (x) { return [x.no, clT(x.type), x.name, x.dept, x.submitted, x.dates, x.customers, x.invoiceable, x.claimed, x.approved, x.net, x.status, x.decidedBy, x.paidOn, x.paid, x.ref]; }));
       var ws = X.utils.aoa_to_sheet(recs); ws['!cols'] = [14, 10, 20, 16, 11, 22, 24, 10, 18, 16, 18, 16, 22, 11, 16, 16].map(function (w) { return { wch: w }; });
       X.utils.book_append_sheet(wb, ws, 'Claims and advances');
       var sum = [['Currency', 'Claimed', 'Advances (approved)', 'Claims approved', 'Net payable', 'Paid', 'Approved, not yet paid']];

@@ -279,7 +279,7 @@
     view = 'home'; curId = null; bar.hidden = true;
     var recs = S().claimRecords || [], ds = Object.keys(drafts()).map(function (k) { return drafts()[k]; }).sort(function (a, b) { return b.updatedAt - a.updatedAt; });
     var h = flash + '<div class="cl-new">' +
-      '<button type="button" data-act="new" data-kind="local"><i>🛵</i><div><b>Local conveyance</b><small>Bike / car km, public transport, daily allowance</small></div></button>' +
+      '<button type="button" data-act="new" data-kind="local"><i>🛵</i><div><b>Monthly conveyance</b><small>Bike / car km, public transport, daily allowance</small></div></button>' +
       '<button type="button" data-act="new" data-kind="outstation"><i>✈️</i><div><b>Outstation conveyance</b><small>One or more trips: travel, stay, meals, local travel</small></div></button>' +
       '<button type="button" data-act="new" data-kind="advance"><i>💼</i><div><b>Advance request</b><small>Money before an upcoming trip</small></div></button></div>';
     if (!online()) h += '<div class="banner warn">You are offline. You can fill in claims; submitting needs internet.</div>';
@@ -315,7 +315,7 @@
     h += '<p class="muted foot">Your manager approves each claim; accounts is copied. You can withdraw a claim until your manager acts on it. Rejected, withdrawn or dismissed claims can be edited and resubmitted.</p>';
     root.innerHTML = h;
   }
-  function kindName(k) { return k === 'local' ? 'Local conveyance' : k === 'outstation' ? 'Outstation conveyance' : 'Advance request'; }
+  function kindName(k) { return k === 'local' ? 'Monthly conveyance' : k === 'outstation' ? 'Outstation conveyance' : 'Advance request'; }
   function refresh() {
     if (!online()) return Promise.resolve();
     return Q.api('myClaims').then(function (r) {
@@ -338,7 +338,7 @@
     h += '<div class="cl-h"><button type="button" class="cl-back" data-act="home">‹ Claims</button><h2>' + kindName(d.kind) + '</h2></div>';
     if (d.no) h += '<div class="banner info">Editing <b>' + esc(d.no) + '</b> after rejection. Fix what the manager asked and submit again; it keeps the same number.</div>';
     if (d.settling && !d.no) h += '<div class="banner info">Settling advance <b>' + esc(d.settling) + '</b>: it is already ticked below and will be deducted. Add your expenses and receipts, then submit.' +
-      '<div class="cl-acts" style="margin-top:8px"><button type="button" data-act="switchKind">' + (d.kind === 'local' ? 'This was outstation travel' : 'This was local travel') + '</button></div></div>';
+      '<div class="cl-acts" style="margin-top:8px"><button type="button" data-act="switchKind">' + (d.kind === 'local' ? 'This was outstation travel' : 'This was monthly conveyance') + '</button></div></div>';
     h += '<div id="clErr"></div><div id="clFy"></div>';
     if (d.kind === 'local') h += localForm(d, c);
     else if (d.kind === 'outstation') h += outstationForm(d, c);
