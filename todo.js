@@ -1,7 +1,7 @@
 /* QInsight "Mine to do" (module TK): the task tab every employee sees.
- * Overdue, Approve now (leave / comp-off / claims / advances waiting on me, Approve / Reject right here), My tasks, Team tasks (my team's open tasks),
- * Team pool (my department), Waiting on others, FYI (team's missing daily logs, team leave in the next 14 days),
- * All open (leadership, marketing@, Kadambari, Amit D, Shreeniwas; grouped by department).
+ * Overdue, Approve now (leave / comp-off / claims / advances waiting on me, Approve / Reject right here), My tasks,
+ * Waiting on others, Open in my area (responsibles: Amit D, Shreeniwas, Kadambari), All open (Leadership + helpdesk@; by department).
+ * Only what is addressed to each person (Amit, 11 Dec 2026, round 3).
  * Tasks come from the modules (Consultancy II, approvals). A Consultancy II task opens its request screen from consult.js inside this tab. */
 (function () {
   if (window.QTSTodo) return;
@@ -74,10 +74,8 @@
       section('Overdue', D.overdue || [], {}, 'red') +
       section('Approve now', D.approve || [], {}, true) +
       section('My tasks', tasks, {}, true) +
-      (D.me.manager || D.me.full ? section('Team tasks', D.team, { showOwner: true }) : '') +
-      section('Team pool · ' + esc(D.me.dept || 'my department'), D.pool, { pick: true, showOwner: true }) +
       section('Waiting on others', D.waiting, { showOwner: true }) +
-      section('FYI · my team', D.fyi || []) +
+      (D.area ? '<div class="tk-card"><div class="tk-row" style="margin-bottom:4px"><h3>Open in my area · ' + esc(D.me.area) + '</h3><span class="tk-m">' + D.area.length + '</span></div>' + (D.area.length ? byDept(D.area) : '<div class="tk-empty">No open items.</div>') + '</div>' : '') +
       (all ? '<div class="tk-card"><div class="tk-row" style="margin-bottom:4px"><h3>All open</h3><span class="tk-m">' + all.length + '</span><span class="tk-sp"></span><select id="tk-f" style="width:auto;min-height:32px;border:1px solid #c5ced8;border-radius:7px"><option value="">Everything</option>' +
         [['overdue', 'Overdue'], ['approve', 'Approvals (leave, comp-off, claims)'], ['form', 'Waiting for customer form'], ['link', 'Link the OA (sales)'], ['assign', 'To assign'], ['draft', 'Drafting'], ['approval', 'With customer'], ['payment', 'Waiting for payment'], ['ship', 'Print / sign / dispatch'], ['deliver', 'Confirm delivery']]
           .map(function (x) { return '<option value="' + x[0] + '"' + (V.all === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>' +
