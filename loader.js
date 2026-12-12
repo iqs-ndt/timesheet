@@ -5,7 +5,8 @@
   if (window.QScan) return;
   var css =
     '.qscan{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 8px;color:#0e2841;font:700 15px/1.4 Arial,Helvetica,sans-serif;text-align:center}' +
-    '.qscan svg{width:240px;max-width:100%;height:auto;display:block}' +
+    '.qscan svg{width:288px;max-width:100%;height:auto;display:block}' +
+    '.qscan:not(.qscan-sm){min-height:58vh;justify-content:center;font-size:17px}' +
     '.qscan-cap{font-weight:700}' +
     '.qscan-sm{flex-direction:row;justify-content:flex-start;gap:12px;padding:2px 0;font-size:13px;text-align:left}' +
     '.qscan-sm svg{width:96px;flex:0 0 auto}' +
@@ -54,6 +55,44 @@
   inject();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { upgrade(); });
   else upgrade();
+})();
+/* Refresh button on every page (QX): reloads the screen with the newest data and app version. Sits above the HelpDesk "?" button. */
+(function () {
+  if (window.QRefresh) return;
+  window.QRefresh = true;
+  var css = '.qrf-btn{position:fixed;right:14px;z-index:30;width:44px;height:44px;border-radius:50%;border:1px solid #c5ced8;background:#fff;color:#0e2841;box-shadow:0 4px 14px rgba(14,40,65,.22);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}' +
+    '.qrf-btn svg{width:22px;height:22px}.qrf-btn.spin svg{animation:qrfSpin .8s linear infinite}@keyframes qrfSpin{to{transform:rotate(360deg)}}@media print{.qrf-btn{display:none}}';
+  function place(b) {
+    var hd = document.querySelector('.qhd-btn'), off = 16;
+    if (hd && getComputedStyle(hd).display !== 'none' && hd.getBoundingClientRect().height) { var r = hd.getBoundingClientRect(); off = Math.round(innerHeight - r.top + 10); b.style.right = Math.round(innerWidth - r.right + (r.width - 44) / 2) + 'px'; }
+    else [].forEach.call(document.querySelectorAll('.tabs,.bar'), function (el) {
+      var r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+      if (cs.position === 'fixed' && cs.display !== 'none' && r.height && r.bottom >= innerHeight - 2) off = Math.max(off, r.height + 12);
+    });
+    b.style.bottom = off + 'px';
+  }
+  function go(b) {
+    b.classList.add('spin'); b.disabled = true;
+    var done = function () { location.reload(); };
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+        navigator.serviceWorker.getRegistration().then(function (r) { return r && r.update(); }).catch(function () {}).then(done);
+        setTimeout(done, 2500); return;
+      }
+    } catch (e) {}
+    done();
+  }
+  function add() {
+    if (document.querySelector('.qrf-btn') || window.top !== window) return;
+    var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    var b = document.createElement('button');
+    b.className = 'qrf-btn'; b.type = 'button'; b.title = 'Refresh'; b.setAttribute('aria-label', 'Refresh');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
+    b.onclick = function () { go(b); };
+    document.body.appendChild(b);
+    place(b); setInterval(function () { place(b); }, 1500); addEventListener('resize', function () { place(b); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
 })();
 /* HelpDesk "?" button on every page (module HD): loads hd-widget.js once. */
 (function () {

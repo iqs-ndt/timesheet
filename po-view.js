@@ -22,12 +22,16 @@
   }
   function shell(title) {
     if (!document.getElementById('qpv-css')) { var st = el('style'); st.id = 'qpv-css'; st.textContent = css; document.head.appendChild(st); }
-    var o = el('div', 'qpv'), bar = el('div', 'qpv-bar', '<b>' + esc(title) + '</b><span style="font-size:13px;opacity:.75">View only</span>'), x = el('button', '', 'Close'), body = el('div', 'qpv-body');
+    var o = el('div', 'qpv'), bar = el('div', 'qpv-bar', '<b>' + esc(title) + '</b><span style="font-size:13px;opacity:.75">View only</span>'), x = el('button', '', '‹ Back'), body = el('div', 'qpv-body');
     bar.appendChild(x); o.appendChild(bar); o.appendChild(body);
     var stop = function (e) { e.preventDefault(); };
     o.addEventListener('contextmenu', stop); o.addEventListener('dragstart', stop); o.addEventListener('copy', stop);
     var key = function (e) { if (e.key === 'Escape') close(); if ((e.ctrlKey || e.metaKey) && /^[sp]$/i.test(e.key)) e.preventDefault(); };
-    function close() { document.removeEventListener('keydown', key, true); o.remove(); }
+    var pushed = false;
+    function shut() { document.removeEventListener('keydown', key, true); removeEventListener('popstate', onPop); o.remove(); }
+    function onPop() { pushed = false; shut(); }
+    function close() { if (pushed) history.back(); else shut(); }
+    try { history.pushState({ qpv: 1 }, ''); pushed = true; addEventListener('popstate', onPop); } catch (e) {}
     x.onclick = close; document.addEventListener('keydown', key, true);
     document.body.appendChild(o);
     return body;

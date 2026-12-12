@@ -27,6 +27,9 @@
     '.oa textarea{min-height:72px}.oa .miss{border-color:#e97132!important;background:#fff8f3!important}' +
     '.oa-f{display:grid;gap:0 14px;grid-template-columns:1fr}@media(min-width:700px){.oa-f{grid-template-columns:1fr 1fr}.oa-f3{grid-template-columns:1fr 1fr 1fr}.oa-f .full{grid-column:1/-1}}' +
     '.oa-lines input,.oa-lines select{min-height:36px!important;padding:5px 7px!important;font-size:14px!important}.oa-lines td{padding:4px}' +
+    '.oa .oa-desc{min-height:40px!important;resize:vertical;overflow:hidden;white-space:pre-wrap;word-wrap:break-word;padding:7px!important;font-size:14px!important;line-height:1.35}' +
+    '.oa td{overflow-wrap:break-word;word-wrap:break-word}' +
+    '.oa-doc{position:fixed;inset:0;z-index:9998;background:#e8eef4;display:flex;flex-direction:column}.oa-doc-bar{display:flex;align-items:center;gap:10px;padding:10px 14px calc(10px);padding-top:calc(10px + env(safe-area-inset-top));background:#0e2841;color:#fff}.oa-doc-bar b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.oa-doc-bar button{border:0;border-radius:8px;font-weight:700;padding:8px 14px;font-size:15px;min-height:40px;cursor:pointer;background:#fff;color:#0e2841}.oa-doc-bar button.or{background:#e97132}.oa-doc iframe{flex:1;width:100%;border:0;background:#fff}' +
     '.oa-bar{height:10px;background:#eef1f5;border-radius:5px;overflow:hidden}.oa-bar>div{height:10px;border-radius:5px}' +
     '.oa-mix{display:flex;align-items:center;gap:10px;font-size:14px;margin:8px 0}.oa-mix>span:first-child{width:118px;flex:none}.oa-mix .oa-bar{flex:1;height:13px}.oa-mix .oa-bar>div{height:13px}.oa-mix b{width:110px;text-align:right;color:#0e2841}' +
     '.oa-att{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #eef1f5}.oa-att:last-child{border:0}' +
@@ -40,7 +43,17 @@
   // ---------- helpers ----------
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function api(action, args) { return Q.api(action, { args: args || {} }); }
+  var READS = { oaHome: 1, oaMeta: 1, oaList: 1, oaGet: 1, oaOpenSelf: 1, oaHello: 1, oaPoView: 1, oaDraftGet: 1 };
+  function api(action, args) { if (!READS[action]) cclear(); return Q.api(action, { args: args || {} }); }
+  function cread() { try { return JSON.parse(localStorage.getItem('oaC') || '{}'); } catch (e) { return {}; } }
+  function cclear() { try { localStorage.removeItem('oaC'); } catch (e) {} }
+  function cput(k, v) { try { var all = cread(); delete all[k]; all[k] = v; var ks = Object.keys(all); while (ks.length > 30) delete all[ks.shift()]; var str = JSON.stringify(all); if (str.length < 2000000) localStorage.setItem('oaC', str); } catch (e) {} }
+  /** Shows the last copy kept on this device at once, then the fresh one from the server. */
+  function swr(action, args, apply, view) {
+    var k = role + '|' + action + '|' + JSON.stringify(args || {}), c = cread()[k];
+    if (c) { apply(c); if (!view || V.view === view) render(); }
+    return api(action, args).then(function (r) { cput(k, r); apply(r); if (!view || V.view === view) render(); });
+  }
   function toast(m) { Q.toast(m); }
   function fail(e) { busy = false; toast(e && e.message ? e.message : 'Something went wrong'); }
   function pretty(d) { if (!d) return ''; try { return Q.pretty(String(d).slice(0, 10)); } catch (e) { return d; } }
@@ -97,19 +110,20 @@
   function views() { var v = [['home', 'Dashboard'], ['log', 'OA log']]; if (sales()) v.push(['new', 'New OA']); if (rates()) v.push(['open', 'Open Orders']); return v; }
   function go(v, extra) { V.view = v; Object.assign(V, extra || {}); render(); window.scrollTo(0, 0); fetchFor(v); }
   function fetchFor(v) {
-    if (!D.meta) api('oaMeta').then(function (r) { D.meta = r; if (V.view === 'new') render(); }).catch(function () {});
-    if (v === 'home') api('oaHome', { company: V.co || '' }).then(function (r) { D.home = r; if (V.view === 'home') render(); }).catch(fail);
-    if (v === 'log') api('oaList', { q: V.q || '', svc: V.svc || '', status: V.st || '', company: V.co || '' }).then(function (r) { D.list = r.rows; if (V.view === 'log') render(); }).catch(fail);
-    if (v === 'log' && V.sel) api('oaGet', { oaNo: V.sel }).then(function (r) { D.sel = r; if (V.view === 'log') render(); }).catch(fail);
-    if (v === 'open') api('oaOpenSelf', { company: V.co || '' }).then(function (r) { D.open = r; if (V.view === 'open') render(); }).catch(fail);
+    if (!D.meta) swr('oaMeta', {}, function (r) { D.meta = r; }, 'new').catch(function () {});
+    if (v === 'home') swr('oaHome', { company: V.co || '' }, function (r) { D.home = r; }, 'home').catch(fail);
+    if (v === 'log') swr('oaList', { q: V.q || '', svc: V.svc || '', status: V.st || '', company: V.co || '' }, function (r) { D.list = r.rows; }, 'log').catch(fail);
+    if (v === 'log' && V.sel) { var sel = V.sel; swr('oaGet', { oaNo: sel }, function (r) { if (V.sel === sel) D.sel = r; }, 'log').catch(fail); }
+    if (v === 'open') swr('oaOpenSelf', { company: V.co || '' }, function (r) { D.open = r; }, 'open').catch(fail);
   }
   function render() {
     if (!root) return;
     var nav = '<div class="oa-nav">' + views().map(function (x) { return '<button data-act="nav" data-v="' + x[0] + '" class="' + (V.view === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
     var body = V.view === 'log' ? logView() : V.view === 'new' ? formView() : V.view === 'open' ? openView() : homeView();
     root.innerHTML = '<div class="oa">' + nav + body + '</div>';
-    if (V.view === 'new') updateSide();
+    if (V.view === 'new') { updateSide(); [].forEach.call(root.querySelectorAll('.oa-desc'), grow); }
   }
+  function grow(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
   function head(t, right) { return '<div class="oa-row" style="align-items:flex-end"><div><h2>' + esc(t) + '</h2><div class="rule"></div></div><span class="oa-sp"></span>' + (right || '') + '</div>'; }
 
   // ---------- dashboard ----------
@@ -213,9 +227,9 @@
     function sel(k, label, opts, req) { return '<div><label>' + label + (req ? ' <i>*</i>' : '') + '</label><select data-f="' + k + '" class="' + (req && miss[k] ? 'miss' : '') + '">' + opts.map(function (o) { var v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + (String(f[k]) === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>'; }
     var svcOpts = [['', 'Choose…']].concat(Object.keys(m.services).map(function (k) { return [k, m.services[k]]; }));
     var termOpts = [['', 'Choose…']].concat(m.terms.map(function (t) { return [t, t]; })).concat([['__add', '+ Add a new term…']]);
-    var lines = '<div class="oa-scroll oa-lines"><table><thead><tr><th style="min-width:200px">Description</th><th>UOM</th><th style="width:72px">Qty</th><th>Currency</th><th style="width:110px">Rate <i style="color:#b23b2e;font-style:normal">*</i></th><th style="width:70px">' + esc(coInfo(f.company).tax) + ' %</th><th class="r">Total</th><th></th></tr></thead><tbody>' +
+    var lines = '<div class="oa-scroll oa-lines"><table><thead><tr><th style="width:46%;min-width:260px">Description</th><th>UOM</th><th style="width:72px">Qty</th><th>Currency</th><th style="width:110px">Rate <i style="color:#b23b2e;font-style:normal">*</i></th><th style="width:70px">' + esc(coInfo(f.company).tax) + ' %</th><th class="r">Total</th><th></th></tr></thead><tbody>' +
       f.lines.map(function (l, i) {
-        return '<tr><td><input type="text" data-l="' + i + '" data-k="desc" value="' + esc(l.desc) + '" placeholder="e.g. UT of butt welds"></td>' +
+        return '<tr><td><textarea class="oa-desc" rows="2" data-l="' + i + '" data-k="desc" placeholder="e.g. UT of butt welds">' + esc(l.desc) + '</textarea></td>' +
           '<td><select data-l="' + i + '" data-k="uom">' + m.uom.map(function (u) { return '<option' + (u === l.uom ? ' selected' : '') + '>' + esc(u) + '</option>'; }).join('') + '</select></td>' +
           '<td><input type="number" min="0" step="any" data-l="' + i + '" data-k="qty" value="' + esc(l.qty) + '"></td>' +
           '<td><select data-l="' + i + '" data-k="cur">' + m.cur.map(function (u) { return '<option' + (u === l.cur ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></td>' +
@@ -300,7 +314,6 @@
 
   // ---------- PDF (print view) ----------
   function printOa(o) {
-    var w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print the OA.');
     var rows = [['Client', o.client], ['Address', o.address], ['GSTIN', o.gstin], ['Customer PO', o.poNo + (o.poDate ? ' dated ' + pretty(o.poDate) : '')], ['Proposal no.', o.proposalNo], ['Contact', [o.contactPerson, o.contactPhone, o.contactEmail].filter(String).join(' · ')],
       ['Service', o.service], ['Place of delivery', o.place], ['Scope', o.scope], ['NDT methods', o.methods], ['Code / standard', o.codeStd], ['Acceptance criteria', o.acceptance], ['Expected', [pretty(o.start), pretty(o.end)].filter(String).join(' to ')],
       ['Visits', o.visits], ['Man-days', (+o.l2Days || +o.l3Days) ? 'Level II: ' + md(o.l2Days) + ' · Level III: ' + md(o.l3Days) : ''], ['Payment terms', o.terms], ['Local conveyance', o.conveyance], ['Outstation travel', o.outstation], ['Other', o.other], ['Execution responsible', o.responsible], ['Prepared by', o.preparedBy]];
@@ -308,13 +321,25 @@
     var logo = ci.logo ? '<img src="' + new URL(ci.logo === 'oa-logo-qc.png' ? 'logo.png' : ci.logo, location.href).href + '" alt="" style="height:54px">' : '<div style="font-size:20px;font-weight:700;color:#0e2841">' + esc(ci.name) + '</div>';
     var letter = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #0e2841;padding-bottom:8px;margin-bottom:14px">' + logo +
       '<div style="text-align:right;font-size:11px;color:#5a6a7a;max-width:55%">' + (ci.logo ? '<b style="color:#0e2841">' + esc(ci.name) + '</b><br>' : '') + esc(ci.address || '') + (ci.contact ? '<br>' + esc(ci.contact) : '') + (ci.gstin ? '<br>' + (tax === 'VAT' ? 'TRN' : 'GSTIN') + ': ' + esc(ci.gstin) : '') + '</div></div>';
-    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>' + esc(o.oaNo) + '</title><style>body{font-family:Calibri,Carlito,Arial,sans-serif;color:#2c3e50;margin:28px;font-size:13px}h1{color:#0e2841;margin:0;font-size:24px}.r{width:90px;height:5px;background:#e97132;margin:6px 0 16px}table{border-collapse:collapse;width:100%;margin-bottom:14px}td,th{border:1px solid #c5ced8;padding:6px 8px;text-align:left;vertical-align:top}th{background:#0e2841;color:#fff}td.k{width:28%;color:#5a6a7a}.n{text-align:right}.bar{height:8px;background:#0e2841;margin:-28px -28px 20px}.bar i{display:block;width:180px;height:4px;background:#f59a35}@media print{button{display:none}}</style></head><body>' +
+    showDoc(o.oaNo, '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(o.oaNo) + '</title><style>body{font-family:Calibri,Carlito,Arial,sans-serif;color:#2c3e50;margin:28px;font-size:13px}h1{color:#0e2841;margin:0;font-size:24px}.r{width:90px;height:5px;background:#e97132;margin:6px 0 16px}table{border-collapse:collapse;width:100%;margin-bottom:14px}td,th{border:1px solid #c5ced8;padding:6px 8px;text-align:left;vertical-align:top}th{background:#0e2841;color:#fff}td.k{width:28%;color:#5a6a7a}.n{text-align:right}.bar{height:8px;background:#0e2841;margin:-28px -28px 20px}.bar i{display:block;width:180px;height:4px;background:#f59a35}@media print{button{display:none}}</style></head><body>' +
       letter + '<div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div style="color:#5a6a7a">Order Acknowledgement</div><h1>' + esc(o.oaNo) + '</h1><div class="r"></div></div><div>Date: <b>' + esc(pretty(o.date)) + '</b>' + (o.woNo ? '<br>WO: <b>' + esc(o.woNo) + '</b>' : '') + '</div></div>' +
       '<table>' + rows.filter(function (r) { return r[1] !== '' && r[1] != null; }).map(function (r) { return '<tr><td class="k">' + r[0] + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table>' +
       '<table><tr><th>Description</th><th>UOM</th><th class="n">Qty</th><th class="n">Rate</th><th class="n">' + tax + ' %</th><th class="n">Total</th></tr>' + (o.lines || []).map(function (l) { var a = num(l.qty) * num(l.rate); return '<tr><td>' + esc(l.desc) + '</td><td>' + esc(l.uom) + '</td><td class="n">' + esc(l.qty) + '</td><td class="n">' + esc(money(l.cur, l.rate)) + '</td><td class="n">' + esc(l.gst) + '</td><td class="n">' + esc(money(l.cur, a * (1 + num(l.gst) / 100))) + '</td></tr>'; }).join('') +
       '<tr><td colspan="5" class="n"><b>Total excl. ' + tax + '</b></td><td class="n"><b>' + esc(totalsText(t, 'sub')) + '</b></td></tr><tr><td colspan="5" class="n"><b>Total incl. ' + tax + '</b></td><td class="n"><b>' + esc(totalsText(t, 'total')) + '</b></td></tr></table>' +
-      '<div style="color:#8a9aab;font-size:11px">' + esc(ci.name) + ' | Confidential</div><button onclick="print()" style="margin-top:14px;padding:8px 16px">Print / Save as PDF</button></body></html>');
-    w.document.close(); setTimeout(function () { try { w.print(); } catch (e) {} }, 400);
+      '<div style="color:#8a9aab;font-size:11px">' + esc(ci.name) + ' | Confidential</div></body></html>');
+  }
+  /** Full-screen view inside the app with Back (the phone's back gesture works too) and Print / Save as PDF. */
+  function showDoc(title, html) {
+    var o = document.createElement('div'); o.className = 'oa-doc';
+    o.innerHTML = '<div class="oa-doc-bar"><button type="button" data-x="back">‹ Back</button><b>' + esc(title) + '</b><button type="button" class="or" data-x="print">Print / Save as PDF</button></div><iframe title="' + esc(title) + '"></iframe>';
+    document.body.appendChild(o);
+    var f = o.querySelector('iframe'), pushed = false;
+    f.srcdoc = html.replace('</head>', '<style>@media screen{body{max-width:860px;margin:20px auto!important;padding:0 14px}}</style></head>');
+    function shut() { removeEventListener('popstate', onPop); o.remove(); }
+    function onPop() { pushed = false; shut(); }
+    try { history.pushState({ oaDoc: 1 }, ''); pushed = true; addEventListener('popstate', onPop); } catch (e) {}
+    o.querySelector('[data-x=back]').onclick = function () { if (pushed) history.back(); else shut(); };
+    o.querySelector('[data-x=print]').onclick = function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('Printing is not available here.'); } };
   }
 
   // ---------- events ----------
@@ -390,7 +415,7 @@
       if (k === 'company') { var ci = coInfo(t.value); V.f.lines.forEach(function (l) { if (!num(l.rate)) { l.cur = ci.cur; l.gst = ci.gst; } }); return render(); }
       return updateSide();
     }
-    if (t.dataset.l !== undefined) { V.f.lines[+t.dataset.l][t.dataset.k] = t.value; return updateSide(); }
+    if (t.dataset.l !== undefined) { V.f.lines[+t.dataset.l][t.dataset.k] = t.value; if (t.tagName === 'TEXTAREA') grow(t); return updateSide(); }
   }
   function addTerm(selEl) {
     selEl.value = V.f.terms || '';

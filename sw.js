@@ -1,6 +1,6 @@
 // QInsight Daily Log: offline support.
 // Bump VERSION whenever you upload changed app files, so phones pick up the new version.
-var VERSION = 'qts-v44';
+var VERSION = 'qts-v45';
 var SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo.png', './claims.js', './tips.js', './loader.js', './hd-widget.js', './training.js', './trtips.js', './orders.js', './po-view.js', './consult.js', './c2kit.js', './todo.js'];
 
 self.addEventListener('install', function (e) {
