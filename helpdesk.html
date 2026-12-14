@@ -194,7 +194,7 @@ details.more{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}de
     var F = { 'Open': function (t) { return !/^(Done|Rejected)$/.test(t.status); }, 'Needs reply': function (t) { return !!t.waiting && !/^(Done|Rejected)$/.test(t.status); }, 'New': function (t) { return t.status === 'New'; }, 'Change requests': function (t) { return t.type === 'Change request'; },
       'Issues': function (t) { return t.type === 'Issue'; }, 'Questions': function (t) { return t.type === 'Question'; }, 'Closed': function (t) { return /^(Done|Rejected)$/.test(t.status); }, 'All': function () { return true; } };
     var q = (S.q || '').toLowerCase();
-    var list = S.tickets.filter(F[S.filter]).filter(function (t) { return !q || [t.id, t.subject, t.details, t.by, t.module, t.cr].join(' ').toLowerCase().indexOf(q) >= 0; });
+    var list = S.tickets.filter(function (t) { return F[S.filter](t) || t.id === S.sel; }).filter(function (t) { return !q || [t.id, t.subject, t.details, t.by, t.module, t.cr].join(' ').toLowerCase().indexOf(q) >= 0; });
     list = list.map(function (t, i) { return [t, i]; }).sort(function (a, b) {   // waiting for our reply first (oldest first), then newest first
       var x = a[0].waiting && !/^(Done|Rejected)$/.test(a[0].status) ? a[0].waiting : '', y = b[0].waiting && !/^(Done|Rejected)$/.test(b[0].status) ? b[0].waiting : '';
       if (x && y) return x < y ? -1 : x > y ? 1 : 0; if (x || y) return x ? -1 : 1; return a[1] - b[1];
