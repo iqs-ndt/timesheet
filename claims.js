@@ -158,6 +158,8 @@
     return { id: uid(), start: '', end: '', tStart: '', tEnd: '', location: prev ? prev.location : '', purpose: '', customers: [''], inv: '', day: '', mode: prev ? prev.mode : '', km: '', tickets: [newLine()], overnight: 'No', nights: 1, daRate: '' };
   }
   function newLine() { return { id: uid(), date: '', details: '', amount: '', files: [] }; }
+  // daily allowance is optional: a visit claims it only when the person chooses Yes (drafts without a choice: when a rate is entered)
+  function daOn(v) { return v.daOn === 'Yes' || (v.daOn === undefined && num(v.daRate) > 0); }
   function newTrip() { var h = {}; heads().forEach(function (x) { h[x[0]] = []; }); return { id: uid(), start: '', end: '', location: '', purpose: '', customers: [''], inv: '', currency: 'INR', heads: h, open: {}, daRate: '' }; }
   function create(kind) {
     var d = { id: uid(), kind: kind, createdAt: Date.now(), updatedAt: Date.now(), note: '', advances: [] };
@@ -187,7 +189,7 @@
       d.visits.forEach(function (v, i) {
         if (v.mode === 'Bike') bikeKm += num(v.km); else if (v.mode === 'Car') carKm += num(v.km);
         else if (v.mode === 'Public transport') v.tickets.forEach(function (t) { pub += num(t.amount); });
-        var days = spanDays(v.start, v.end), a = r2(num(v.daRate) * days); da += a; daList.push({ i: i, rate: num(v.daRate), days: days, amount: a });
+        var rate = daOn(v) ? num(v.daRate) : 0, days = spanDays(v.start, v.end), a = r2(rate * days); da += a; daList.push({ i: i, rate: rate, days: days, amount: a });
       });
       var oop = d.oop.reduce(function (s, t) { return s + num(t.amount); }, 0);
       out.items = { bikeKm: r2(bikeKm), carKm: r2(carKm), bike: bikeKm ? num(d.bikeAmount) : 0, car: carKm ? num(d.carAmount) : 0, pub: r2(pub), allowance: r2(da), daList: daList, oop: r2(oop) };
@@ -365,7 +367,8 @@
         customersBox(p + '.customers', v.customers) +
         seg('Invoiceable to customer?', p + '.inv', v.inv, ['Yes', 'No']) +
         seg('Half day or full day', p + '.day', v.day, [['Half', 'Half day'], ['Full', 'Full day']]) +
-        '<label class="f" data-f="' + p + '.daRate"><span>Daily allowance (₹ per day)</span><input data-p="' + p + '.daRate" inputmode="decimal" placeholder="Amount per day, if any" value="' + esc(v.daRate) + '"><div class="hint" id="daL' + i + '"></div></label>' +
+        seg('Claim a daily allowance for this visit?', p + '.daOn', daOn(v) ? 'Yes' : 'No', ['No', 'Yes']) +
+        (daOn(v) ? '<label class="f" data-f="' + p + '.daRate"><span>Daily allowance (₹ per day)</span><input data-p="' + p + '.daRate" inputmode="decimal" placeholder="Amount per day" value="' + esc(v.daRate) + '"><div class="hint" id="daL' + i + '"></div></label>' : '') +
         seg('Mode of travel', p + '.mode', v.mode, c.localModes || ['Bike', 'Car', 'Public transport']);
       if (v.mode === 'Bike' || v.mode === 'Car') h += field('Kilometres travelled', p + '.km', v.km, 'text', { im: 'decimal', ph: 'e.g. 42' });
       if (v.mode === 'Public transport') h += '<div class="f"><span>Fare paid</span><div class="hint">A photo of the ticket, receipt or UPI screenshot is advisable.</div>' + linesBox(p + '.tickets', v.tickets, 'INR', { ph: 'e.g. Bus / metro / auto', attachLabel: 'Ticket', addLabel: 'Add another fare' }) + '</div>';
@@ -657,7 +660,7 @@
         need(v.day, p + '.day', L + ': choose half day or full day.');
         need(v.mode, p + '.mode', L + ': choose the mode of travel.');
         if (v.mode === 'Bike' || v.mode === 'Car') need(num(v.km) > 0, p + '.km', L + ': enter the kilometres.');
-        need(okAmt(v.daRate), p + '.daRate', L + ': the daily allowance should be a number (amount per day).');
+        if (daOn(v)) { need(String(v.daRate || '').trim() !== '', p + '.daRate', L + ': enter the daily allowance per day, or choose No.'); need(okAmt(v.daRate), p + '.daRate', L + ': the daily allowance should be a number (amount per day).'); }
         if (v.mode === 'Public transport') { need(v.tickets.some(function (t) { return num(t.amount) > 0; }), p + '.tickets', L + ': enter the fare.'); lines(v.tickets, p + '.tickets', L + ' fare'); }
       });
       var it = calc(d).items;
@@ -708,7 +711,7 @@
     if (d.kind === 'advance') return { no: d.no || '', start: d.start, end: d.end || d.start, location: d.location, customers: d.customers, mode: d.mode, modeOther: d.modeOther, purpose: d.purpose, inv: d.inv, currency: d.currency, amount: d.amount, note: d.note };
     var o = { no: d.no || '', kind: d.kind, note: d.note, advances: d.advances || [] };
     if (d.kind === 'local') {
-      o.visits = d.visits.map(function (v) { return { start: v.start, end: v.end || v.start, tStart: v.tStart, tEnd: v.tEnd, location: v.location, purpose: v.purpose, customers: v.customers, inv: v.inv, day: v.day, mode: v.mode, km: v.km, tickets: v.mode === 'Public transport' ? lines(v.tickets) : [], overnight: v.overnight || 'No', nights: v.nights, daRate: v.daRate }; });
+      o.visits = d.visits.map(function (v) { return { start: v.start, end: v.end || v.start, tStart: v.tStart, tEnd: v.tEnd, location: v.location, purpose: v.purpose, customers: v.customers, inv: v.inv, day: v.day, mode: v.mode, km: v.km, tickets: v.mode === 'Public transport' ? lines(v.tickets) : [], overnight: v.overnight || 'No', nights: v.nights, daRate: daOn(v) ? v.daRate : '' }; });
       o.bikeAmount = d.bikeAmount; o.carAmount = d.carAmount; o.oop = lines(d.oop);
     } else {
       o.trips = d.trips.map(function (t) { var h = {}; heads().forEach(function (x) { h[x[0]] = lines(t.heads[x[0]]); }); return { start: t.start, end: t.end || t.start, location: t.location, purpose: t.purpose, customers: t.customers, inv: t.inv, currency: t.currency, heads: h, daRate: t.daRate }; });
