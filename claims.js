@@ -279,13 +279,13 @@
     view = 'home'; curId = null; bar.hidden = true;
     var recs = S().claimRecords || [], ds = Object.keys(drafts()).map(function (k) { return drafts()[k]; }).sort(function (a, b) { return b.updatedAt - a.updatedAt; });
     var h = flash + '<div class="cl-new">' +
-      '<button type="button" data-act="new" data-kind="local"><i>🛵</i><div><b>Monthly conveyance</b><small>Bike / car km, public transport, daily allowance</small></div></button>' +
+      '<button type="button" data-act="new" data-kind="local"><i>🛵</i><div><b>Monthly conveyance</b><small>Bike / car km, public transport, daily allowance, out-of-pocket expenses</small></div></button>' +
       '<button type="button" data-act="new" data-kind="outstation"><i>✈️</i><div><b>Outstation conveyance</b><small>One or more trips: travel, stay, meals, local travel</small></div></button>' +
       '<button type="button" data-act="new" data-kind="advance"><i>💼</i><div><b>Advance request</b><small>Money before an upcoming trip</small></div></button></div>';
     if (!online()) h += '<div class="banner warn">You are offline. You can fill in claims; submitting needs internet.</div>';
     if (ds.length) {
       h += '<div class="cl-sec">Drafts on this phone</div><div class="card cl-list">' + ds.map(function (d) {
-        var cc = calc(d), n = d.kind === 'local' ? d.visits.length + ' visit' + (d.visits.length === 1 ? '' : 's') : d.kind === 'outstation' ? d.trips.length + ' trip' + (d.trips.length === 1 ? '' : 's') : (d.location || 'Advance');
+        var cc = calc(d), n = d.kind === 'local' ? (!d.visits.length ? 'Out-of-pocket only' : d.visits.length + ' visit' + (d.visits.length === 1 ? '' : 's')) : d.kind === 'outstation' ? d.trips.length + ' trip' + (d.trips.length === 1 ? '' : 's') : (d.location || 'Advance');
         return '<div class="row" data-act="open" data-id="' + d.id + '"><div class="g"><b>' + (d.no ? esc(d.no) + ' · editing' : kindName(d.kind)) + '</b><small>' + esc(n) + ' · saved ' + esc(Q.stamp(new Date(d.updatedAt).toISOString())) + '</small>' + statusChip('Draft') + '</div><div class="amt">' + esc(moneyObj(cc.claimed)) + '</div></div>';
       }).join('') + '</div>';
     }
@@ -357,7 +357,7 @@
       '<button type="button" class="plus" data-act="ts">' + (openPanel === 'ts' ? 'Hide timesheet days' : 'Show my Site / Travel days') + '</button><div id="tsBox"></div></div>';
     d.visits.forEach(function (v, i) {
       var p = 'visits.' + i;
-      h += '<div class="cl-card visit"><h3><span>Visit ' + (i + 1) + '</span>' + (d.visits.length > 1 ? '<button type="button" data-act="rmVisit" data-i="' + i + '" aria-label="Remove visit">×</button>' : '') + '</h3>' +
+      h += '<div class="cl-card visit"><h3><span>Visit ' + (i + 1) + '</span>' + '<button type="button" data-act="rmVisit" data-i="' + i + '" aria-label="Remove visit">×</button>' + '</h3>' +
         '<div class="two">' + field('Start date', p + '.start', v.start, 'date', { min: c.minDate, max: today() }) + field('Start time', p + '.tStart', v.tStart, 'time') + '</div>' +
         '<div class="two">' + field('End date', p + '.end', v.end, 'date', { min: c.minDate, max: today() }) + field('End time', p + '.tEnd', v.tEnd, 'time') + '</div>' +
         field('Location', p + '.location', v.location, 'text', { ph: 'e.g. Chakan MIDC, Pune' }) +
@@ -365,7 +365,7 @@
         customersBox(p + '.customers', v.customers) +
         seg('Invoiceable to customer?', p + '.inv', v.inv, ['Yes', 'No']) +
         seg('Half day or full day', p + '.day', v.day, [['Half', 'Half day'], ['Full', 'Full day']]) +
-        '<label class="f" data-f="' + p + '.daRate"><span>Daily allowance (₹ per day)</span><input data-p="' + p + '.daRate" inputmode="decimal" placeholder="Amount per day, if any" value="' + esc(v.daRate) + '"><div class="hint" id="daL' + i + '"></div></label>' +
+        '<label class="f" data-f="' + p + '.daRate"><span>Daily allowance (₹ per day, optional)</span><input data-p="' + p + '.daRate" inputmode="decimal" placeholder="Leave blank if none" value="' + esc(v.daRate) + '"><div class="hint" id="daL' + i + '"></div></label>' +
         seg('Mode of travel', p + '.mode', v.mode, c.localModes || ['Bike', 'Car', 'Public transport']);
       if (v.mode === 'Bike' || v.mode === 'Car') h += field('Kilometres travelled', p + '.km', v.km, 'text', { im: 'decimal', ph: 'e.g. 42' });
       if (v.mode === 'Public transport') h += '<div class="f"><span>Fare paid</span><div class="hint">A photo of the ticket, receipt or UPI screenshot is advisable.</div>' + linesBox(p + '.tickets', v.tickets, 'INR', { ph: 'e.g. Bus / metro / auto', attachLabel: 'Ticket', addLabel: 'Add another fare' }) + '</div>';
@@ -373,12 +373,13 @@
       if (v.overnight === 'Yes') h += field('Number of nights', p + '.nights', v.nights, 'number', { im: 'numeric' });
       h += '</div>';
     });
-    h += '<button type="button" class="plus big" data-act="addVisit">+ Add another visit</button>';
+    if (!d.visits.length) h += '<div class="cl-card"><h3><span>No visits</span></h3><div class="hint">That is fine if you are only claiming out-of-pocket expenses below (no travel). Add the date of each expense.</div></div>';
+    h += '<button type="button" class="plus big" data-act="addVisit">' + (d.visits.length ? '+ Add another visit' : '+ Add a visit') + '</button>';
     // always in the page; shown/hidden live as km are typed
     h += '<div class="cl-card" id="kmCard"><h3><span>Kilometre amounts</span></h3><div class="hint">Total km across all visits. Enter the amount you are claiming for each.</div>' +
       '<div class="kmrow" data-f="bikeAmount" id="kmRowB"><b>🛵 Bike · <span id="kmB">0</span> km</b><input data-p="bikeAmount" inputmode="decimal" placeholder="₹ amount" value="' + esc(d.bikeAmount) + '"></div>' +
       '<div class="kmrow" data-f="carAmount" id="kmRowC"><b>🚗 Car · <span id="kmC">0</span> km</b><input data-p="carAmount" inputmode="decimal" placeholder="₹ amount" value="' + esc(d.carAmount) + '"></div></div>';
-    h += '<div class="cl-card"><h3><span>Out-of-pocket expenses</span></h3><div class="hint">Miscellaneous costs (parking, toll, printing…). Attach proof where you have it.</div>' + linesBox('oop', d.oop, 'INR', { date: true, ph: 'What was it for?', addLabel: 'Add expense' }) + '</div>';
+    h += '<div class="cl-card"><h3><span>Out-of-pocket expenses</span></h3><div class="hint">Miscellaneous costs (parking, toll, printing, courier…), with or without a visit. Attach proof where you have it.</div>' + linesBox('oop', d.oop, 'INR', { date: true, ph: 'What was it for?', addLabel: 'Add expense' }) + '</div>';
     return h;
   }
 
@@ -400,7 +401,7 @@
           (lines.length ? '<em data-ht="' + i + '.' + hd[0] + '">' + esc(money(ct.by[hd[0]], t.currency)) + '</em>' : '<small>+ add</small>') + '<small>' + (open ? '▴' : '▾') + '</small></button>' +
           (open ? '<div class="body">' + linesBox(p + '.heads.' + hd[0], lines, t.currency, { date: true, ph: headPh(hd[0]), addLabel: 'Add ' + hd[1].toLowerCase().replace(/\s*\(.*/, '') + ' line' }) + '</div>' : '') + '</div>';
       });
-      h += '<label class="f" data-f="' + p + '.daRate" style="margin-top:10px"><span>Daily allowance (' + esc(t.currency || 'INR') + ' per day)</span><input data-p="' + p + '.daRate" inputmode="decimal" placeholder="Amount per day, if any" value="' + esc(t.daRate) + '"><div class="hint" id="daT' + i + '"></div></label>';
+      h += '<label class="f" data-f="' + p + '.daRate" style="margin-top:10px"><span>Daily allowance (' + esc(t.currency || 'INR') + ' per day, optional)</span><input data-p="' + p + '.daRate" inputmode="decimal" placeholder="Leave blank if none" value="' + esc(t.daRate) + '"><div class="hint" id="daT' + i + '"></div></label>';
       h += '</div><div class="sum"><table style="width:100%"><tr class="tot"><td>Trip ' + (i + 1) + ' total</td><td id="tripT' + i + '">' + esc(money(ct.total, t.currency)) + '</td></tr></table></div></div>';
     });
     h += '<button type="button" class="plus big" data-act="addTrip">+ Add another trip</button>';
@@ -637,6 +638,9 @@
 
   // ---------- validation (quick, on the phone; the server checks everything again) ----------
   function okAmt(x) { if (x === '' || x == null) return true; var n = Number(String(x).replace(/[, ]/g, '')); return isFinite(n) && n >= 0; }
+  // CR-002: a visit left completely empty is ignored when the claim has out-of-pocket expenses
+  function blankVisit(v) { return !(v.start || v.end || v.tStart || v.tEnd || String(v.location || '').trim() || String(v.purpose || '').trim() || v.km || v.daRate || v.inv || v.day || (v.customers || []).some(function (x) { return String(x).trim(); }) || (v.tickets || []).some(function (l) { return l.amount || l.details || (l.files || []).length; })); }
+  function oopAny(d) { return (d.oop || []).some(function (l) { return num(l.amount) > 0; }); }
   function check(d) {
     var c = ccfg(), probs = [];
     function need(cond, path, msg) { if (!cond) probs.push([path, msg]); }
@@ -644,7 +648,11 @@
     function custs(list, path, label) { need((list || []).some(function (x) { return String(x).trim(); }), path, label + ': add at least one customer.'); }
     function lines(arr, path, label) { (arr || []).forEach(function (l, i) { var any = l.amount || l.details || (l.files || []).length; if (any) need(num(l.amount) > 0, path + '.' + i, label + ': enter the amount (or remove the line).'); if (l.date) dateOk(l.date, path + '.' + i, label + ' date'); }); }
     if (d.kind === 'local') {
+      var hasOop = oopAny(d), used = d.visits.filter(function (v) { return !(hasOop && blankVisit(v)); });
+      need(used.length || hasOop, 'oop', 'Add at least one visit or an out-of-pocket expense.');
+      if (!used.length) d.oop.forEach(function (l, i) { if (num(l.amount) > 0) need(l.date, 'oop.' + i, 'Out-of-pocket: add the date of each expense.'); });
       d.visits.forEach(function (v, i) {
+        if (hasOop && blankVisit(v)) return;
         var L = 'Visit ' + (i + 1), p = 'visits.' + i;
         dateOk(v.start, p + '.start', L + ' start date'); dateOk(v.end || v.start, p + '.end', L + ' end date');
         need(!v.end || !v.start || v.end >= v.start, p + '.end', L + ': end date is before the start date.');
@@ -708,7 +716,7 @@
     if (d.kind === 'advance') return { no: d.no || '', start: d.start, end: d.end || d.start, location: d.location, customers: d.customers, mode: d.mode, modeOther: d.modeOther, purpose: d.purpose, inv: d.inv, currency: d.currency, amount: d.amount, note: d.note };
     var o = { no: d.no || '', kind: d.kind, note: d.note, advances: d.advances || [] };
     if (d.kind === 'local') {
-      o.visits = d.visits.map(function (v) { return { start: v.start, end: v.end || v.start, tStart: v.tStart, tEnd: v.tEnd, location: v.location, purpose: v.purpose, customers: v.customers, inv: v.inv, day: v.day, mode: v.mode, km: v.km, tickets: v.mode === 'Public transport' ? lines(v.tickets) : [], overnight: v.overnight || 'No', nights: v.nights, daRate: v.daRate }; });
+      o.visits = d.visits.filter(function (v) { return !(oopAny(d) && blankVisit(v)); }).map(function (v) { return { start: v.start, end: v.end || v.start, tStart: v.tStart, tEnd: v.tEnd, location: v.location, purpose: v.purpose, customers: v.customers, inv: v.inv, day: v.day, mode: v.mode, km: v.km, tickets: v.mode === 'Public transport' ? lines(v.tickets) : [], overnight: v.overnight || 'No', nights: v.nights, daRate: v.daRate }; });
       o.bikeAmount = d.bikeAmount; o.carAmount = d.carAmount; o.oop = lines(d.oop);
     } else {
       o.trips = d.trips.map(function (t) { var h = {}; heads().forEach(function (x) { h[x[0]] = lines(t.heads[x[0]]); }); return { start: t.start, end: t.end || t.start, location: t.location, purpose: t.purpose, customers: t.customers, inv: t.inv, currency: t.currency, heads: h, daRate: t.daRate }; });
