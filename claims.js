@@ -158,6 +158,12 @@
     return { id: uid(), start: '', end: '', tStart: '', tEnd: '', location: prev ? prev.location : '', purpose: '', customers: [''], inv: '', day: '', mode: prev ? prev.mode : '', km: '', tickets: [newLine()], overnight: 'No', nights: 1, daRate: '' };
   }
   function newLine() { return { id: uid(), date: '', details: '', amount: '', files: [] }; }
+  // a visit counts only once something is entered in it (an empty first visit is not sent)
+  function visitUsed(v) {
+    return !!(v.start || v.end || v.tStart || v.tEnd || String(v.location || '').trim() || String(v.purpose || '').trim() ||
+      (v.customers || []).some(function (x) { return String(x).trim(); }) || v.inv || v.day || v.mode || num(v.km) || num(v.daRate) ||
+      (v.tickets || []).some(function (t) { return num(t.amount) > 0 || String(t.details || '').trim() || (t.files || []).length; }));
+  }
   function newTrip() { var h = {}; heads().forEach(function (x) { h[x[0]] = []; }); return { id: uid(), start: '', end: '', location: '', purpose: '', customers: [''], inv: '', currency: 'INR', heads: h, open: {}, daRate: '' }; }
   function create(kind) {
     var d = { id: uid(), kind: kind, createdAt: Date.now(), updatedAt: Date.now(), note: '', advances: [] };
@@ -184,7 +190,7 @@
     var c = ccfg(), out = { claimed: {}, advance: {}, net: {}, items: {} };
     if (d.kind === 'local') {
       var bikeKm = 0, carKm = 0, pub = 0, da = 0, daList = [];
-      d.visits.forEach(function (v, i) {
+      d.visits.filter(visitUsed).forEach(function (v, i) {
         if (v.mode === 'Bike') bikeKm += num(v.km); else if (v.mode === 'Car') carKm += num(v.km);
         else if (v.mode === 'Public transport') v.tickets.forEach(function (t) { pub += num(t.amount); });
         var days = spanDays(v.start, v.end), a = r2(num(v.daRate) * days); da += a; daList.push({ i: i, rate: num(v.daRate), days: days, amount: a });
@@ -378,7 +384,7 @@
     h += '<div class="cl-card" id="kmCard"><h3><span>Kilometre amounts</span></h3><div class="hint">Total km across all visits. Enter the amount you are claiming for each.</div>' +
       '<div class="kmrow" data-f="bikeAmount" id="kmRowB"><b>🛵 Bike · <span id="kmB">0</span> km</b><input data-p="bikeAmount" inputmode="decimal" placeholder="₹ amount" value="' + esc(d.bikeAmount) + '"></div>' +
       '<div class="kmrow" data-f="carAmount" id="kmRowC"><b>🚗 Car · <span id="kmC">0</span> km</b><input data-p="carAmount" inputmode="decimal" placeholder="₹ amount" value="' + esc(d.carAmount) + '"></div></div>';
-    h += '<div class="cl-card"><h3><span>Out-of-pocket expenses</span></h3><div class="hint">Miscellaneous costs (parking, toll, printing…). Attach proof where you have it.</div>' + linesBox('oop', d.oop, 'INR', { date: true, ph: 'What was it for?', addLabel: 'Add expense' }) + '</div>';
+    h += '<div class="cl-card"><h3><span>Out-of-pocket expenses</span></h3><div class="hint">Miscellaneous costs (parking, toll, printing…). Attach proof where you have it. You can claim these without a visit, for example office expenses; give a date for each.</div>' + linesBox('oop', d.oop, 'INR', { date: true, ph: 'What was it for?', addLabel: 'Add expense' }) + '</div>';
     return h;
   }
 
@@ -645,6 +651,7 @@
     function lines(arr, path, label) { (arr || []).forEach(function (l, i) { var any = l.amount || l.details || (l.files || []).length; if (any) need(num(l.amount) > 0, path + '.' + i, label + ': enter the amount (or remove the line).'); if (l.date) dateOk(l.date, path + '.' + i, label + ' date'); }); }
     if (d.kind === 'local') {
       d.visits.forEach(function (v, i) {
+        if (!visitUsed(v)) return;
         var L = 'Visit ' + (i + 1), p = 'visits.' + i;
         dateOk(v.start, p + '.start', L + ' start date'); dateOk(v.end || v.start, p + '.end', L + ' end date');
         need(!v.end || !v.start || v.end >= v.start, p + '.end', L + ': end date is before the start date.');
@@ -663,6 +670,9 @@
       var it = calc(d).items;
       if (it.bikeKm) need(num(d.bikeAmount) > 0, 'bikeAmount', 'Enter the amount for ' + it.bikeKm + ' km by bike.');
       if (it.carKm) need(num(d.carAmount) > 0, 'carAmount', 'Enter the amount for ' + it.carKm + ' km by car.');
+      var anyVisit = d.visits.some(visitUsed), anyOop = (d.oop || []).some(function (l) { return num(l.amount) > 0 || String(l.details || '').trim() || (l.files || []).length; });
+      need(anyVisit || anyOop, 'visits.0.start', 'Add at least one visit or an out-of-pocket expense.');
+      if (!anyVisit) (d.oop || []).forEach(function (l, i) { if (num(l.amount) > 0 || String(l.details || '').trim()) need(l.date, 'oop.' + i, 'Out-of-pocket: pick the date (there is no visit to take it from).'); });
       lines(d.oop, 'oop', 'Out-of-pocket');
       d.oop.forEach(function (l, i) { if (num(l.amount) > 0) need(String(l.details).trim(), 'oop.' + i, 'Out-of-pocket: say what it was for.'); });
     } else if (d.kind === 'outstation') {
@@ -708,7 +718,7 @@
     if (d.kind === 'advance') return { no: d.no || '', start: d.start, end: d.end || d.start, location: d.location, customers: d.customers, mode: d.mode, modeOther: d.modeOther, purpose: d.purpose, inv: d.inv, currency: d.currency, amount: d.amount, note: d.note };
     var o = { no: d.no || '', kind: d.kind, note: d.note, advances: d.advances || [] };
     if (d.kind === 'local') {
-      o.visits = d.visits.map(function (v) { return { start: v.start, end: v.end || v.start, tStart: v.tStart, tEnd: v.tEnd, location: v.location, purpose: v.purpose, customers: v.customers, inv: v.inv, day: v.day, mode: v.mode, km: v.km, tickets: v.mode === 'Public transport' ? lines(v.tickets) : [], overnight: v.overnight || 'No', nights: v.nights, daRate: v.daRate }; });
+      o.visits = d.visits.filter(visitUsed).map(function (v) { return { start: v.start, end: v.end || v.start, tStart: v.tStart, tEnd: v.tEnd, location: v.location, purpose: v.purpose, customers: v.customers, inv: v.inv, day: v.day, mode: v.mode, km: v.km, tickets: v.mode === 'Public transport' ? lines(v.tickets) : [], overnight: v.overnight || 'No', nights: v.nights, daRate: v.daRate }; });
       o.bikeAmount = d.bikeAmount; o.carAmount = d.carAmount; o.oop = lines(d.oop);
     } else {
       o.trips = d.trips.map(function (t) { var h = {}; heads().forEach(function (x) { h[x[0]] = lines(t.heads[x[0]]); }); return { start: t.start, end: t.end || t.start, location: t.location, purpose: t.purpose, customers: t.customers, inv: t.inv, currency: t.currency, heads: h, daRate: t.daRate }; });
