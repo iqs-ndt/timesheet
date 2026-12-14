@@ -49,7 +49,13 @@
     '.qhd-hint{color:#5a6a7a;font-size:13px;margin-top:4px}' +
     '.qhd-t{border:1px solid #e6ebf0;border-radius:10px;padding:10px 12px;margin-bottom:8px}.qhd-t b{color:#0e2841}' +
     '.qhd-st{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700;background:#eef3f7;color:#0e2841;margin-left:6px}' +
-    '.qhd-st.Done{background:#e8f6ee;color:#1d6b3a}.qhd-st.Rejected{background:#fdeceb;color:#a1332b}.qhd-st.New{background:#fff3ea;color:#c85a1e}';
+    '.qhd-st.Done{background:#e8f6ee;color:#1d6b3a}.qhd-st.Rejected{background:#fdeceb;color:#a1332b}.qhd-st.New,.qhd-st.Reopened{background:#fff3ea;color:#c85a1e}' +
+    '.qhd-t{cursor:pointer}.qhd-t:hover{border-color:#b9c6d3}.qhd-open{float:right;color:#156082;font-size:13px;font-weight:700}' +
+    '.qhd-back{background:none;border:0;color:#156082;font:inherit;font-weight:700;padding:0;cursor:pointer;margin-bottom:8px}' +
+    '.qhd-conv{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:46vh;overflow:auto;padding:8px;background:#f6f8fa;border:1px solid #e6ebf0;border-radius:10px}' +
+    '.qhd-bub{max-width:85%;padding:7px 10px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word;font-size:14px}' +
+    '.qhd-bub.l{align-self:flex-start;background:#fff;border:1px solid #e6ebf0;border-bottom-left-radius:4px}.qhd-bub.r{align-self:flex-end;background:#0e2841;color:#fff;border-bottom-right-radius:4px}' +
+    '.qhd-bub i{display:block;font-style:normal;font-size:11px;opacity:.72;margin-bottom:2px}.qhd-ev{align-self:center;font-size:12px;color:#5a6a7a}';
   function boot() {
     if (document.querySelector('.qhd-btn')) return;
     var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -104,7 +110,7 @@
       if (t.subject.length < 3) { m.innerHTML = '<div class="qhd-msg qhd-err">Please add a short subject.</div>'; return; }
       go.disabled = true; go.textContent = 'Sending…'; m.innerHTML = '';
       call('hdTicket', { ticket: t }).then(function (r) {
-        body.innerHTML = '<div class="qhd-msg qhd-ok"><b>Sent as ' + esc(r.ticket) + '.</b> The HelpDesk will look at it. ' + (known() || t.email ? 'You will get an email when its status changes.' : '') + '</div>' +
+        body.innerHTML = '<div class="qhd-msg qhd-ok"><b>Sent as ' + esc(r.ticket) + '.</b> The HelpDesk will look at it. ' + (known() || t.email ? 'You will get an email when the HelpDesk replies. Answer it from <b>My requests</b> or by replying to the email.' : '') + '</div>' +
           '<button type="button" class="qhd-go" id="qhdAgain">Raise another</button>';
         body.querySelector('#qhdAgain').onclick = function () { render(bg); };
       }, function (e) { go.disabled = false; go.textContent = 'Send to HelpDesk'; m.innerHTML = '<div class="qhd-msg qhd-err">' + esc(e.message) + '</div>'; });
@@ -114,12 +120,39 @@
     if (!known()) { body.innerHTML = '<div class="qhd-hint">Open the app from your personal link (or sign in to your portal) to see your requests here. You will also get emails about each one.</div>'; return; }
     body.innerHTML = '<div class="qhd-hint">Loading…</div>';
     call('hdMine').then(function (r) {
-      body.innerHTML = r.tickets.length ? r.tickets.map(function (t) {
-        return '<div class="qhd-t"><b>' + esc(t.id) + '</b><span class="qhd-st ' + esc(t.status).replace(/\s/g, '') + '">' + esc(t.status) + '</span>' + (t.cr ? '<span class="qhd-st">' + esc(t.module + ' / ' + t.cr) + '</span>' : '') +
+      body.innerHTML = r.tickets.length ? r.tickets.map(function (t, i) {
+        return '<div class="qhd-t" data-i="' + i + '"><span class="qhd-open">Open ›</span><b>' + esc(t.id) + '</b><span class="qhd-st ' + esc(t.status).replace(/\s/g, '') + '">' + esc(t.status) + '</span>' + (t.cr ? '<span class="qhd-st">' + esc(t.module + ' / ' + t.cr) + '</span>' : '') +
           '<div>' + esc(t.subject) + '</div><div class="qhd-hint">' + esc(t.type) + ' · ' + esc(t.module) + ' · raised ' + esc(t.raised) + (t.updated && t.updated !== t.raised ? ' · updated ' + esc(t.updated) : '') + '</div>' +
           (t.note ? '<div class="qhd-msg" style="background:#f4f6f8">' + esc(t.note) + '</div>' : '') + '</div>';
       }).join('') : '<div class="qhd-hint">You have not raised any requests yet.</div>';
+      [].forEach.call(body.querySelectorAll('.qhd-t'), function (el) { el.onclick = function () { thread(body, r.tickets[+el.dataset.i]); }; });
     }, function (e) { body.innerHTML = '<div class="qhd-msg qhd-err">' + esc(e.message) + '</div>'; });
+  }
+  function thread(body, t0) {   // one request as a conversation: reply, or reopen it once closed
+    body.innerHTML = '<div class="qhd-hint">Loading…</div>';
+    var draw = function (r) {
+      var t = r.ticket, closed = t.closed;
+      var rows = [{ at: t.raised, from: 'Person', text: t.details || t.subject }].concat(r.messages || []);
+      body.innerHTML = '<button type="button" class="qhd-back">‹ My requests</button><div><b>' + esc(t.id) + '</b><span class="qhd-st ' + esc(t.status).replace(/\s/g, '') + '">' + esc(t.status) + '</span>' + (t.cr ? '<span class="qhd-st">' + esc(t.module + ' / ' + t.cr) + '</span>' : '') + '</div>' +
+        '<div style="font-weight:700;color:#0e2841;margin-top:2px">' + esc(t.subject) + '</div>' +
+        '<div class="qhd-conv">' + rows.map(function (m) {
+          if (m.from === 'Status') return '<span class="qhd-ev">' + esc(m.text) + ' · ' + esc(m.at) + '</span>';
+          return '<div class="qhd-bub ' + (m.from === 'Person' ? 'r' : 'l') + '"><i>' + (m.from === 'Person' ? 'You' : 'HelpDesk') + ' · ' + esc(m.at) + '</i>' + esc(m.text) + '</div>';
+        }).join('') + '</div>' +
+        (closed && !t.canReopen ? '<div class="qhd-hint">This request was closed more than ' + t.reopenDays + ' days ago. Please raise a new one and mention ' + esc(t.id) + '.</div>' :
+          '<label for="qhdSay">' + (closed ? 'Closed. Tell us why you want to reopen it' : 'Your reply') + '</label><textarea id="qhdSay" maxlength="4000" style="min-height:80px"></textarea>' +
+          '<button type="button" class="qhd-go" id="qhdSayGo">' + (closed ? 'Reopen and send' : 'Send') + '</button><div id="qhdSayMsg"></div>');
+      body.querySelector('.qhd-back').onclick = function () { mine(body); };
+      var cv = body.querySelector('.qhd-conv'); cv.scrollTop = cv.scrollHeight;
+      var go = body.querySelector('#qhdSayGo');
+      if (go) go.onclick = function () {
+        go.disabled = true;
+        call('hdSay', { args: { id: t.id, k: t0.k, text: body.querySelector('#qhdSay').value, reopen: closed } }).then(function (x) {
+          draw(x); body.querySelector('#qhdSayMsg').innerHTML = '<div class="qhd-msg qhd-ok">Sent to the HelpDesk' + (closed ? '; the request is open again' : '') + '.</div>';
+        }, function (e) { go.disabled = false; body.querySelector('#qhdSayMsg').innerHTML = '<div class="qhd-msg qhd-err">' + esc(e.message) + '</div>'; });
+      };
+    };
+    call('hdThread', { args: { id: t0.id, k: t0.k } }).then(draw, function (e) { body.innerHTML = '<div class="qhd-msg qhd-err">' + esc(e.message) + '</div>'; });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
