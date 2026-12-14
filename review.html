@@ -118,6 +118,7 @@
 
     if (!isAdv && d.kind === 'local') {
       h += '<div class="card"><h3>Visits</h3><div style="overflow-x:auto"><table class="tbl"><tr><th>#</th><th>Date &amp; time</th><th>Where · customer · purpose</th><th>Mode</th><th class="r">Km / ₹</th></tr>';
+      if (!d.visits.length) h += '<tr><td colspan="5" class="muted">No visits (out-of-pocket expenses only)</td></tr>';
       d.visits.forEach(function (v, i) {
         var a = v.mode === 'Public transport' ? v.tickets.map(function (t) { return '₹ ' + amt(t.amount) + (t.details ? ' <span class="muted">' + esc(t.details) + '</span>' : '') + files(t.files); }).join('<br>') : esc(v.km + ' km');
         h += '<tr><td>' + (i + 1) + '</td><td>' + esc(span(v.start, v.end)) + '<br><span class="muted">' + esc(v.tStart + '–' + v.tEnd + ' · ' + v.day + ' day' + (v.nights ? ' · ' + v.nights + ' night' + (v.nights > 1 ? 's' : '') : '')) + '</span></td>' +
