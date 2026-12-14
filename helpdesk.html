@@ -69,6 +69,17 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .tpl{background:#0e2841;color:#f3f6f9;border-radius:10px;padding:12px 14px;white-space:pre-wrap;font:14px/1.5 Consolas,Menlo,monospace;overflow:auto}
 .chart{width:100%;height:auto;display:block}
 .login{max-width:420px;margin:40px auto}
+.conv{display:flex;flex-direction:column;gap:6px;margin:10px 0;max-height:460px;overflow:auto;padding:10px;background:#f6f8fa;border:1px solid var(--line);border-radius:10px}
+.bub{max-width:82%;padding:8px 11px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word;font-size:15px;line-height:1.4}
+.bub.l{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.bub.r{align-self:flex-end;background:var(--navy);color:#fff;border-bottom-right-radius:4px}
+.bub .m{display:block;font-size:12px;opacity:.72;margin-bottom:2px;white-space:normal}
+.ev{align-self:center;font-size:12px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:1px 10px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.btn.ok{background:#1f8a5b;border-color:#1f8a5b;color:#fff}.btn.no{color:var(--red);border-color:#e3b9b3}
+.chip.wait{background:#fff4e5;color:#8a5200}.chip.late{background:#b23b2e;color:#fff}.chip.Reopened,.chip.Clarifying{background:#fff3ea;color:#c85a1e}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--orange)}
+details.more{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}details.more summary{cursor:pointer;color:var(--navy);font-weight:600;font-size:14px}
 .legend{display:flex;gap:14px;font-size:13px;color:var(--muted);margin:4px 0}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 </style>
 </head>
@@ -180,13 +191,17 @@ td.n,th.n{text-align:right;white-space:nowrap}
     Promise.all([call('hdTickets'), S.hello ? Promise.resolve(S.hello) : call('hdHello')]).then(function (r) { S.tickets = r[0].tickets; S.hello = r[1]; if (S.tab === 'tickets') drawTickets(); }, function (e) { err(main, e); });
   }
   function drawTickets() {
-    var F = { 'Open': function (t) { return !/^(Done|Rejected)$/.test(t.status); }, 'New': function (t) { return t.status === 'New'; }, 'Change requests': function (t) { return t.type === 'Change request'; },
+    var F = { 'Open': function (t) { return !/^(Done|Rejected)$/.test(t.status); }, 'Needs reply': function (t) { return !!t.waiting && !/^(Done|Rejected)$/.test(t.status); }, 'New': function (t) { return t.status === 'New'; }, 'Change requests': function (t) { return t.type === 'Change request'; },
       'Issues': function (t) { return t.type === 'Issue'; }, 'Questions': function (t) { return t.type === 'Question'; }, 'Closed': function (t) { return /^(Done|Rejected)$/.test(t.status); }, 'All': function () { return true; } };
     var q = (S.q || '').toLowerCase();
     var list = S.tickets.filter(F[S.filter]).filter(function (t) { return !q || [t.id, t.subject, t.details, t.by, t.module, t.cr].join(' ').toLowerCase().indexOf(q) >= 0; });
+    list = list.map(function (t, i) { return [t, i]; }).sort(function (a, b) {   // waiting for our reply first (oldest first), then newest first
+      var x = a[0].waiting && !/^(Done|Rejected)$/.test(a[0].status) ? a[0].waiting : '', y = b[0].waiting && !/^(Done|Rejected)$/.test(b[0].status) ? b[0].waiting : '';
+      if (x && y) return x < y ? -1 : x > y ? 1 : 0; if (x || y) return x ? -1 : 1; return a[1] - b[1];
+    }).map(function (p) { return p[0]; });
     main.innerHTML = '<div class="card"><div class="row"><div class="seg" id="tf" style="flex:3">' + Object.keys(F).map(function (k) { return '<button data-f="' + k + '"' + (k === S.filter ? ' class="on"' : '') + '>' + k + '</button>'; }).join('') + '</div>' +
       '<div><input type="search" id="tq" placeholder="Search tickets" value="' + esc(S.q || '') + '"></div><button class="btn fit" id="tr">Refresh</button><button class="btn fit" id="tcsv">CSV</button></div>' +
-      '<p class="sub" style="margin-top:8px">' + list.length + ' shown. Staff raise these with the <b>?</b> button on every page. Change requests get a CR number when you approve them.</p></div>' +
+      '<p class="sub" style="margin-top:8px">' + list.length + ' shown. Staff raise these with the <b>?</b> button on every page. Tickets waiting for your reply come first; red means more than 2 working days. Change requests get a CR number when you press <b>Approve</b>.</p></div>' +
       '<div id="tl">' + (list.length ? list.map(tkCard).join('') : '<div class="card muted">Nothing here.</div>') + '</div>';
     [].forEach.call($('tf').querySelectorAll('button'), function (b) { b.onclick = function () { S.filter = b.dataset.f; drawTickets(); }; });
     $('tq').oninput = function () { S.q = this.value; clearTimeout(S.qt); S.qt = setTimeout(function () { drawTickets(); var i = $('tq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 300); };
@@ -196,31 +211,82 @@ td.n,th.n{text-align:right;white-space:nowrap}
     [].forEach.call(document.querySelectorAll('.tk'), function (el) { el.onclick = function (e) { if (S.sel === el.dataset.id || e.target.closest('.ed')) return; S.sel = el.dataset.id; drawTickets(); var n = document.querySelector('.tk.on'); if (n) n.scrollIntoView({ block: 'nearest' }); }; });
     var on = document.querySelector('.tk.on .ed'); if (on) wireEdit(on);
   }
+  function workDays(stamp) {   // working days (Mon-Sat) since a 'yyyy-MM-dd HH:mm' stamp
+    var d = new Date(String(stamp).replace(' ', 'T')), now = new Date(), n = 0;
+    if (isNaN(d)) return 0;
+    var ms = now - d, full = Math.floor(ms / 864e5);
+    for (var i = 1; i <= full; i++) { var x = new Date(d.getTime() + i * 864e5); if (x.getDay() !== 0) n++; }
+    return n;
+  }
+  function waitChip(t) {
+    if (!t.waiting || /^(Done|Rejected)$/.test(t.status)) return '';
+    var w = workDays(t.waiting);
+    return '<span class="chip ' + (w >= 2 ? 'late' : 'wait') + '">' + (w >= 2 ? 'Overdue · waiting ' + w + ' working days' : 'Needs reply') + '</span>';
+  }
+  function convHtml(t, msgs, side) {   // side: 'owner' (HelpDesk on the right) or 'person' (the person on the right)
+    var me = side === 'owner' ? 'HelpDesk' : 'Person';
+    var rows = [{ at: t.raised, from: 'Person', name: t.by, text: t.details || t.subject }].concat(msgs || []);
+    return rows.map(function (m) {
+      if (m.from === 'Status') return '<span class="ev">' + esc(m.text) + ' · ' + esc(m.at) + '</span>';
+      var who = m.from === 'HelpDesk' ? 'HelpDesk' : (side === 'person' ? 'You' : m.name || t.by);
+      if (m.from === 'HelpDesk' && side === 'owner') who = 'You (HelpDesk)';
+      return '<div class="bub ' + (m.from === me ? 'r' : 'l') + '"><span class="m">' + esc(who) + ' · ' + esc(m.at) + (m.via === 'email' ? ' · by email' : '') + '</span>' + esc(m.text) + '</div>';
+    }).join('');
+  }
   function tkCard(t) {
     var sel = t.id === S.sel, h = S.hello;
     var s = '<div class="tk' + (sel ? ' on' : '') + '" data-id="' + esc(t.id) + '"><div class="t1"><b>' + esc(t.id) + '</b><span class="chip ' + esc(t.status).replace(/\s/g, '') + '">' + esc(t.status) + '</span>' +
-      '<span class="chip">' + esc(t.type) + '</span><span class="chip">' + esc(t.module) + (t.cr ? ' / ' + esc(t.cr) : '') + '</span>' + (t.priority !== 'Normal' ? '<span class="chip ' + esc(t.priority) + '">' + esc(t.priority) + '</span>' : '') +
-      '<span class="grow"></span><span class="small muted">' + esc(t.raised) + '</span></div><div style="margin-top:4px">' + esc(t.subject) + '</div>' +
+      '<span class="chip">' + esc(t.type) + '</span><span class="chip">' + esc(t.module) + (t.cr ? ' / ' + esc(t.cr) : '') + '</span>' + (t.priority !== 'Normal' ? '<span class="chip ' + esc(t.priority) + '">' + esc(t.priority) + '</span>' : '') + waitChip(t) +
+      '<span class="grow"></span><span class="small muted">' + (t.msgs ? t.msgs + ' message' + (t.msgs > 1 ? 's' : '') + ' · ' : '') + esc(t.raised) + '</span></div><div style="margin-top:4px">' + esc(t.subject) + '</div>' +
       '<div class="small muted">' + esc(t.by) + (t.mid ? ' · ' + esc(t.mid) : '') + (t.page ? ' · from ' + esc(t.page) : '') + '</div>';
     if (sel) {
-      s += '<div class="det">' + esc(t.details || '(no details)') + '</div>' + (t.email ? '<div class="small">Email: <a href="mailto:' + esc(t.email) + '">' + esc(t.email) + '</a></div>' : '') +
-        '<div class="ed"><div class="row"><div><label>Status</label><select data-k="status">' + opts(h.statuses, t.status) + '</select></div><div><label>Type</label><select data-k="type">' + opts(h.types, t.type) + '</select></div>' +
-        '<div><label>Module</label><input type="text" data-k="module" value="' + esc(t.module) + '"></div><div><label>Priority</label><select data-k="priority">' + opts(h.prios, t.priority) + '</select></div></div>' +
-        '<label>Note to the person (shown in their "My requests" and in the email)</label><textarea data-k="note" placeholder="e.g. Fixed in V35, please try again."></textarea>' +
-        '<div class="row" style="margin-top:8px"><label class="fit" style="font-weight:400"><input type="checkbox" data-k="notify"' + (t.email ? ' checked' : ' disabled') + '> Email ' + esc(t.email ? t.by : '(no email on this ticket)') + '</label>' +
-        '<span></span><button class="btn pri fit" data-go>Save</button><button class="btn fit" data-ai>Copy for AI</button></div><div data-msg></div>' +
-        (t.history ? '<div class="hist">' + esc(t.history) + '</div>' : '') + '</div>';
+      var closed = /^(Done|Rejected)$/.test(t.status), cr = t.type === 'Change request', pending = cr && !t.cr && !closed;
+      s += (t.email ? '<div class="small" style="margin-top:6px">Email: <a href="mailto:' + esc(t.email) + '">' + esc(t.email) + '</a></div>' : '') +
+        '<div class="conv" data-conv>' + convHtml(t, (S.conv || {})[t.id], 'owner') + ((S.conv || {})[t.id] ? '' : '<span class="ev">Loading the conversation…</span>') + '</div>' +
+        '<div class="ed">' + (pending ? '<div class="msg info">This change request is waiting for your decision. <b>Approve</b> gives it the next CR number (' + esc(h.nextCr) + '); <b>Reject</b> needs a short reason in the box.</div>' : '') +
+        '<label>' + (closed ? 'Closed (' + esc(t.status) + (t.closed ? ', ' + esc(t.closed) : '') + '). Write here to reopen with a message, or just press Reopen.' : 'Reply to ' + esc(t.by)) + '</label>' +
+        '<textarea data-k="note" placeholder="Type your reply. It is emailed with a Reply button, and they can answer from the app or by replying to the email."></textarea>' +
+        '<div class="acts"><label class="fit" style="font-weight:400;margin:0"><input type="checkbox" data-k="notify"' + (t.email ? ' checked' : ' disabled') + '> Email ' + esc(t.email ? t.by : '(no email on this ticket)') + '</label><span class="grow"></span>' +
+        (closed ? '<button class="btn pri fit" data-act="reopen">Reopen</button>' :
+          '<button class="btn pri fit" data-act="reply">Send reply</button>' +
+          (pending ? '<button class="btn ok fit" data-act="approve">Approve CR</button><button class="btn no fit" data-act="reject">Reject</button>' :
+            '<button class="btn fit" data-act="done">Close as done</button>' + (cr ? '' : '<button class="btn no fit" data-act="reject">Close as rejected</button>'))) +
+        '<button class="btn fit" data-ai>Copy for AI</button></div><div data-msg></div>' +
+        '<details class="more"><summary>Change status, type, module or priority</summary><div class="row"><div><label>Status</label><select data-k="status">' + opts(h.statuses, t.status) + '</select></div><div><label>Type</label><select data-k="type">' + opts(h.types, t.type) + '</select></div>' +
+        '<div><label>Module</label><input type="text" data-k="module" value="' + esc(t.module) + '"></div><div><label>Priority</label><select data-k="priority">' + opts(h.prios, t.priority) + '</select></div><button class="btn pri fit" data-go>Save</button></div>' +
+        (t.history ? '<div class="hist">' + esc(t.history) + '</div>' : '') + '</details></div>';
     }
     return s + '</div>';
   }
   function opts(list, v) { return list.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join(''); }
   function wireEdit(ed) {
     var t = S.tickets.filter(function (x) { return x.id === S.sel; })[0], g = function (k) { return ed.querySelector('[data-k="' + k + '"]'); };
+    S.conv = S.conv || {};
+    var box = document.querySelector('.tk.on [data-conv]');
+    var paint = function () { if (box && S.conv[t.id]) { box.innerHTML = convHtml(t, S.conv[t.id], 'owner'); box.scrollTop = box.scrollHeight; } };
+    if (S.conv[t.id]) paint(); else call('hdOwnerThread', { args: { id: t.id } }).then(function (r) { S.conv[t.id] = r.messages; if (S.sel === t.id) paint(); }, function (e) { if (box) box.innerHTML = '<span class="ev">' + esc(e.message) + '</span>'; });
+    var save = function (b, args, done) {
+      var all = [].slice.call(ed.querySelectorAll('button')); all.forEach(function (x) { x.disabled = true; });
+      call('hdUpdate', { args: Object.assign({ id: t.id, note: g('note').value, notify: g('notify').checked }, args) })
+        .then(function (r) {
+          S.tickets = S.tickets.map(function (x) { if (x.id !== t.id) return x; r.ticket.msgs = (r.messages || []).filter(function (m) { return m.from !== 'Status'; }).length; return r.ticket; });
+          if (r.messages) S.conv[t.id] = r.messages;
+          S.hello = null; call('hdHello').then(function (h) { S.hello = h; drawTickets(); var m = document.querySelector('.tk.on [data-msg]'); if (m) m.innerHTML = '<div class="msg ok">' + done + (r.mailed ? ' Emailed to ' + esc(t.by) + '.' : '') + '</div>'; });
+        }, function (e) { all.forEach(function (x) { x.disabled = false; }); err(ed.querySelector('[data-msg]'), e); });
+    };
+    var need = function (why) { if (g('note').value.trim().length >= 2) return true; err(ed.querySelector('[data-msg]'), why); g('note').focus(); return false; };
+    [].forEach.call(ed.querySelectorAll('[data-act]'), function (b) {
+      b.onclick = function () {
+        var a = b.dataset.act;
+        if (a === 'reply') { if (need('Please type your reply first.')) save(b, {}, 'Reply sent.'); }
+        else if (a === 'approve') save(b, { status: 'Approved' }, 'Approved. CR number given.');
+        else if (a === 'reject') { if (need('Please type a short reason for rejecting it.')) save(b, { status: 'Rejected' }, 'Closed as rejected.'); }
+        else if (a === 'done') save(b, { status: 'Done' }, 'Closed as done.');
+        else if (a === 'reopen') save(b, { status: 'Reopened' }, 'Reopened.');
+      };
+    });
     ed.querySelector('[data-go]').onclick = function () {
-      var b = this; b.disabled = true;
-      call('hdUpdate', { args: { id: t.id, status: g('status').value, type: g('type').value, module: g('module').value.trim(), priority: g('priority').value, note: g('note').value, notify: g('notify').checked } })
-        .then(function (r) { S.tickets = S.tickets.map(function (x) { return x.id === t.id ? r.ticket : x; }); S.hello = null; call('hdHello').then(function (h) { S.hello = h; drawTickets(); var m = document.querySelector('.tk.on [data-msg]'); if (m) m.innerHTML = '<div class="msg ok">Saved' + (r.mailed ? ' and emailed' : '') + '.</div>'; }); },
-          function (e) { b.disabled = false; err(ed.querySelector('[data-msg]'), e); });
+      save(this, { status: g('status').value, type: g('type').value, module: g('module').value.trim(), priority: g('priority').value }, 'Saved.');
     };
     ed.querySelector('[data-ai]').onclick = function () {
       copy(prompt_({ code: t.module + (t.cr ? ' / ' + t.cr : ''), ask: t.subject, ctx: t.details, from: t.by + (t.mid ? ' (' + t.mid + ')' : ''), page: t.page, type: t.type }), ed.querySelector('[data-msg]'));
@@ -371,7 +437,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
   function guide() {
     main.innerHTML = '<div class="card guide"><h2>User Guide: how HelpDesk runs</h2><p class="sub">Standard operating procedure for requests, AI prompts, releases and handover. Keep to it so the app stays reliable whoever owns it.</p>' +
       '<h3>1. Every change goes through a ticket</h3><ol><li>Staff (or the owner) raise it with the <b>?</b> button: Issue, Question or Change request.</li><li>Owner reviews within 1 working day: set <b>Clarifying</b> and add a note if anything is unclear.</li>' +
-      '<li>Change requests: set <b>Approved</b> only when it is worth doing. It gets the next CR number, e.g. <b>QC-2 / CR-005</b>. Reject with a reason otherwise.</li><li>While it is built: <b>In progress</b> → <b>Testing</b> (try it yourself with a real case) → <b>Done</b> once it is live. Tick "Email" so the person knows.</li>' +
+      '<li>Change requests: press <b>Approve CR</b> only when it is worth doing. It gets the next CR number, e.g. <b>QC-2 / CR-005</b>. Otherwise type a reason and press <b>Reject</b>.</li><li>Talk it through in the ticket: <b>Send reply</b> emails the person with a Reply button; they answer from the app, the link or by replying to the email, and it lands in the same ticket.</li><li>While it is built: <b>In progress</b> → <b>Testing</b> (try it yourself with a real case) → <b>Close as done</b> once it is live. The person can reopen a closed ticket for 30 days; you can reopen it any time.</li>' +
       '<li>One change per CR. Big asks are split into several CRs. A CR must not change other modules.</li></ol>' +
       '<h3>2. Writing prompts and queries for Claude (or any AI)</h3><ol><li>Start from the ticket: press <b>Copy for AI</b> on it, or use the template below.</li><li>Always name the module code and CR number, say what should change and what must not change.</li>' +
       '<li>Send requirements in parts if needed, then say <b>"Let\'s Go"</b> to start. Nothing is built before that.</li><li>Ask the AI to ask questions first with suggested defaults; answer them, then say "Let\'s Go".</li>' +
@@ -454,7 +520,31 @@ td.n,th.n{text-align:right;white-space:nowrap}
   // ---------- boot ----------
   if (!API || /PASTE_/.test(API)) { main.innerHTML = '<div class="msg err">The backend address is missing in config.js.</div>'; return; }
   var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  var qs = new URLSearchParams(location.search);
+  if (qs.get('t') && qs.get('k')) return person(qs.get('t'), qs.get('k'));
   if (saved && saved.s && saved.until > Date.now()) { S.session = saved.s; start(); } else login();
+
+  // ---------- the person who raised a ticket, from the link in their email (no sign-in) ----------
+  function person(id, k) {
+    $('who').textContent = 'Your request'; try { document.title = 'QInsight · ' + id; } catch (e) {}
+    main.innerHTML = busy('Loading your request…');
+    var draw = function (r) {
+      var t = r.ticket, closed = t.closed;
+      main.innerHTML = '<div class="card" style="max-width:760px;margin:0 auto 12px"><div class="t1" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b style="color:var(--navy)">' + esc(t.id) + '</b><span class="chip ' + esc(t.status).replace(/\s/g, '') + '">' + esc(t.status) + '</span><span class="chip">' + esc(t.type) + '</span>' + (t.cr ? '<span class="chip">' + esc(t.module + ' / ' + t.cr) + '</span>' : '') + '</div>' +
+        '<h2 style="margin:6px 0 0">' + esc(t.subject) + '</h2><div class="small muted">Raised ' + esc(t.raised) + '</div>' +
+        '<div class="conv" id="pc">' + convHtml(t, r.messages, 'person') + '</div>' +
+        (closed && !t.canReopen ? '<div class="msg info">This request was closed more than ' + t.reopenDays + ' days ago. Please raise a new one with the <b>?</b> button in the app and mention ' + esc(t.id) + '.</div>' :
+          '<label for="pt">' + (closed ? 'This request is closed. Tell us why you want to reopen it.' : 'Your message') + '</label><textarea id="pt" maxlength="4000" placeholder="' + (closed ? 'e.g. It happened again today on my phone.' : 'Type your reply to the HelpDesk.') + '"></textarea>' +
+          '<div class="acts"><span class="small muted grow">Please don\'t type passwords or bank details here.</span><button class="btn pri fit" id="pgo">' + (closed ? 'Reopen and send' : 'Send') + '</button></div><div id="pm"></div>') + '</div>';
+      var pc = $('pc'); pc.scrollTop = pc.scrollHeight;
+      if ($('pgo')) $('pgo').onclick = function () {
+        var b = this; b.disabled = true;
+        call('hdSay', { args: { id: id, k: k, text: $('pt').value, reopen: closed } }).then(function (x) { draw(x); $('pm').innerHTML = '<div class="msg ok">Sent. The HelpDesk has been told' + (closed ? ' and the request is open again' : '') + '.</div>'; },
+          function (e) { b.disabled = false; err($('pm'), e); });
+      };
+    };
+    call('hdThread', { args: { id: id, k: k } }).then(draw, function (e) { err(main, e); });
+  }
 })();
 </script>
 </body>
