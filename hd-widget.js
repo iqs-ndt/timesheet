@@ -5,13 +5,21 @@
   window.QHD = true;
   var API = (window.QTS_CONFIG || {}).API_URL || '';
   var PAGE = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
-  var GUESS = { index: 'QT', admin: 'QA', accounts: 'QC-4', leave: 'QL-2', review: 'QC', compoff: 'QL', modules: 'QX' };
+  var GUESS = { index: 'QT', admin: 'QA', accounts: 'QC-4', leave: 'QL-2', review: 'QC', compoff: 'QL', modules: 'QX', leadership: 'LD', enrol: 'TR-3', trainer: 'TR-4', feedback: 'TR-5', verify: 'CE-2', 'c2-form': 'C2-1', 'c2-approve': 'C2-2', 'c2-pay': 'C2-3' };
   var MODS = [['Not sure', 'Not sure'], ['QT', 'Timesheet'], ['QT-1', 'Daily entry'], ['QT-2', 'Reminders & weekly summary'], ['QT-3', 'Holidays'],
     ['QL', 'Leave & comp-off'], ['QL-1', 'Apply for leave'], ['QL-2', 'Leave approvals'], ['QL-3', 'Leave balances'],
-    ['QC', 'Claims'], ['QC-1', 'Advances'], ['QC-2', 'Conveyance'], ['QC-3', 'Outstation'], ['QC-4', 'Accounts portal'],
+    ['QC', 'Claims'], ['QC-1', 'Advances'], ['QC-2', 'Monthly conveyance & out-of-pocket'], ['QC-3', 'Outstation'], ['QC-4', 'Accounts portal'],
     ['QA', 'Admin / HR portal'], ['QA-1', 'Team members'], ['QA-2', 'Fill in a day'], ['QA-3', 'Reports'],
-    ['QN', 'Notifications / emails'], ['QX', 'Common (speed, look, links)'], ['HD', 'HelpDesk'],
-    ['OA', 'Order Acknowledgement (planned)'], ['WO', 'Work Orders (planned)'], ['TK', 'Worksheets / tasks (planned)'], ['TR', 'Training (planned)'], ['CE', 'Certification (planned)']];
+    ['QA-4', 'Holidays, certifications & designations'],
+    ['QN', 'Notifications / emails'], ['QX', 'Common (speed, look, links, icons)'],
+    ['HD', 'HelpDesk'], ['HD-1', 'Tickets, CRs & conversations'], ['HD-2', 'Logs & errors'], ['HD-3', 'Access management'], ['HD-4', 'Analytics & targets'], ['HD-5', 'Library & guide'],
+    ['LD', 'Leadership dashboard'],
+    ['OA', 'Orders (OA)'], ['OA-1', 'New OA & revisions'], ['OA-2', 'OA log, details & PDF'], ['OA-3', 'PO copies'], ['OA-4', 'Man-days & capacity'], ['OA-5', 'Open Orders (Accounts)'],
+    ['TK', 'Mine to do'], ['TK-1', 'My tasks & assignments'], ['TK-2', 'Approvals in the app'], ['TK-3', 'Open in my area'],
+    ['TR', 'Training'], ['TR-1', 'Calendar & batches'], ['TR-2', 'Courses'], ['TR-3', 'Candidates & enrolment'], ['TR-4', 'Trainer link (attendance, marks)'], ['TR-5', 'Results, invoice & feedback'],
+    ['CE', 'Certificates'], ['CE-1', 'Certificate templates'], ['CE-2', 'Certificates & QR verification'], ['CE-3', 'Renewals & past records'],
+    ['C2', 'Consultancy II procedures'], ['C2-1', 'Customer form link'], ['C2-2', 'Drafts & customer approval'], ['C2-3', 'Payment & final documents'], ['C2-4', 'Procedures setup (methods, Word drafts)'],
+    ['WO', 'Work Orders (planned)'], ['VR', 'Visit Register (planned)'], ['DR', 'NDT reports & delivery (planned)'], ['AN', 'Ops analytics (planned)']];
   function ident() {
     var o = {};
     try { var s = JSON.parse(localStorage.getItem('qts.v1') || '{}'); if (s.token) o.token = s.token; } catch (e) {}
