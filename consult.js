@@ -1,5 +1,5 @@
 /* QInsight Consultancy II (module C2) for the employee app.
- * Procedures tab (Shreeniwas, marketing@, helpdesk@ only): procedure formats = methods + Word drafts, form questions, settings.
+ * Consultancy tab > Procedures (Shreeniwas, marketing@, helpdesk@ only; mounted by consultancy.js): procedure formats = methods + Word drafts, form questions, settings.
  * Request screen + "new prerequisite link" are used from the Mine to do tab (todo.js) through QTSConsult.job / QTSConsult.newLink:
  * sales link the OA, Shreeniwas assigns (or the team picks up), the assignee drafts, sends for approval, prints, gets it signed, dispatches.
  * Talks to the backend through the app bridge (QTS.api) with { args }. The form kit (c2kit.js) loads on first use. */
@@ -406,6 +406,9 @@
     // Mine to do: one request inside the given element
     job: function (el, reqNo, onBack, onChange) { root = el; wire(el); V.view = 'job'; V.onBack = onBack; V.onChange = onChange; D.job = null; render(); openJob(reqNo); },
     newLink: function (onChange) { V.onChange = onChange; formLoad().then(newModal).catch(fail); },
+    // Consultancy tab > Procedures: the same setup screen inside the given element
+    mount: function (el) { root = el; wire(el); V.view = 'setup'; V.onBack = null; V.onChange = null; render(); },
+    unmount: function () { closeModal(); },
     close: closeModal
   };
   if (window.QTS) QTSConsult.attach(window.QTS);

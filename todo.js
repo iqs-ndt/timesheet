@@ -24,10 +24,10 @@
     '@media(max-width:640px){.tk-t.ap .tk-acts{width:100%;justify-content:flex-start;padding-left:56px}}' +
     '.tk-btn.ok{background:#2e9d6f;color:#fff}.tk-btn.no{background:#fff;border:1px solid #e3b3ad;color:#9c2f23}.tk-btn:disabled{opacity:.55;cursor:wait}' +
     '.tk-note{display:flex;gap:6px;width:100%;margin-top:8px}.tk-note input{flex:1;min-width:0;border:1px solid #c5ced8;border-radius:7px;padding:7px 10px;font-size:15px;font-family:inherit}' +
-    '.tk-mod.LV{background:#e3f3ec;color:#17694a}.tk-mod.CO{background:#efe7f7;color:#5b2d86}.tk-mod.CL,.tk-mod.AD{background:#fdeedd;color:#8a4410}.tk-mod.TS{background:#fbe6e3;color:#9c2f23}' +
+    '.tk-mod.CX{background:#e8eef4;color:#0e2841}.tk-mod.LV{background:#e3f3ec;color:#17694a}.tk-mod.CO{background:#efe7f7;color:#5b2d86}.tk-mod.CL,.tk-mod.AD{background:#fdeedd;color:#8a4410}.tk-mod.TS{background:#fbe6e3;color:#9c2f23}' +
     '.tk-ic{display:inline-flex;align-items:center;justify-content:center;width:38px;height:34px;padding:0!important;text-decoration:none}.tk-new{display:inline-flex;align-items:center;gap:6px}' +
     '.tk-dept{font-size:13px;font-weight:700;color:#5a6a7a;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 2px}.tk-t.info{cursor:default}.tk-t.info:hover{background:none}';
-  var MOD = { C2: 'C II', LV: 'Leave', CO: 'C-off', CL: 'Claim', AD: 'Adv.', TS: 'Log' };
+  var MOD = { CX: 'Cons.', C2: 'C II', LV: 'Leave', CO: 'C-off', CL: 'Claim', AD: 'Adv.', TS: 'Log' };
   var SV = function (d) { return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; };
   var IC = { ok: SV('M5 12.5l4.5 4.5L19 7.5'), no: SV('M6 6l12 12M18 6L6 18'), open: SV('M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'),
     link: SV('M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1') };
@@ -98,6 +98,7 @@
   function badge(c) { var b = $('todoTab'); if (!b || !c) return; var s = b.querySelector('.ts'); if (s) s.textContent = c.action ? 'To do (' + c.action + ')' : 'To do'; if (c.action) b.setAttribute('data-count', c.action > 99 ? '99+' : c.action); else b.removeAttribute('data-count'); }
   function keyOn(e) { if (e.key === 'Enter' && e.target.id === 'tk-nt') { var g = root.querySelector('[data-go]'); if (g) g.click(); } }
   function openTask(mod, ref) {
+    if (mod === 'CX') { if (window.QTSConsultancy && QTSConsultancy.open(ref)) return; return Q.toast('The Consultancy tab is not available for you.'); }   // switches to the Consultancy tab and opens that work order
     if (mod !== 'C2' || !window.QTSConsult) return Q.toast('This task opens from its own tab.');
     V.job = ref;
     QTSConsult.job(root, ref, function () { V.job = ''; render(); load(); }, function () { D = D || null; });
