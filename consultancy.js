@@ -5,7 +5,7 @@
 (function () {
   if (window.QTSConsultancy) return;
   let Q = null, root = null, ME = null, H = null, DASH = null, ROLES = null, busy = false, bound = false;
-  const JOB = {}, V = { sub: '', cls: 'All', filter: 'All', exp: '', tsel: '', td: null, dirty: false, tx: {}, modal: null, drawer: null, pending: '' };
+  const JOB = {}, V = { sub: '', cls: 'All', hd: 30, hbusy: false, filter: 'All', exp: '', tsel: '', td: null, dirty: false, tx: {}, modal: null, drawer: null, pending: '' };
   const CLS = ['CI', 'CII', 'CIII'], LBL = { CI: 'C I', CII: 'C II', CIII: 'C III' };
   const MN = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const STL = { inv: ['Invoiced', 'g'], ready: ['Ready to invoice', 'o'], prog: ['In progress', 'b'], new: ['Not started', ''] };
@@ -41,7 +41,7 @@
 .cx .av{width:20px;height:20px;border-radius:50%;background:var(--hd);color:#fff;font-size:10px;font-weight:700;display:inline-grid;place-items:center;flex:none}
 .cx .ov{position:fixed;inset:0;background:rgba(5,15,25,.5);z-index:60;display:flex;justify-content:flex-end}.cx .ov.c{justify-content:center;align-items:center;padding:14px}
 .cx .drw{background:var(--bg);width:min(500px,100%);height:100%;overflow:auto;padding:12px;box-shadow:-6px 0 30px rgba(0,0,0,.25)}.cx .dlg{background:var(--card);border-radius:10px;width:min(580px,100%);max-height:92vh;overflow:auto;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
-.cx .hm td{padding:1px;border:0}.cx .hm th{padding:2px;text-align:center;font-size:11px}.cx .hm .c{height:22px;min-width:36px;border-radius:4px;text-align:center;font-size:11px;font-weight:700;line-height:22px}
+.cx .hm td{padding:1px;border:0}.cx .hm th{padding:2px;text-align:center;font-size:11px}.cx .hm .c{height:22px;min-width:36px;border-radius:4px;text-align:center;font-size:11px;font-weight:700;line-height:22px}.cx .hm button.c{padding:0;display:block;font-size:11px}.cx .hm button.c:hover{outline:2px solid var(--hd)}.cx .hm tbody td:first-child{position:sticky;left:0;background:var(--card);z-index:1}
 .cx .leg{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--mut)}.cx .leg i{width:18px;height:10px;border-radius:4px;display:inline-block}
 .cx .gt{position:relative;height:10px;background:var(--soft);border-radius:4px;min-width:120px}.cx .gt i{position:absolute;top:1px;bottom:1px;border-radius:3px;background:var(--or)}.cx .gt i.s{background:var(--hd)}
 .cx .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:13px}.cx .kv dt{color:var(--mut)}.cx .kv dd{margin:0;font-weight:600;overflow-wrap:anywhere}
@@ -96,7 +96,7 @@
   }
   function loadDash() {
     DASH = null; render();
-    return api('c2xDash', { cls: V.cls === 'All' ? '' : V.cls }).then(r => { DASH = r; return ME && ME.manageAll && !r.mine ? api('c2xRoles').then(x => { ROLES = x; }).catch(() => {}) : null; }).then(render).catch(fail);
+    return api('c2xDash', { cls: V.cls === 'All' ? '' : V.cls, days: V.hd }).then(r => { DASH = r; return ME && ME.manageAll && !r.mine ? api('c2xRoles').then(x => { ROLES = x; }).catch(() => {}) : null; }).then(render).catch(fail);
   }
   function loadJob(id) {
     return api('c2xJob', { jobId: id }).then(r => { JOB[id] = r; syncRow(r.job); return r; });
@@ -128,11 +128,29 @@
   // ---------- dashboard ----------
   function heat(h) {
     const hc = v => `background:color-mix(in srgb,#e97132 ${Math.min(95, Math.round(v * .9))}%,#fff);color:${v > 62 ? '#fff' : 'var(--ink)'}`;
-    const wk = d => { const p = d.split('-'); return +p[2] + ' ' + MON[+p[1] - 1]; };
-    if (!h.rows.length) return '<div class="mut">No team members to show.</div>';
-    return `<div class="tw"><table class="hm"><thead><tr><th></th>${h.weeks.map(d => `<th>${wk(d)}</th>`).join('')}</tr></thead><tbody>${h.rows.map(r => `<tr><td class="x-sm" style="white-space:nowrap;padding-right:8px">${esc(r.name)}</td>${r.cells.map(c => `<td><div class="c" title="${c.pct}%" style="${c.full && c.flag === 'T' ? 'background:#0e2841;color:#fff' : c.full && c.flag === 'L' ? 'background:repeating-linear-gradient(45deg,#eef2f7,#eef2f7 4px,#d6dde6 4px,#d6dde6 8px);color:var(--ink)' : hc(c.pct)}">${c.full ? c.flag : (c.pct + '%')}${!c.full && c.flag ? '<sup>' + c.flag + '</sup>' : ''}</div></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    const dl = d => { const p = d.split('-'); return +p[2] + ' ' + MON[+p[1] - 1]; };
+    const DW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const head = c => h.unit === 'day' ? `<span style="display:block;font-weight:400">${DW[new Date(c.from + 'T00:00:00Z').getUTCDay()]}</span>${dl(c.from)}` : (c.from === c.to ? dl(c.from) : dl(c.from) + '–' + (c.from.slice(5, 7) === c.to.slice(5, 7) ? +c.to.slice(8) : dl(c.to)));
+    const chips = `<div class="x-chips" style="margin:0" role="group" aria-label="Occupancy range">${(h.options || [15, 30, 45, 60, 90]).map(n => `<button class="fc ${h.days === n ? 'on' : ''}" data-a="hdays" data-i="${n}" ${V.hbusy ? 'disabled' : ''}>${n} days</button>`).join('')}</div>`;
+    const cell = (c, ri, ci) => `<td><button class="c" data-a="hcell" data-r="${ri}" data-c="${ci}" title="${c.pct}% · click for details" style="border:0;width:100%;cursor:pointer;${c.full && c.flag === 'T' ? 'background:#0e2841;color:#fff' : c.full && c.flag === 'L' ? 'background:repeating-linear-gradient(45deg,#eef2f7,#eef2f7 4px,#d6dde6 4px,#d6dde6 8px);color:var(--ink)' : hc(c.pct)}">${c.full ? c.flag : (c.pct + '%')}${!c.full && c.flag ? '<sup>' + c.flag + '</sup>' : ''}</button></td>`;
+    const body = !h.rows.length ? '<div class="mut">No team members to show.</div>' : `<div class="tw"><table class="hm"><thead><tr><th></th>${h.cols.map(c => `<th>${head(c)}</th>`).join('')}<th title="Average over the range">Avg</th></tr></thead><tbody>${h.rows.map((r, ri) => `<tr><td class="x-sm" style="white-space:nowrap;padding-right:8px">${esc(r.name)}</td>${r.cells.map((c, ci) => cell(c, ri, ci)).join('')}<td><div class="c" style="${hc(r.avg)};outline:1px solid var(--line)">${r.avg}%</div></td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="x-row" style="margin-bottom:8px"><h3 class="sp" style="margin:0">Team occupancy · next ${h.days} days</h3>${chips}</div>${V.hbusy ? '<div class="x-sm mut">Loading…</div>' : body}
     <div class="leg" style="margin-top:8px">Occupancy <i style="background:color-mix(in srgb,#e97132 14%,#fff)"></i>low<i style="background:color-mix(in srgb,#e97132 50%,#fff)"></i>medium<i style="background:color-mix(in srgb,#e97132 90%,#fff)"></i>full <i style="background:#0e2841"></i>T training <i style="background:#d6dde6"></i>L leave</div>
-    <div class="x-sm mut" style="margin-top:4px">Next 13 weeks from the week of ${wk(h.weeks[0])}. Planned man-days spread over working days, plus training and leave (holidays excluded).</div>`;
+    <div class="x-sm mut" style="margin-top:4px">${dl(h.from)} to ${dl(h.to)} · ${h.unit === 'day' ? 'one column per working day' : 'one column per week'}${V.cls !== 'All' ? ' · ' + esc(LBL[V.cls] || V.cls) + ' work orders only' : ''}. Planned man-days spread over working days, plus training and leave (holidays excluded). Click a cell for details.</div>`;
+  }
+  function heatCell(m) {
+    const h = DASH && DASH.heat, r = h && h.rows[m.r], c = r && r.cells[m.c], col = h && h.cols[m.c]; if (!c) return '';
+    const dl = d => { const p = d.split('-'); return +p[2] + ' ' + MON[+p[1] - 1]; };
+    const it = c.items || [], W = it.filter(x => x.type === 'W'), O = it.filter(x => x.type !== 'W');
+    return `<h3>${esc(r.name)} · ${col.from === col.to ? dl(col.from) : dl(col.from) + ' – ' + dl(col.to)}</h3><div class="x-sm mut">${c.pct}% occupied · ${c.md} of ${c.wd} working day${c.wd === 1 ? '' : 's'} planned</div>
+    ${O.map(x => `<div class="x-row" style="padding:6px 0;border-top:1px solid var(--line)">${chip(x.type === 'T' ? 'Training' : 'Leave', x.type === 'T' ? 'b' : '')}<span class="sp">${esc(x.label)}</span><span class="x-sm mut">${x.days} day${x.days === 1 ? '' : 's'}</span></div>`).join('')}
+    ${W.map(x => `<button class="li" data-a="hopen" data-j="${esc(x.jobId)}" data-i="${esc(x.taskId)}" style="border-top:1px solid var(--line);border-radius:0"><div class="x-row" style="flex-wrap:nowrap"><span class="sp"><b>${esc(x.label)}</b><small>${esc(x.client)}${x.ref ? ' · ' + esc(x.ref) : ''}${x.cls ? ' · ' + esc(LBL[x.cls] || x.cls) : ''} · due ${fd(x.due)}</small></span><span class="x-sm" style="white-space:nowrap">${x.md} md</span></div></button>`).join('')}
+    ${it.length ? '' : '<div class="mut" style="padding:6px 0">Free: nothing planned.</div>'}
+    <div class="x-row" style="margin-top:10px"><button class="btn" data-a="mclose">Close</button></div>`;
+  }
+  function heatLoad(n) {
+    V.hd = n; V.hbusy = true; render();
+    return api('c2xHeat', { days: n, cls: V.cls === 'All' ? '' : V.cls }).then(r => { V.hbusy = false; if (DASH) DASH.heat = r.heat; render(); }).catch(e => { V.hbusy = false; render(); fail(e); });
   }
   function targetsHtml(t) {
     const can = ME.targetsEdit, cum = a => { let c = 0; return a.map(v => (c += v)); }, cT = cum(t.months), cA = cum(t.actual), ann = t.annual || 1, mx = Math.max(ann, cA[11], 1) * 1.02;
@@ -160,7 +178,7 @@
     return `<div class="x-row" style="margin-bottom:10px"><h2 class="sp" style="margin:0">${ME.manageAll || ME.leader ? 'Consultancy dashboard' : 'Manager dashboard · ' + esc(ME.classes.map(c => LBL[c]).join(', '))}</h2><div class="x-chips" style="margin:0">${['All'].concat(d.scope.length > 1 ? d.scope : d.scope).map(c => `<button class="fc ${V.cls === c || (V.cls === 'All' && c === 'All') ? 'on' : ''}" data-a="dcls" data-i="${esc(c)}">${c === 'All' ? 'All classes' : esc(LBL[c] || c)}</button>`).join('')}</div></div>
     <div class="grid g5" style="margin-bottom:12px">${kp.map(x => `<div class="x-card kpi ${x[2]}"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('')}</div>
     <div class="grid g2"><div class="x-card"><h3>Progress vs plan</h3><div class="x-sm mut">Bar = actual, marker = planned completion today</div>${bars(rows) || '<span class="mut">No work orders yet.</span>'}</div><div class="x-card"><h3>Visits consumed vs allotted</h3><div style="margin-bottom:8px">${cv}</div>${vis}${clsT}</div></div>
-    <div class="x-card"><h3>Team occupancy, next 3 months</h3>${heat(d.heat)}</div>
+    <div class="x-card" id="cx-heat">${heat(d.heat)}</div>
     ${d.targets ? `<div class="x-card"><h3>Annual target vs actual · FY ${esc(d.fy)}</h3>${targetsHtml(d.targets)}</div>` : ''}${del}`;
   }
 
@@ -257,6 +275,7 @@
     else if (m.t === 'discard') b = `<h3>Discard unsaved changes?</h3><p>The template you are editing has changes that are not saved.</p><div class="x-row"><button class="btn dng" data-a="discardok" data-i="${esc(m.to)}">Discard and switch</button><button class="btn" data-a="mclose">Keep editing</button></div>`;
     else if (m.t === 'raise') { const w = jobOf(m.job).job, s = w.stages[m.i]; b = `<h3>${ic('receipt', 18)} Raise invoice</h3><dl class="kv" style="margin:10px 0"><dt>Work order</dt><dd>${esc(w.woNo || w.oaNo)} · ${esc(w.client)}</dd><dt>Milestone</dt><dd>Stage ${m.i + 1}: ${esc(s.name)}</dd><dt>Share</dt><dd>${s.pct}% of the order</dd>${s.amount != null ? `<dt>Amount</dt><dd>${inr(s.amount)} + GST</dd>` : ''}<dt>Requested by</dt><dd>${esc(ME.name)}</dd></dl><p class="mut x-sm">Accounts are emailed with the order, milestone and share. Shreeniwas is copied.</p><div class="x-row"><button class="btn pri" data-a="raiseok" ${m.busy ? 'disabled' : ''}>Send to accounts</button><button class="btn" data-a="mclose">Cancel</button></div>`; }
     else if (m.t === 'tgt') return tgtView(m);
+    else if (m.t === 'hcell') b = heatCell(m);
     else if (m.t === 'assign') b = assignBody(m);
     else if (m.t === 'replan') { const w = jobOf(m.job).job; b = `<h3>Re-plan · ${esc(w.client)}</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:10px 0"><label class="lab" style="grid-column:1/-1">Lead${sel(H.team.map(x => [x.email, x.name]), m.lead, 'data-f="rlead"')}</label><label class="lab">PO start<input type="date" value="${esc(m.s)}" data-f="rs"></label><label class="lab">PO end<input type="date" value="${esc(m.e)}" data-f="re"></label></div><label class="x-row" style="flex-wrap:nowrap"><input type="checkbox" style="width:auto;min-height:0" ${m.spread ? 'checked' : ''} data-f="rsp"><span class="x-sm">Spread the activities that are not yet done over this period again</span></label><div class="x-row" style="margin-top:10px"><button class="btn pri" data-a="replanok" ${m.busy ? 'disabled' : ''}>Save plan</button><button class="btn" data-a="mclose">Cancel</button></div>`; }
     return `<div class="ov c" data-a="mbg"><div class="dlg">${b}</div></div>`;
@@ -350,6 +369,9 @@
     switch (a) {
       case 'sub': return go(i);
       case 'dcls': V.cls = i; return loadDash();
+      case 'hdays': if (V.hbusy || +i === (DASH && DASH.heat && DASH.heat.days)) return; return heatLoad(+i);
+      case 'hcell': V.modal = { t: 'hcell', r: +b.dataset.r, c: +b.dataset.c }; return render();
+      case 'hopen': V.modal = null; V.sub = 'wo'; V.exp = b.dataset.j; render(); return (jobOf(b.dataset.j) ? Promise.resolve() : loadJob(b.dataset.j)).then(() => { render(); openDrawer(b.dataset.j, i); }).catch(fail);
       case 'tgopen': return tgtOpen();
       case 'tgcls': V.modal.cls = i; return render();
       case 'tgspread': { const m = V.modal, A = m.spread.trim() === '' ? tgSum(m.vals[m.cls]) : tgNum(m.spread); if (isNaN(A)) return toast('Type the annual amount as a number.'); let each = Math.round(A / 12), mar = Math.round((A - each * 11) * 100) / 100; if (mar < 0) { each = Math.floor(A / 12); mar = Math.round((A - each * 11) * 100) / 100; } m.vals[m.cls] = FM.map((x, k) => String(k === 11 ? mar : each)); m.spread = String(A); return render(); }
