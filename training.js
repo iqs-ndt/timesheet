@@ -206,7 +206,8 @@
     modal('<div class="tr-row"><h2 class="tr-sp">' + (code ? esc(c.code) + ' · ' + esc(c.title) : 'New course') + '</h2><button class="tr-btn ghost sm" data-act="close">Close</button></div>' +
       '<div class="tr-f">' +
       '<div><label>Course code</label><input type="text" id="cf-code" value="' + esc(c.code || '') + '"' + (code ? ' disabled' : '') + ' placeholder="e.g. VT-II"></div>' +
-      '<div><label>Title (as printed)</label><input type="text" id="cf-title" value="' + esc(c.title || '') + '"></div>' +
+      '<div><label>Course name (as printed)</label><input type="text" id="cf-title" value="' + esc(c.title || '') + '"></div>' +
+      (code ? '<div class="full tr-muted" style="margin-top:-4px">You can change the course name at any time. The code ' + esc(c.code) + ' stays the same, so candidates, certificates and batches stay linked. Planned batches (and the calendar) take the new name; certificates already issued keep the name printed on them.</div>' : '') +
       '<div><label>Type</label><input type="text" id="cf-type" value="' + esc(c.type || '') + '" placeholder="Attendance / Qualification (exam results)"></div>' +
       '<div><label>Subject line printed (optional)</label><input type="text" id="cf-subject" value="' + esc(c.subject || '') + '"></div>' +
       '<div><label>Hours</label><input type="number" id="cf-hours" value="' + esc(c.hours) + '"></div>' +
@@ -246,7 +247,12 @@
       validityYears: val('cf-valid'), minAttendance: val('cf-att'), signatory: val('cf-sign'), exam: val('cf-exam') ? 'Yes' : 'No', showMarks: val('cf-marks') ? 'Yes' : 'No', active: val('cf-active') ? 'Yes' : 'No',
       documents: docs, topics: $('cf-topics').value.split('\n').map(function (s) { return s.replace(/\s+$/, ''); }).filter(function (s) { return s.trim(); }), avgMin: val('cf-avg'), eval: { parts: V.ev } };
     toast('Saving…');
-    api('trCourseSave', a).then(function () { closeModal(); toast('Course saved'); loadCourses(); }).catch(fail);
+    api('trCourseSave', a).then(function (r) {
+      var n = r && r.renamed;
+      closeModal(); toast(n ? 'Course renamed' + (n.batches ? ' · ' + n.batches + ' planned batch' + (n.batches === 1 ? '' : 'es') + ' updated' : '') : 'Course saved');
+      if (n) { D.batches = null; D.home = null; D.batch = null; D.reg = null; }   // calendar, batch page and register show the new name next time they load
+      loadCourses();
+    }).catch(fail);
   }
 
   // ---------- certificate management ----------
