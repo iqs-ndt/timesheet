@@ -18,8 +18,9 @@
     ['TK', 'Mine to do'], ['TK-1', 'My tasks & assignments'], ['TK-2', 'Approvals in the app'], ['TK-3', 'Open in my area'],
     ['TR', 'Training'], ['TR-1', 'Calendar & batches'], ['TR-2', 'Courses'], ['TR-3', 'Candidates & enrolment'], ['TR-4', 'Trainer link (attendance, marks)'], ['TR-5', 'Results, invoice & feedback'],
     ['CE', 'Certificates'], ['CE-1', 'Certificate templates'], ['CE-2', 'Certificates & QR verification'], ['CE-3', 'Renewals & past records'],
-    ['C2', 'Consultancy II procedures'], ['C2-1', 'Customer form link'], ['C2-2', 'Drafts & customer approval'], ['C2-3', 'Payment & final documents'], ['C2-4', 'Procedures setup (methods, Word drafts)'],
-    ['WO', 'Work Orders (planned)'], ['VR', 'Visit Register (planned)'], ['DR', 'NDT reports & delivery (planned)'], ['AN', 'Ops analytics (planned)']];
+    ['CX', 'Consultancy (C I, C II, C III)'], ['CX-1', 'Dashboard, targets & occupancy'], ['CX-2', 'Work orders & activities'], ['CX-3', 'Templates & payment stages'], ['CX-4', 'Raise invoice & reminders'], ['CX-5', 'Manager rights (delegation)'],
+    ['C2', 'Consultancy procedures (C II)'], ['C2-1', 'Customer form link'], ['C2-2', 'Drafts & customer approval'], ['C2-3', 'Payment & final documents'], ['C2-4', 'Procedures setup (methods, Word drafts)'],
+    ['WO', 'Work Orders, Inspection & NDT (planned)'], ['VR', 'Visit Register (planned)'], ['DR', 'NDT reports & delivery (planned)'], ['AN', 'Ops analytics (planned)']];
   function ident() {
     var o = {};
     try { var s = JSON.parse(localStorage.getItem('qts.v1') || '{}'); if (s.token) o.token = s.token; } catch (e) {}
