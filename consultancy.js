@@ -4,7 +4,7 @@
  * Procedures hosts the existing Consultancy II procedure setup from consult.js (QTSConsult.mount). Talks to the backend through the app bridge (QTS.api, actions c2x*). */
 (function () {
   if (window.QTSConsultancy) return;
-  let Q = null, root = null, ME = null, H = null, DASH = null, ROLES = null, busy = false, bound = false;
+  let Q = null, root = null, updating = false, rolesBusy = false, ME = null, H = null, DASH = null, ROLES = null, busy = false, bound = false;
   const JOB = {}, V = { sub: '', cls: 'All', hd: 30, hbusy: false, filter: 'All', exp: '', tsel: '', td: null, dirty: false, tx: {}, modal: null, drawer: null, pending: '' };
   const CLS = ['CI', 'CII', 'CIII'], LBL = { CI: 'C I', CII: 'C II', CIII: 'C III' };
   const MN = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -74,7 +74,12 @@
   const ini = n => String(n || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
   const chip = (t, c) => `<span class="chip ${c || ''}">${esc(t)}</span>`;
   const toast = m => Q.toast(m);
-  const api = (a, args) => Q.api(a, { args: args || {} });
+  // device cache: last Home + default Dash per user token, shown first then refreshed; cleared on any write
+  const CK = 'cxC', READS = /^c2x(Hello|Home|Dash|Heat|Roles|Targets|Templates|Job|File)$/;
+  const cacheClear = () => { try { localStorage.removeItem(CK); } catch (e) { } };
+  const cacheRead = () => { try { const c = JSON.parse(localStorage.getItem(CK) || 'null'), t = Q.S().token; return c && t && c.t === t && c.d === toDay() && c.H && c.ME ? c : null; } catch (e) { return null; } };
+  const cacheWrite = () => { try { const t = Q.S().token; if (!t || !H || !ME) return; localStorage.setItem(CK, JSON.stringify({ t, d: toDay(), H, ME, DASH, cls: V.cls, hd: V.hd })); } catch (e) { } };
+  const api = (a, args) => { const w = !READS.test(a); if (w) cacheClear(); const p = Q.api(a, { args: args || {} }); return w ? p.then(r => { cacheClear(); return r; }) : p; };
   const fail = e => { busy = false; toast(e && e.message ? e.message : 'Something went wrong'); };
   const loading = m => window.QScan ? QScan.html(m || 'Loading…') : `<div class="x-card mut" style="text-align:center">${esc(m || 'Loading…')}</div>`;
   const sel = (opts, v, attrs) => `<select ${attrs}>${opts.map(o => `<option value="${esc(o[0])}"${String(o[0]) === String(v) ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
@@ -94,9 +99,15 @@
   function loadHome() {
     return api('c2xHome').then(r => { H = r; ME = r.me; if (!V.tsel && H.templates.length) V.tsel = H.templates[0].id; if (V.sub === 'tpl' && !V.td) pickTpl(V.tsel); }).catch(fail);
   }
+  const dashArgs = () => ({ cls: V.cls === 'All' ? '' : V.cls, days: V.hd });
+  function loadRoles() {   // delegation list in the background: the dashboard is already on screen
+    if (!ME || !ME.manageAll || !DASH || DASH.mine) return Promise.resolve();
+    rolesBusy = true; render();
+    return api('c2xRoles').then(x => { ROLES = x; }).catch(() => { }).then(() => { rolesBusy = false; render(); });
+  }
   function loadDash() {
     DASH = null; render();
-    return api('c2xDash', { cls: V.cls === 'All' ? '' : V.cls, days: V.hd }).then(r => { DASH = r; return ME && ME.manageAll && !r.mine ? api('c2xRoles').then(x => { ROLES = x; }).catch(() => {}) : null; }).then(render).catch(fail);
+    return api('c2xDash', dashArgs()).then(r => { DASH = r; render(); return loadRoles(); }).catch(fail);
   }
   function loadJob(id) {
     return api('c2xJob', { jobId: id }).then(r => { JOB[id] = r; syncRow(r.job); return r; });
@@ -112,7 +123,7 @@
   function render() {
     if (!root) return;
     if (!H) { root.innerHTML = '<div class="cx">' + loading('Opening Consultancy…') + '</div>'; return; }
-    const nav = `<div class="x-nav" role="tablist">${subs().map(t => `<button class="${V.sub === t[0] ? 'on' : ''}" data-a="sub" data-i="${t[0]}" role="tab">${ic(t[2], 15)}${t[1]}</button>`).join('')}</div>`;
+    const nav = `<div class="x-nav" role="tablist">${subs().map(t => `<button class="${V.sub === t[0] ? 'on' : ''}" data-a="sub" data-i="${t[0]}" role="tab">${ic(t[2], 15)}${t[1]}</button>`).join('')}${updating ? '<span class="x-sm mut" id="cx-upd" style="align-self:center;margin-left:auto;padding:0 8px">Updating…</span>' : ''}</div>`;
     if (V.sub === 'proc') root.innerHTML = `<div class="cx">${nav}</div><div id="cx-proc"></div>`;   // the existing Procedures screen is mounted outside .cx so its own styles stay unchanged
     else root.innerHTML = `<div class="cx">${nav}${V.sub === 'dash' ? vDash() : V.sub === 'wo' ? vWos() : vTpl()}<div id="cx-dr">${vDr()}</div><div id="cx-md">${vMd()}</div></div>`;
     if (V.sub === 'proc' && window.QTSConsult && QTSConsult.mount) QTSConsult.mount($('cx-proc'));
@@ -174,7 +185,7 @@
     const vis = d.jobs.map(j => `<div class="pr"><div class="x-sm">${esc(j.client)} ${chip(LBL[j.cls], 'b')}</div><div class="x-bar"><i class="${j.visits && j.visitsUsed / j.visits > .8 ? '' : 'n'}" style="width:${j.visits ? Math.min(100, j.visitsUsed / j.visits * 100) : 0}%"></i></div><div class="x-sm"><b>${j.visitsUsed}/${j.visits}</b> visits</div></div>`).join('');
     const cv = d.classes.map(c => chip(c.label + ': ' + c.visitsUsed + '/' + c.visits, 'b')).join(' ');
     const clsT = money ? `<div class="tw"><table><thead><tr><th>Class</th><th>Orders</th><th>Booked</th><th>Invoiced</th></tr></thead><tbody>${d.classes.map(c => `<tr><td>${esc(c.label)}</td><td>${esc(c.orders)}</td><td>${short(c.booked)}</td><td>${short(c.revenue)}</td></tr>`).join('')}</tbody></table></div>` : '';
-    const del = ROLES && ME.manageAll ? `<div class="x-card"><h3>Delegation</h3><p class="mut x-sm" style="margin-top:0">Give a team member manager rights for one or more classes. Their dashboard and work orders change to those classes.</p><div class="tw"><table><tbody>${ROLES.members.map(m => `<tr><td><span class="av">${esc(ini(m.name))}</span> ${esc(m.name)}</td>${CLS.map(c => `<td><label class="x-row" style="gap:4px;flex-wrap:nowrap"><input type="checkbox" ${m.classes.includes(c) ? 'checked' : ''} data-f="del" data-e="${esc(m.email)}" data-c="${c}">${LBL[c]}</label></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>` : '';
+    const del = !ROLES && rolesBusy && ME.manageAll ? `<div class="x-card" id="cx-delload"><h3>Delegation</h3><p class="mut x-sm" style="margin:0">Loading…</p></div>` : ROLES && ME.manageAll ? `<div class="x-card"><h3>Delegation</h3><p class="mut x-sm" style="margin-top:0">Give a team member manager rights for one or more classes. Their dashboard and work orders change to those classes.</p><div class="tw"><table><tbody>${ROLES.members.map(m => `<tr><td><span class="av">${esc(ini(m.name))}</span> ${esc(m.name)}</td>${CLS.map(c => `<td><label class="x-row" style="gap:4px;flex-wrap:nowrap"><input type="checkbox" ${m.classes.includes(c) ? 'checked' : ''} data-f="del" data-e="${esc(m.email)}" data-c="${c}">${LBL[c]}</label></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>` : '';
     return `<div class="x-row" style="margin-bottom:10px"><h2 class="sp" style="margin:0">${ME.manageAll || ME.leader ? 'Consultancy dashboard' : 'Manager dashboard · ' + esc(ME.classes.map(c => LBL[c]).join(', '))}</h2><div class="x-chips" style="margin:0">${['All'].concat(d.scope.length > 1 ? d.scope : d.scope).map(c => `<button class="fc ${V.cls === c || (V.cls === 'All' && c === 'All') ? 'on' : ''}" data-a="dcls" data-i="${esc(c)}">${c === 'All' ? 'All classes' : esc(LBL[c] || c)}</button>`).join('')}</div></div>
     <div class="grid g5" style="margin-bottom:12px">${kp.map(x => `<div class="x-card kpi ${x[2]}"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('')}</div>
     <div class="grid g2"><div class="x-card"><h3>Progress vs plan</h3><div class="x-sm mut">Bar = actual, marker = planned completion today</div>${bars(rows) || '<span class="mut">No work orders yet.</span>'}</div><div class="x-card"><h3>Visits consumed vs allotted</h3><div style="margin-bottom:8px">${cv}</div>${vis}${clsT}</div></div>
@@ -446,14 +457,26 @@
   // ---------- bridge ----------
   function start() {
     root = $('tab-consultancy'); if (!root) return Promise.resolve();
-    root.hidden = false; document.body.classList.add('cx-on'); wire(); render();
+    root.hidden = false; document.body.classList.add('cx-on'); wire();
+    const c = H ? null : cacheRead();   // device cache: show the last result at once, then refresh
+    if (c) {
+      H = c.H; ME = c.ME; if (!V.sub) V.sub = isTeam() ? 'wo' : 'dash';
+      if (c.DASH && c.cls === V.cls && c.hd === V.hd) DASH = c.DASH;
+      if (!V.tsel && H.templates && H.templates.length) V.tsel = H.templates[0].id;
+    }
+    updating = !!H; render();
+    const wantDash = () => V.sub === 'dash' || (!V.sub && !(ME && isTeam()));   // Dash does not need Home: fire both together
+    const dp = wantDash() ? api('c2xDash', dashArgs()).catch(e => { fail(e); return null; }) : null;
     return loadHome().then(() => {
-      if (!ME) return;
+      updating = false;
+      if (!ME) { render(); return; }
       if (!V.sub) V.sub = isTeam() ? 'wo' : 'dash';
       if (V.sub === 'proc' && !ME.procedures) V.sub = 'wo';
-      if (V.sub === 'dash') return loadDash();
-      render();
-    }).then(() => { if (V.pending) { const p = V.pending; V.pending = ''; focusRef(p); } });
+      if (V.sub === 'dash') {
+        return (dp || api('c2xDash', dashArgs()).catch(e => { fail(e); return null; })).then(r => { if (r) DASH = r; render(); cacheWrite(); return loadRoles(); });
+      }
+      render(); cacheWrite();
+    }).catch(() => { updating = false; render(); }).then(() => { if (V.pending) { const p = V.pending; V.pending = ''; focusRef(p); } });
   }
   function focusRef(ref) {
     if (!H) { V.pending = ref; return; }
