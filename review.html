@@ -129,7 +129,7 @@
       if (it.bikeKm) rows.push(['Bike · ' + it.bikeKm + ' km', it.bike]);
       if (it.carKm) rows.push(['Car · ' + it.carKm + ' km', it.car]);
       if (it.publicTransport) rows.push(['Public transport', it.publicTransport]);
-      if (it.da) d.visits.forEach(function (v, i) { if (v.da) rows.push(['Daily allowance · visit ' + (i + 1) + ' · ₹' + amt(v.daRate) + ' × ' + v.daDays + ' day' + (v.daDays === 1 ? '' : 's'), v.da]); });
+      if (it.da) d.visits.forEach(function (v, i) { if (v.da) rows.push(['Daily allowance · visit ' + (i + 1) + ' · ₹' + amt(v.daRate) + ' × ' + v.daDays + ' working day' + (v.daDays === 1 ? '' : 's'), v.da]); });
       if (it.allowance && !it.da) rows.push(['Daily allowance · ' + [it.fullDays ? it.fullDays + ' full day × ₹' + it.rates.full : '', it.halfDays ? it.halfDays + ' half day × ₹' + it.rates.half : ''].filter(String).join(' + '), it.allowance]);
       if (it.overnight) rows.push(['Overnight stay · ' + it.nights + ' × ' + it.rates.night, it.overnight]);
       (d.oop || []).forEach(function (t) { rows.push(['Out-of-pocket: ' + t.details + (t.date ? ' (' + pretty(t.date) + ')' : ''), t.amount, t.files]); });

@@ -100,7 +100,8 @@
   function ccfg() { return S().claimsCfg || { currencies: ['INR', 'AED', 'USD'], modes: ['Bus', 'Train', 'Flight', 'Own car', 'Bike', 'Taxi', 'Other'], localModes: ['Bike', 'Car', 'Public transport'], heads: HEADS, full: 80, half: 40, night: 200, maxMB: 8, today: Q.today(), fyStart: fyStartOf(Q.today()), minDate: prevFy(Q.today()), advances: [] }; }
   var HEADS = [['toBoarding', 'Office / residence to boarding point'], ['travel', 'Travel'], ['arrivalToStay', 'Point of arrival to place of accommodation'], ['stayToWork', 'Accommodation to place of work'], ['stay', 'Accommodation'], ['meals', 'Meals'], ['local', 'Local travel (including travel for departure)'], ['oop', 'Other out-of-pocket expenses']];
   function heads() { return (ccfg().heads || HEADS).filter(function (h) { return h[0] !== 'da'; }); }   // daily allowance is a rate, not lines
-  function spanDays(a, b) { if (!a) return 0; var e = b && b >= a ? b : a; return dnum(e) - dnum(a) + 1; }
+  // QC-2/QC-3: daily allowance counts working days only (Mon–Sat); Sundays are skipped. 1 Jan 1970 (day 0) was a Thursday.
+  function workDays(a, b) { if (!a) return 0; var e = b && b >= a ? b : a, n = 0; for (var x = dnum(a); x <= dnum(e); x++) if ((x + 4) % 7 !== 0) n++; return n; }
   function fyStartOf(d) { var y = +d.slice(0, 4), m = +d.slice(5, 7); return (m >= 4 ? y : y - 1) + '-04-01'; }
   function prevFy(d) { return (+fyStartOf(d).slice(0, 4) - 1) + '-04-01'; }
   function today() { return Q.today(); }
@@ -187,7 +188,7 @@
       d.visits.forEach(function (v, i) {
         if (v.mode === 'Bike') bikeKm += num(v.km); else if (v.mode === 'Car') carKm += num(v.km);
         else if (v.mode === 'Public transport') v.tickets.forEach(function (t) { pub += num(t.amount); });
-        var days = spanDays(v.start, v.end), a = r2(num(v.daRate) * days); da += a; daList.push({ i: i, rate: num(v.daRate), days: days, amount: a });
+        var days = workDays(v.start, v.end), a = r2(num(v.daRate) * days); da += a; daList.push({ i: i, rate: num(v.daRate), days: days, amount: a, dated: !!v.start });
       });
       var oop = d.oop.reduce(function (s, t) { return s + num(t.amount); }, 0);
       out.items = { bikeKm: r2(bikeKm), carKm: r2(carKm), bike: bikeKm ? num(d.bikeAmount) : 0, car: carKm ? num(d.carAmount) : 0, pub: r2(pub), allowance: r2(da), daList: daList, oop: r2(oop) };
@@ -197,9 +198,9 @@
       out.trips = d.trips.map(function (t) {
         var tot = 0, by = {};
         heads().forEach(function (h) { by[h[0]] = r2((t.heads[h[0]] || []).reduce(function (s, x) { return s + num(x.amount); }, 0)); tot += by[h[0]]; });
-        var days = spanDays(t.start, t.end); by.da = r2(num(t.daRate) * days); tot += by.da;
+        var days = workDays(t.start, t.end); by.da = r2(num(t.daRate) * days); tot += by.da;
         addTo(out.claimed, t.currency || 'INR', tot);
-        return { total: r2(tot), by: by, currency: t.currency || 'INR', daDays: days };
+        return { total: r2(tot), by: by, currency: t.currency || 'INR', daDays: days, dated: !!t.start };
       });
     } else {
       out.claimed[d.currency || 'INR'] = num(d.amount);
@@ -365,7 +366,7 @@
         customersBox(p + '.customers', v.customers) +
         seg('Invoiceable to customer?', p + '.inv', v.inv, ['Yes', 'No']) +
         seg('Half day or full day', p + '.day', v.day, [['Half', 'Half day'], ['Full', 'Full day']]) +
-        '<label class="f" data-f="' + p + '.daRate"><span>Daily allowance (₹ per day, optional)</span><input data-p="' + p + '.daRate" inputmode="decimal" placeholder="Leave blank if none" value="' + esc(v.daRate) + '"><div class="hint" id="daL' + i + '"></div></label>' +
+        '<label class="f" data-f="' + p + '.daRate"><span>Daily allowance (₹ per working day, optional)</span><input data-p="' + p + '.daRate" inputmode="decimal" placeholder="Leave blank if none" value="' + esc(v.daRate) + '"><div class="hint" id="daL' + i + '"></div></label>' +
         seg('Mode of travel', p + '.mode', v.mode, c.localModes || ['Bike', 'Car', 'Public transport']);
       if (v.mode === 'Bike' || v.mode === 'Car') h += field('Kilometres travelled', p + '.km', v.km, 'text', { im: 'decimal', ph: 'e.g. 42' });
       if (v.mode === 'Public transport') h += '<div class="f"><span>Fare paid</span><div class="hint">A photo of the ticket, receipt or UPI screenshot is advisable.</div>' + linesBox(p + '.tickets', v.tickets, 'INR', { ph: 'e.g. Bus / metro / auto', attachLabel: 'Ticket', addLabel: 'Add another fare' }) + '</div>';
@@ -401,7 +402,7 @@
           (lines.length ? '<em data-ht="' + i + '.' + hd[0] + '">' + esc(money(ct.by[hd[0]], t.currency)) + '</em>' : '<small>+ add</small>') + '<small>' + (open ? '▴' : '▾') + '</small></button>' +
           (open ? '<div class="body">' + linesBox(p + '.heads.' + hd[0], lines, t.currency, { date: true, ph: headPh(hd[0]), addLabel: 'Add ' + hd[1].toLowerCase().replace(/\s*\(.*/, '') + ' line' }) + '</div>' : '') + '</div>';
       });
-      h += '<label class="f" data-f="' + p + '.daRate" style="margin-top:10px"><span>Daily allowance (' + esc(t.currency || 'INR') + ' per day, optional)</span><input data-p="' + p + '.daRate" inputmode="decimal" placeholder="Leave blank if none" value="' + esc(t.daRate) + '"><div class="hint" id="daT' + i + '"></div></label>';
+      h += '<label class="f" data-f="' + p + '.daRate" style="margin-top:10px"><span>Daily allowance (' + esc(t.currency || 'INR') + ' per working day, optional)</span><input data-p="' + p + '.daRate" inputmode="decimal" placeholder="Leave blank if none" value="' + esc(t.daRate) + '"><div class="hint" id="daT' + i + '"></div></label>';
       h += '</div><div class="sum"><table style="width:100%"><tr class="tot"><td>Trip ' + (i + 1) + ' total</td><td id="tripT' + i + '">' + esc(money(ct.total, t.currency)) + '</td></tr></table></div></div>';
     });
     h += '<button type="button" class="plus big" data-act="addTrip">+ Add another trip</button>';
@@ -441,8 +442,8 @@
       if (it.carKm) rows.push(['Car · ' + it.carKm + ' km', it.car, 'INR']);
       if (it.pub) rows.push(['Public transport', it.pub, 'INR']);
       it.daList.forEach(function (x) {
-        if (x.amount) rows.push(['Daily allowance · visit ' + (x.i + 1) + ' · ₹' + x.rate + ' × ' + x.days + ' day' + (x.days === 1 ? '' : 's'), x.amount, 'INR']);
-        var el = $('daL' + x.i); if (el) el.textContent = x.rate ? (x.days ? '₹' + x.rate + ' × ' + x.days + ' day' + (x.days === 1 ? '' : 's') + ' = ₹' + x.amount : 'Enter the visit dates to see the total.') : '';
+        if (x.amount) rows.push(['Daily allowance · visit ' + (x.i + 1) + ' · ₹' + x.rate + ' × ' + x.days + ' working day' + (x.days === 1 ? '' : 's'), x.amount, 'INR']);
+        var el = $('daL' + x.i); if (el) el.textContent = x.rate ? (x.days ? '₹' + x.rate + ' × ' + x.days + ' working day' + (x.days === 1 ? '' : 's') + ' (Mon–Sat) = ₹' + x.amount : x.dated ? 'No working days in these dates (Sundays are not counted).' : 'Enter the visit dates to see the total.') : '';
       });
       if (it.oop) rows.push(['Out-of-pocket', it.oop, 'INR']);
       if ($('kmCard')) {
@@ -451,7 +452,7 @@
       }
     } else if (d.kind === 'outstation') {
       cc.trips.forEach(function (t, i) { rows.push(['Trip ' + (i + 1) + (d.trips[i].location ? ' · ' + d.trips[i].location : ''), t.total, t.currency]); var el = $('tripT' + i); if (el) el.textContent = money(t.total, t.currency);
-        var dl = $('daT' + i), rt = num(d.trips[i].daRate); if (dl) dl.textContent = rt ? (t.daDays ? money(rt, t.currency) + ' × ' + t.daDays + ' day' + (t.daDays === 1 ? '' : 's') + ' = ' + money(t.by.da, t.currency) : 'Enter the trip dates to see the total.') : '';
+        var dl = $('daT' + i), rt = num(d.trips[i].daRate); if (dl) dl.textContent = rt ? (t.daDays ? money(rt, t.currency) + ' × ' + t.daDays + ' working day' + (t.daDays === 1 ? '' : 's') + ' (Mon–Sat) = ' + money(t.by.da, t.currency) : t.dated ? 'No working days in these dates (Sundays are not counted).' : 'Enter the trip dates to see the total.') : '';
         heads().forEach(function (hd) { var em = root.querySelector('[data-ht="' + i + '.' + hd[0] + '"]'); if (em) em.textContent = money(t.by[hd[0]], t.currency); }); });
     }
     var sum = $('clSum');
