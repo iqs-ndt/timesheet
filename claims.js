@@ -37,6 +37,7 @@
     '.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two .f{margin-bottom:10px}' +
     '.seg{display:flex;gap:6px;border-radius:10px}.seg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 6px;font-weight:700;font-size:14px;color:var(--navy)}' +
     '.seg button.on{background:var(--navy);border-color:var(--navy);color:#fff}' +
+    '.f:empty{display:none}.daoff{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}.daoff button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 7px;font-size:12.5px;color:var(--navy)}.daoff button.on{background:#fff1e6;border-color:#d9822b;color:#9a4d00;text-decoration:line-through}' +
     '.cust{display:flex;gap:6px;margin-bottom:6px}.cust input{flex:1}.x{border:1px solid var(--line);background:#fff;color:#a33;border-radius:9px;width:40px;flex:none;font-size:17px}' +
     '.plus{border:1px dashed #9fb3c4;background:#f8fafc;color:var(--teal2);border-radius:9px;padding:8px 12px;font-weight:700;font-size:14px;width:100%}' +
     '.plus.big{padding:12px;font-size:15px;margin-bottom:12px;background:#fff}' +
@@ -101,7 +102,18 @@
   var HEADS = [['toBoarding', 'Office / residence to boarding point'], ['travel', 'Travel'], ['arrivalToStay', 'Point of arrival to place of accommodation'], ['stayToWork', 'Accommodation to place of work'], ['stay', 'Accommodation'], ['meals', 'Meals'], ['local', 'Local travel (including travel for departure)'], ['oop', 'Other out-of-pocket expenses']];
   function heads() { return (ccfg().heads || HEADS).filter(function (h) { return h[0] !== 'da'; }); }   // daily allowance is a rate, not lines
   // QC-2/QC-3: daily allowance counts working days only (Mon–Sat); Sundays are skipped. 1 Jan 1970 (day 0) was a Thursday.
-  function workDays(a, b) { if (!a) return 0; var e = b && b >= a ? b : a, n = 0; for (var x = dnum(a); x <= dnum(e); x++) if ((x + 4) % 7 !== 0) n++; return n; }
+  function workDates(a, b) { if (!a) return []; var e = b && b >= a ? b : a, out = []; for (var x = dnum(a); x <= dnum(e) && out.length < 400; x++) if ((x + 4) % 7 !== 0) out.push(new Date(x * 864e5).toISOString().slice(0, 10)); return out; }
+  function workDays(a, b) { return workDates(a, b).length; }
+  // holidays the employee picked (Mon–Sat dates inside the range) are left out of the allowance; the server keeps the same rule (daOff_)
+  function offIn(off, a, b) { var w = workDates(a, b); return (off || []).filter(function (x, i, arr) { return w.indexOf(x) >= 0 && arr.indexOf(x) === i; }); }
+  function daDaysOf(o) { return workDays(o.start, o.end) - offIn(o.daOff, o.start, o.end).length; }
+  function offBox(path, o) {
+    var w = workDates(o.start, o.end), off = o.daOff || [];
+    if (!num(o.daRate) || !w.length) return '';
+    return '<span>Any holidays in these dates? Tap them to leave them out of the allowance</span><div class="daoff">' + w.map(function (x) {
+      return '<button type="button" data-act="daOff" data-path="' + path + '" data-v="' + x + '" class="' + (off.indexOf(x) >= 0 ? 'on' : '') + '">' + esc(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][(dnum(x) + 4) % 7] + ' ' + pretty(x)) + '</button>';
+    }).join('') + '</div>';
+  }
   function fyStartOf(d) { var y = +d.slice(0, 4), m = +d.slice(5, 7); return (m >= 4 ? y : y - 1) + '-04-01'; }
   function prevFy(d) { return (+fyStartOf(d).slice(0, 4) - 1) + '-04-01'; }
   function today() { return Q.today(); }
@@ -156,10 +168,10 @@
 
   // ---------- new drafts ----------
   function newVisit(prev) {
-    return { id: uid(), start: '', end: '', tStart: '', tEnd: '', location: prev ? prev.location : '', purpose: '', customers: [''], inv: '', day: '', mode: prev ? prev.mode : '', km: '', tickets: [newLine()], overnight: 'No', nights: 1, daRate: '' };
+    return { id: uid(), start: '', end: '', tStart: '', tEnd: '', location: prev ? prev.location : '', purpose: '', customers: [''], inv: '', day: '', mode: prev ? prev.mode : '', km: '', tickets: [newLine()], overnight: 'No', nights: 1, daRate: '', daOff: [] };
   }
   function newLine() { return { id: uid(), date: '', details: '', amount: '', files: [] }; }
-  function newTrip() { var h = {}; heads().forEach(function (x) { h[x[0]] = []; }); return { id: uid(), start: '', end: '', location: '', purpose: '', customers: [''], inv: '', currency: 'INR', heads: h, open: {}, daRate: '' }; }
+  function newTrip() { var h = {}; heads().forEach(function (x) { h[x[0]] = []; }); return { id: uid(), start: '', end: '', location: '', purpose: '', customers: [''], inv: '', currency: 'INR', heads: h, open: {}, daRate: '', daOff: [] }; }
   function create(kind) {
     var d = { id: uid(), kind: kind, createdAt: Date.now(), updatedAt: Date.now(), note: '', advances: [] };
     if (kind === 'local') { d.visits = [newVisit()]; d.bikeAmount = ''; d.carAmount = ''; d.oop = []; }
@@ -173,9 +185,9 @@
     d.id = uid(); d.no = rec.no; d.createdAt = Date.now(); d.updatedAt = Date.now();
     if (rec.kind === 'advance') { d.kind = 'advance'; d.amount = String(src.amount || ''); }
     delete d.calc; delete d.from; delete d.to; delete d.prevFY;
-    (d.visits || []).forEach(function (v) { v.id = uid(); v.km = v.km ? String(v.km) : ''; v.daRate = v.daRate ? String(v.daRate) : ''; delete v.da; delete v.daDays; (v.tickets || []).forEach(function (t) { t.id = uid(); }); if (!v.tickets || !v.tickets.length) v.tickets = [newLine()]; });
+    (d.visits || []).forEach(function (v) { v.id = uid(); v.km = v.km ? String(v.km) : ''; v.daRate = v.daRate ? String(v.daRate) : ''; v.daOff = Array.isArray(v.daOff) ? v.daOff.slice() : []; delete v.da; delete v.daDays; (v.tickets || []).forEach(function (t) { t.id = uid(); }); if (!v.tickets || !v.tickets.length) v.tickets = [newLine()]; });
     (d.oop || []).forEach(function (t) { t.id = uid(); });
-    (d.trips || []).forEach(function (t) { t.id = uid(); t.open = {}; t.daRate = t.daRate ? String(t.daRate) : ''; if (t.heads) delete t.heads.da; delete t.daDays; heads().forEach(function (h) { t.heads[h[0]] = (t.heads[h[0]] || []).map(function (x) { x.id = uid(); return x; }); }); });
+    (d.trips || []).forEach(function (t) { t.id = uid(); t.open = {}; t.daRate = t.daRate ? String(t.daRate) : ''; t.daOff = Array.isArray(t.daOff) ? t.daOff.slice() : []; if (t.heads) delete t.heads.da; delete t.daDays; heads().forEach(function (h) { t.heads[h[0]] = (t.heads[h[0]] || []).map(function (x) { x.id = uid(); return x; }); }); });
     if (d.kind === 'local') { d.bikeAmount = String(src.bikeAmount || ''); d.carAmount = String(src.carAmount || ''); }
     return d;
   }
@@ -188,7 +200,7 @@
       d.visits.forEach(function (v, i) {
         if (v.mode === 'Bike') bikeKm += num(v.km); else if (v.mode === 'Car') carKm += num(v.km);
         else if (v.mode === 'Public transport') v.tickets.forEach(function (t) { pub += num(t.amount); });
-        var days = workDays(v.start, v.end), a = r2(num(v.daRate) * days); da += a; daList.push({ i: i, rate: num(v.daRate), days: days, amount: a, dated: !!v.start });
+        var days = daDaysOf(v), a = r2(num(v.daRate) * days); da += a; daList.push({ i: i, rate: num(v.daRate), days: days, amount: a, dated: !!v.start, off: offIn(v.daOff, v.start, v.end).length });
       });
       var oop = d.oop.reduce(function (s, t) { return s + num(t.amount); }, 0);
       out.items = { bikeKm: r2(bikeKm), carKm: r2(carKm), bike: bikeKm ? num(d.bikeAmount) : 0, car: carKm ? num(d.carAmount) : 0, pub: r2(pub), allowance: r2(da), daList: daList, oop: r2(oop) };
@@ -198,9 +210,9 @@
       out.trips = d.trips.map(function (t) {
         var tot = 0, by = {};
         heads().forEach(function (h) { by[h[0]] = r2((t.heads[h[0]] || []).reduce(function (s, x) { return s + num(x.amount); }, 0)); tot += by[h[0]]; });
-        var days = workDays(t.start, t.end); by.da = r2(num(t.daRate) * days); tot += by.da;
+        var days = daDaysOf(t); by.da = r2(num(t.daRate) * days); tot += by.da;
         addTo(out.claimed, t.currency || 'INR', tot);
-        return { total: r2(tot), by: by, currency: t.currency || 'INR', daDays: days, dated: !!t.start };
+        return { total: r2(tot), by: by, currency: t.currency || 'INR', daDays: days, dated: !!t.start, off: offIn(t.daOff, t.start, t.end).length };
       });
     } else {
       out.claimed[d.currency || 'INR'] = num(d.amount);
@@ -366,7 +378,7 @@
         customersBox(p + '.customers', v.customers) +
         seg('Invoiceable to customer?', p + '.inv', v.inv, ['Yes', 'No']) +
         seg('Half day or full day', p + '.day', v.day, [['Half', 'Half day'], ['Full', 'Full day']]) +
-        '<label class="f" data-f="' + p + '.daRate"><span>Daily allowance (₹ per working day, optional)</span><input data-p="' + p + '.daRate" inputmode="decimal" placeholder="Leave blank if none" value="' + esc(v.daRate) + '"><div class="hint" id="daL' + i + '"></div></label>' +
+        '<label class="f" data-f="' + p + '.daRate"><span>Daily allowance (₹ per working day, optional)</span><input data-p="' + p + '.daRate" inputmode="decimal" placeholder="Leave blank if none" value="' + esc(v.daRate) + '"><div class="hint" id="daL' + i + '"></div></label>' + '<div class="f" id="daOffL' + i + '">' + offBox(p + '.daOff', v) + '</div>' +
         seg('Mode of travel', p + '.mode', v.mode, c.localModes || ['Bike', 'Car', 'Public transport']);
       if (v.mode === 'Bike' || v.mode === 'Car') h += field('Kilometres travelled', p + '.km', v.km, 'text', { im: 'decimal', ph: 'e.g. 42' });
       if (v.mode === 'Public transport') h += '<div class="f"><span>Fare paid</span><div class="hint">A photo of the ticket, receipt or UPI screenshot is advisable.</div>' + linesBox(p + '.tickets', v.tickets, 'INR', { ph: 'e.g. Bus / metro / auto', attachLabel: 'Ticket', addLabel: 'Add another fare' }) + '</div>';
@@ -402,7 +414,7 @@
           (lines.length ? '<em data-ht="' + i + '.' + hd[0] + '">' + esc(money(ct.by[hd[0]], t.currency)) + '</em>' : '<small>+ add</small>') + '<small>' + (open ? '▴' : '▾') + '</small></button>' +
           (open ? '<div class="body">' + linesBox(p + '.heads.' + hd[0], lines, t.currency, { date: true, ph: headPh(hd[0]), addLabel: 'Add ' + hd[1].toLowerCase().replace(/\s*\(.*/, '') + ' line' }) + '</div>' : '') + '</div>';
       });
-      h += '<label class="f" data-f="' + p + '.daRate" style="margin-top:10px"><span>Daily allowance (' + esc(t.currency || 'INR') + ' per working day, optional)</span><input data-p="' + p + '.daRate" inputmode="decimal" placeholder="Leave blank if none" value="' + esc(t.daRate) + '"><div class="hint" id="daT' + i + '"></div></label>';
+      h += '<label class="f" data-f="' + p + '.daRate" style="margin-top:10px"><span>Daily allowance (' + esc(t.currency || 'INR') + ' per working day, optional)</span><input data-p="' + p + '.daRate" inputmode="decimal" placeholder="Leave blank if none" value="' + esc(t.daRate) + '"><div class="hint" id="daT' + i + '"></div></label>' + '<div class="f" id="daOffT' + i + '">' + offBox(p + '.daOff', t) + '</div>';
       h += '</div><div class="sum"><table style="width:100%"><tr class="tot"><td>Trip ' + (i + 1) + ' total</td><td id="tripT' + i + '">' + esc(money(ct.total, t.currency)) + '</td></tr></table></div></div>';
     });
     h += '<button type="button" class="plus big" data-act="addTrip">+ Add another trip</button>';
@@ -443,7 +455,8 @@
       if (it.pub) rows.push(['Public transport', it.pub, 'INR']);
       it.daList.forEach(function (x) {
         if (x.amount) rows.push(['Daily allowance · visit ' + (x.i + 1) + ' · ₹' + x.rate + ' × ' + x.days + ' working day' + (x.days === 1 ? '' : 's'), x.amount, 'INR']);
-        var el = $('daL' + x.i); if (el) el.textContent = x.rate ? (x.days ? '₹' + x.rate + ' × ' + x.days + ' working day' + (x.days === 1 ? '' : 's') + ' (Mon–Sat) = ₹' + x.amount : x.dated ? 'No working days in these dates (Sundays are not counted).' : 'Enter the visit dates to see the total.') : '';
+        var ob = $('daOffL' + x.i), ohtml = offBox('visits.' + x.i + '.daOff', d.visits[x.i]); if (ob && ob.dataset.h !== ohtml) { ob.innerHTML = ohtml; ob.dataset.h = ohtml; }
+        var el = $('daL' + x.i); if (el) el.textContent = x.rate ? (x.days ? '₹' + x.rate + ' × ' + x.days + ' working day' + (x.days === 1 ? '' : 's') + ' (Mon–Sat' + (x.off ? ', ' + x.off + ' holiday' + (x.off === 1 ? '' : 's') + ' left out' : '') + ') = ₹' + x.amount : x.dated ? 'No working days in these dates (Sundays are not counted).' : 'Enter the visit dates to see the total.') : '';
       });
       if (it.oop) rows.push(['Out-of-pocket', it.oop, 'INR']);
       if ($('kmCard')) {
@@ -452,7 +465,8 @@
       }
     } else if (d.kind === 'outstation') {
       cc.trips.forEach(function (t, i) { rows.push(['Trip ' + (i + 1) + (d.trips[i].location ? ' · ' + d.trips[i].location : ''), t.total, t.currency]); var el = $('tripT' + i); if (el) el.textContent = money(t.total, t.currency);
-        var dl = $('daT' + i), rt = num(d.trips[i].daRate); if (dl) dl.textContent = rt ? (t.daDays ? money(rt, t.currency) + ' × ' + t.daDays + ' working day' + (t.daDays === 1 ? '' : 's') + ' (Mon–Sat) = ' + money(t.by.da, t.currency) : t.dated ? 'No working days in these dates (Sundays are not counted).' : 'Enter the trip dates to see the total.') : '';
+        var tb = $('daOffT' + i), thtml = offBox('trips.' + i + '.daOff', d.trips[i]); if (tb && tb.dataset.h !== thtml) { tb.innerHTML = thtml; tb.dataset.h = thtml; }
+        var dl = $('daT' + i), rt = num(d.trips[i].daRate); if (dl) dl.textContent = rt ? (t.daDays ? money(rt, t.currency) + ' × ' + t.daDays + ' working day' + (t.daDays === 1 ? '' : 's') + ' (Mon–Sat' + (t.off ? ', ' + t.off + ' holiday' + (t.off === 1 ? '' : 's') + ' left out' : '') + ') = ' + money(t.by.da, t.currency) : t.dated ? 'No working days in these dates (Sundays are not counted).' : 'Enter the trip dates to see the total.') : '';
         heads().forEach(function (hd) { var em = root.querySelector('[data-ht="' + i + '.' + hd[0] + '"]'); if (em) em.textContent = money(t.by[hd[0]], t.currency); }); });
     }
     var sum = $('clSum');
@@ -588,6 +602,7 @@
       case 'attach': return pickFiles(t.dataset.path);
       case 'rmFile': var fs = getP(d, t.dataset.path), fr = fs[+t.dataset.i]; if (fr.lid && !fr.id) delFile(fr.lid); fs.splice(+t.dataset.i, 1); save(); rerender(); return;
       case 'openFile': return openFile(getP(d, t.dataset.path)[+t.dataset.i]);
+      case 'daOff': var po = t.dataset.path.replace(/\.daOff$/, ''), ow = getP(d, po), xv = t.dataset.v; ow.daOff = (ow.daOff || []).filter(function (x) { return x !== xv; }); if (!t.classList.contains('on')) ow.daOff.push(xv); ow.daOff.sort(); save(); updateLive(); return;
       case 'ts': return toggleTs();
       case 'tsAdd': return tsAdd();
       case 'switchKind': return switchSettleKind();
@@ -717,10 +732,10 @@
     if (d.kind === 'advance') return { no: d.no || '', start: d.start, end: d.end || d.start, location: d.location, customers: d.customers, mode: d.mode, modeOther: d.modeOther, purpose: d.purpose, inv: d.inv, currency: d.currency, amount: d.amount, note: d.note };
     var o = { no: d.no || '', kind: d.kind, note: d.note, advances: d.advances || [] };
     if (d.kind === 'local') {
-      o.visits = d.visits.filter(function (v) { return !(oopAny(d) && blankVisit(v)); }).map(function (v) { return { start: v.start, end: v.end || v.start, tStart: v.tStart, tEnd: v.tEnd, location: v.location, purpose: v.purpose, customers: v.customers, inv: v.inv, day: v.day, mode: v.mode, km: v.km, tickets: v.mode === 'Public transport' ? lines(v.tickets) : [], overnight: v.overnight || 'No', nights: v.nights, daRate: v.daRate }; });
+      o.visits = d.visits.filter(function (v) { return !(oopAny(d) && blankVisit(v)); }).map(function (v) { return { start: v.start, end: v.end || v.start, tStart: v.tStart, tEnd: v.tEnd, location: v.location, purpose: v.purpose, customers: v.customers, inv: v.inv, day: v.day, mode: v.mode, km: v.km, tickets: v.mode === 'Public transport' ? lines(v.tickets) : [], overnight: v.overnight || 'No', nights: v.nights, daRate: v.daRate, daOff: v.daRate ? offIn(v.daOff, v.start, v.end || v.start) : [] }; });
       o.bikeAmount = d.bikeAmount; o.carAmount = d.carAmount; o.oop = lines(d.oop);
     } else {
-      o.trips = d.trips.map(function (t) { var h = {}; heads().forEach(function (x) { h[x[0]] = lines(t.heads[x[0]]); }); return { start: t.start, end: t.end || t.start, location: t.location, purpose: t.purpose, customers: t.customers, inv: t.inv, currency: t.currency, heads: h, daRate: t.daRate }; });
+      o.trips = d.trips.map(function (t) { var h = {}; heads().forEach(function (x) { h[x[0]] = lines(t.heads[x[0]]); }); return { start: t.start, end: t.end || t.start, location: t.location, purpose: t.purpose, customers: t.customers, inv: t.inv, currency: t.currency, heads: h, daRate: t.daRate, daOff: t.daRate ? offIn(t.daOff, t.start, t.end || t.start) : [] }; });
     }
     return o;
   }
