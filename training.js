@@ -57,7 +57,8 @@
     '.tr-cal .n{font-size:12px;font-weight:700;color:var(--ink);display:flex;justify-content:space-between}.tr-cal .d.today .n b{background:var(--orange);color:#fff;border-radius:99px;padding:0 6px}' +
     '.tr-cal .n i{font-style:normal;color:var(--muted);font-weight:400;opacity:0;font-size:11px}.tr-cal .d:hover .n i{opacity:1}' +
     '.tr-cal .c{display:block;margin-top:3px;border-radius:6px;padding:2px 6px;font-size:11.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}' +
-    '.tr-cal .c.x{opacity:.45;text-decoration:line-through}.tr-cal .c.cont{border-top-left-radius:0;border-bottom-left-radius:0;opacity:.88}' +
+    '.tr-cal .xs{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}.tr-cal .xd{width:9px;height:9px;border-radius:50%;opacity:.45;cursor:pointer;box-shadow:0 0 0 1px #fff,0 0 0 2px rgba(0,0,0,.12)}.tr-cal .xd:hover{opacity:1;transform:scale(1.3)}' +
+    '.tr-cal .c.cont{border-top-left-radius:0;border-bottom-left-radius:0;opacity:.88}' +
     '@media (max-width:700px){.tr-cal .n i{display:none}.tr-cal .d{min-height:64px;padding:2px}.tr-cal .c{font-size:10px;padding:1px 3px}.tr-cal .c span{display:none}}' +
     '.tr-calhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.tr-calhead h3{margin:0;min-width:150px}' +
     '.tr-seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.tr-seg button{border:0;background:#fff;padding:6px 12px;font-weight:700;font-size:13px;color:var(--muted)}.tr-seg button.on{background:var(--teal);color:#fff}' +
@@ -172,14 +173,19 @@
     for (var i = 0; i < 42; i++) {
       var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), ds = iso(d), dow = (d.getDay() + 6) % 7;
       if (i >= 35 && d.getMonth() !== mo) break;
-      var chips = bs.filter(function (b) { return b.start <= ds && (b.end || b.start) >= ds; }).sort(function (p, q) { return p.start < q.start ? -1 : p.start > q.start ? 1 : (p.batchNo < q.batchNo ? -1 : 1); }).map(function (b) {
+      var dayB = bs.filter(function (b) { return b.start <= ds && (b.end || b.start) >= ds; });
+      // TR-1: a cancelled batch is one small faded dot on its start day only, not a full band
+      var dots = dayB.filter(function (b) { return b.stage === 'Cancelled' && b.start === ds; }).map(function (b) {
+        return '<span class="xd" style="background:' + ccol(b.courseCode) + '" data-act="openbatch" data-b="' + esc(b.batchNo) + '" title="' + esc('Cancelled · ' + b.batchNo + ' · ' + b.course + ' · ' + (b.client || 'Open batch') + ' · ' + b.dates) + '"></span>';
+      }).join('');
+      var chips = dayB.filter(function (b) { return b.stage !== 'Cancelled'; }).sort(function (p, q) { return p.start < q.start ? -1 : p.start > q.start ? 1 : (p.batchNo < q.batchNo ? -1 : 1); }).map(function (b) {
         var cont = b.start < ds && dow !== 0;
-        return '<span class="c' + (b.stage === 'Cancelled' ? ' x' : '') + (cont ? ' cont' : '') + '" style="background:' + ccol(b.courseCode) + '" data-act="openbatch" data-b="' + esc(b.batchNo) + '" title="' + esc(b.batchNo + ' · ' + (b.companyName || '') + ' · ' + b.course + (b.subject ? ' · ' + b.subject : '') + ' · ' + (b.client || 'Open batch') + ' · ' + b.dates + ' · ' + b.stage) + '">' +
+        return '<span class="c' + (cont ? ' cont' : '') + '" style="background:' + ccol(b.courseCode) + '" data-act="openbatch" data-b="' + esc(b.batchNo) + '" title="' + esc(b.batchNo + ' · ' + (b.companyName || '') + ' · ' + b.course + (b.subject ? ' · ' + b.subject : '') + ' · ' + (b.client || 'Open batch') + ' · ' + b.dates + ' · ' + b.stage) + '">' +
           esc(b.courseCode || '') + '<span>' + (b.client ? ' · ' + esc(b.client) : b.kind === 'Open' ? ' · Open' : '') + '</span></span>';
       }).join('');
-      cells += '<div class="d' + (d.getMonth() !== mo ? ' out' : '') + (dow === 6 ? ' we' : '') + (ds === today ? ' today' : '') + '" data-act="calday" data-d="' + ds + '" title="Plan a new batch starting ' + esc(pretty(ds)) + '"><div class="n"><b>' + d.getDate() + '</b><i>+ batch</i></div>' + chips + '</div>';
+      cells += '<div class="d' + (d.getMonth() !== mo ? ' out' : '') + (dow === 6 ? ' we' : '') + (ds === today ? ' today' : '') + '" data-act="calday" data-d="' + ds + '" title="Plan a new batch starting ' + esc(pretty(ds)) + '"><div class="n"><b>' + d.getDate() + '</b><i>+ batch</i></div>' + chips + (dots ? '<div class="xs">' + dots + '</div>' : '') + '</div>';
     }
-    return h + '<div class="tr-cal">' + cells + '</div><p class="tr-muted" style="margin:8px 0 0">Click a date to plan a new batch starting that day. Click a coloured bar to open the batch.</p></div>';
+    return h + '<div class="tr-cal">' + cells + '</div><p class="tr-muted" style="margin:8px 0 0">Click a date to plan a new batch starting that day. Click a coloured bar to open the batch. Faded dots are cancelled batches.</p></div>';
   }
   function batchTable(list) {
     if (!list || !list.length) return '<div class="tr-empty">No batches. Click a date on the calendar to plan one.</div>';
