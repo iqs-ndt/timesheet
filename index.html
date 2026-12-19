@@ -1044,6 +1044,12 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
     if (e && e.state === 'synced') { cls = 'n-ok'; msg = '✓ Submitted' + (e.updatedAt ? ' · ' + stamp(e.updatedAt) : '') + '. Change anything and submit again to update it.'; }
     else if (e && e.state === 'pending') { cls = 'n-wait'; msg = navigator.onLine ? 'Sending…' : 'Saved on this device. It will be sent automatically when you are back online.'; }
     else if (e && e.state === 'error') { cls = 'n-err'; msg = 'Could not submit: ' + (e.error || 'error') + ''; }
+    else if (e && e.state === 'draft' && e.srvAt) {
+      n.className = 'notice n-wait show';
+      n.innerHTML = 'This day was already submitted from another device (' + esc(stamp(e.srvAt)) + '). This device has a draft with later changes: tap Submit day to replace it, or <button type="button" class="cobtn alt" id="useSrv">Use submitted version</button>';
+      $('useSrv').onclick = function () { delete S.entries[cur]; persist(); openDate(cur); };
+      return;
+    }
     else if (e && e.state === 'draft') { cls = 'n-draft'; msg = 'Draft saved on this device. Tap Submit day when you are done.'; }
     else if (cur === today() && nowHHMM() >= cfg().reminderAt) { cls = 'n-nudge'; msg = 'Wrapping up? It takes about 2 minutes. Write a few words per slot.'; }
     else if (cur < today()) { cls = 'n-draft'; msg = 'Nothing submitted for this day yet.'; }
@@ -1121,19 +1127,46 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
     if (d > today()) d = today(); if (d < minDay()) d = minDay();
     cur = d; renderLog(); renderSide(); window.scrollTo(0, 0);
     if (navigator.onLine && (coReason(d) || (entry(d) && normType(entry(d).type) === 'Comp Off'))) coRefresh();
+    pull(d);
+  }
+
+  // QT-1: a draft left on this device must not hide a day that was submitted from another device.
+  // The server copy wins when the draft is empty or was last edited before that submission;
+  // a draft with later edits is kept, and the notice offers the submitted version.
+  function srvTime(iso) { var t = Date.parse(iso || ''); return isNaN(t) ? 0 : t; }
+  function blankLocal(e) { return !!e && !isOff(e.type) && !filledCount(normalize(e)) && !String(e.summary || '').trim() && !(e.work || []).some(function (w) { return Number(w.md) || String(w.note || '').trim(); }); }
+  function draftStale(loc, srvAt) {
+    if (!loc || loc.state !== 'draft' || !srvAt) return false;
+    if (blankLocal(loc)) return true;
+    var t = srvTime(srvAt);
+    return t > 0 && (!loc.editedAt || loc.editedAt <= t);
+  }
+  function pull(d) {
     var local = entry(d);
-    if (!navigator.onLine || (local && (local.state === 'draft' || local.state === 'pending'))) return;
-    var asked = d;
-    api('get', { date: d }).then(function (r) {
+    if (!navigator.onLine || (local && local.state === 'pending')) return Promise.resolve();
+    var asked = d, askedEdit = local && local.state === 'draft' ? local.editedAt : null;
+    return api('get', { date: d }).then(function (r) {
       var now = entry(asked);
-      if (now && now.state !== 'synced' && now.state !== 'error') return; // user started typing meanwhile
+      if (now && now.state === 'draft') {
+        if (now.editedAt !== askedEdit) return;                      // user typed meanwhile
+        if (!r.entry || !r.entry.updatedAt) { if (now.srvAt) { delete now.srvAt; persist(); } return; }
+        if (!draftStale(now, r.entry.updatedAt)) {                   // newer edits here: keep them, say so
+          var other = srvTime(r.entry.updatedAt) > srvTime(now.updatedAt);  // not just this device's own last submit
+          if (other && now.srvAt !== r.entry.updatedAt) { now.srvAt = r.entry.updatedAt; persist(); }
+          else if (!other && now.srvAt) { delete now.srvAt; persist(); }
+          if (cur === asked && tab === 'log') renderNotice();
+          return;
+        }
+      } else if (now && now.state !== 'synced' && now.state !== 'error') return; // user started typing meanwhile
       if (r.entry) { var re = r.entry; S.entries[asked] = { type: normType(re.type), half: re.half || '', workType: re.workType || '', block: re.block || 120, map: re.map || {}, dayText: re.dayText || '', invoiceable: re.invoiceable || '', work: Array.isArray(re.work) ? re.work : undefined, manDays: re.manDays || '', client: re.client || '', lunch: re.lunch || LC().start, summary: re.summary, updatedAt: re.updatedAt, hours: re.hours, coAgainst: re.coAgainst || (normType(re.type) === 'Comp Off' && coLegacy(asked) ? 'pre' : ''), state: 'synced' }; }
       else if (now && now.state === 'synced') delete S.entries[asked];
       persist();
       delete openGroups['early' + asked]; delete openGroups['late' + asked]; delete openGroups['night' + asked];
-      if (cur === asked && tab === 'log') renderLog();
+      if (cur === asked && tab === 'log') renderLog(); else if (tab === 'hist') renderHist();
+      renderSide();
     }).catch(function () {});
   }
+
 
   // ---------- submit & sync ----------
   function submit() {
@@ -1158,7 +1191,7 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
     if (coNeeded(e) && !e.coAgainst) { var av0 = coAvail(cur, e.half ? 0.5 : 1); e.coAgainst = av0.length ? av0[0].no : 'pre'; }
     if (entry(cur) && entry(cur).state === 'synced') return toast('Already submitted. Edit something to update it.');
     var x = S.entries[cur] || (S.entries[cur] = e);
-    x.state = 'pending'; x.editedAt = Date.now(); persist();
+    x.state = 'pending'; x.editedAt = Date.now(); delete x.srvAt; persist();
     renderLog(); renderPill();
     if (!navigator.onLine) toast('Saved offline. It will send when you are connected.');
     sync(true);
@@ -1203,6 +1236,16 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
     api('history').then(function (r) {
       var h = {}; r.history.forEach(function (e) { h[e.date] = e; });
       S.history = h; persist(); renderSide();
+      // QT-1: drafts on this device for days submitted elsewhere
+      var chk = Promise.resolve(), dropCur = false;
+      Object.keys(S.entries).forEach(function (d) {
+        var loc = S.entries[d];
+        if (!h[d] || !loc || loc.state !== 'draft') return;
+        if (draftStale(loc, h[d].updatedAt)) { delete S.entries[d]; if (d === cur) dropCur = true; return; }
+        chk = chk.then(function () { return pull(d); });
+      });
+      persist(); chk.then(function () { if (tab === 'hist') renderHist(); }).catch(function () {});
+      if (dropCur && tab === 'log') openDate(cur);
       // refresh local synced copies that may have been changed on another device
       if (tab === 'hist') renderHist(); else if (tab === 'co') renderCo();
     }).catch(function () {});
@@ -1608,7 +1651,7 @@ header{background:rgba(249,249,251,.86);-webkit-backdrop-filter:saturate(180%) b
   }
   function sideInit() {
     sideHeader(); renderSide(); sideLoad(true);
-    if (wide()) loadHistory();
+    loadHistory();
     window.addEventListener('resize', function () { sideHeader(); renderSide(); });
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') sideLoad(); });
     document.addEventListener('focusin', function (ev) { var t = ev.target; if (t && t.tagName === 'TEXTAREA' && t.closest && t.closest('.slot')) lastSlotTa = t; });
