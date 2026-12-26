@@ -120,19 +120,21 @@
   function setJob(r) { JOB[r.job.id] = r; syncRow(r.job); if (r.newlyReady && r.newlyReady.length) toast('Stage ' + (r.newlyReady[0].idx + 1) + ' (' + r.newlyReady[0].pct + '%) is now ready to invoice. A reminder goes out if it is not raised in 36 hours.'); }
 
   // ---------- layout ----------
-  function subs() { const l = [['dash', 'Dashboard', 'dash'], ['wo', 'Work orders', 'wo'], ['tpl', 'Templates', 'tpl']]; if (ME && ME.procedures) l.push(['proc', 'Procedures', 'proc']); return l; }
+  function subs() { const l = [['dash', 'Dashboard', 'dash'], ['wo', 'Work orders', 'wo'], ['tpl', 'Templates', 'tpl'], ['l3', 'Level III', 'file']]; if (ME && ME.procedures) l.push(['proc', 'Procedures', 'proc']); return l; }
   function render() {
     if (!root) return;
     if (!H) { root.innerHTML = '<div class="cx">' + loading('Opening Consultancy…') + '</div>'; return; }
     const nav = `<div class="x-nav" role="tablist">${subs().map(t => `<button class="${V.sub === t[0] ? 'on' : ''}" data-a="sub" data-i="${t[0]}" role="tab">${ic(t[2], 15)}${t[1]}</button>`).join('')}${updating ? '<span class="x-sm mut" id="cx-upd" style="align-self:center;margin-left:auto;padding:0 8px">Updating…</span>' : ''}</div>`;
     if (V.sub === 'proc') root.innerHTML = `<div class="cx">${nav}</div><div id="cx-proc"></div>`;   // the existing Procedures screen is mounted outside .cx so its own styles stay unchanged
+    else if (V.sub === 'l3' || (V.sub === 'wo' && V.asme)) root.innerHTML = `<div class="cx">${nav}</div><div id="cx-nd"></div>`;   // ASME File 1 (asme1.js)
     else root.innerHTML = `<div class="cx">${nav}${V.sub === 'dash' ? vDash() : V.sub === 'wo' ? vWos() : vTpl()}<div id="cx-dr">${vDr()}</div><div id="cx-md">${vMd()}</div></div>`;
     if (V.sub === 'proc' && window.QTSConsult && QTSConsult.mount) QTSConsult.mount($('cx-proc'));
+    if ($('cx-nd') && window.ASME1) ASME1.mount($('cx-nd'), { job: V.sub === 'wo' ? V.asme : '', onBack: () => { V.asme = ''; render(); } });
     tgtRefresh();
   }
   function go(sub) {
     if (V.sub === 'proc' && sub !== 'proc' && window.QTSConsult && QTSConsult.unmount) QTSConsult.unmount();
-    V.sub = sub; V.drawer = null; V.modal = null;
+    V.sub = sub; V.drawer = null; V.modal = null; V.asme = ''; if (sub === 'l3' && window.ASME1) ASME1.home();
     if (sub === 'tpl' && !V.td && V.tsel) pickTpl(V.tsel);
     if (sub === 'dash') loadDash(); else render();
   }
@@ -223,7 +225,7 @@
     const ts = j.tasks.map((t, i) => ({ t, i })).filter(x => f === 'All' || (f === 'Mine' && x.t.assignee === me) || (f === 'Open' && !x.t.done) || (f === 'Done' && x.t.done) || (f === 'Overdue' && x.t.overdue));
     const cards = ts.map(({ t }) => { const pr = t.subs.some(s => s.done) || t.completed.length, c = t.done ? ['Done', 'g'] : t.overdue ? ['Overdue', 'r'] : pr ? ['In progress', 'o'] : ['Planned', ''];
       return `<button class="fo" data-a="folder" data-i="${esc(t.id)}"><div class="t">${ic('folder', 16)}<span><span class="mut x-sm">${esc(t.no)}</span> ${esc(t.name)}</span></div><div class="x-row" style="gap:5px;flex-wrap:nowrap"><span class="av" title="${esc(t.assigneeName)}">${esc(ini(t.assigneeName))}</span>${chip(c[0], c[1])}${t.onsite ? chip('On-site', 'b') : ''}<span class="x-sm mut" style="margin-left:auto;white-space:nowrap" title="${fd(t.ps)} – ${fd(t.pe)} · Samples ${t.samples.length} · Completed ${t.completed.length}">${fd(t.pe)} · ${t.samples.length}/${t.completed.length}</span></div></button>`; }).join('');
-    return lkNote + `<div class="x-card" style="margin:8px 0 10px;box-shadow:none;border:1px solid var(--line)"><div class="x-row"><div class="sp" style="min-width:200px"><h3 style="margin:0">${esc(j.client)}</h3><div class="mut x-sm">${esc(j.templateName)} ${chip(LBL[j.cls], 'b')}${lk ? ' ' + chip(j.oaStatus === 'Closed' ? 'Closed' : 'Cancelled', 'k') : ''}</div></div>${o && o.amount != null ? `<div style="text-align:right"><div class="x-sm mut">Order value</div><b style="font-size:17px;color:var(--or)">${inr(o.amount)}</b></div>` : '<span class="chip">Commercial rates hidden</span>'}${mgr ? `<button class="btn x-sm" data-a="replan">${ic('cal', 14)}Re-plan</button>` : ''}</div>
+    return lkNote + `<div class="x-card" style="margin:8px 0 10px;box-shadow:none;border:1px solid var(--line)"><div class="x-row"><div class="sp" style="min-width:200px"><h3 style="margin:0">${esc(j.client)}</h3><div class="mut x-sm">${esc(j.templateName)} ${chip(LBL[j.cls], 'b')}${lk ? ' ' + chip(j.oaStatus === 'Closed' ? 'Closed' : 'Cancelled', 'k') : ''}</div></div>${o && o.amount != null ? `<div style="text-align:right"><div class="x-sm mut">Order value</div><b style="font-size:17px;color:var(--or)">${inr(o.amount)}</b></div>` : '<span class="chip">Commercial rates hidden</span>'}${j.cls === 'CII' || ME.editor ? `<button class="btn x-sm" data-a="asme1">${ic('file', 14)}ASME File 1</button>` : ''}${mgr ? `<button class="btn x-sm" data-a="replan">${ic('cal', 14)}Re-plan</button>` : ''}</div>
     <dl class="kv" style="margin:10px 0"><dt>OA no</dt><dd>${esc(j.oaNo)}</dd><dt>WO no</dt><dd>${esc(j.woNo || '–')}</dd>${o && o.poNo ? `<dt>PO no</dt><dd>${esc(o.poNo)} ${o.poDate ? '· ' + fd(o.poDate) : ''}</dd>` : ''}<dt>PO period</dt><dd>${fd(j.start)} – ${fd(j.end)}</dd><dt>Lead</dt><dd>${esc(j.leadName)}</dd><dt>Allotted (this OA)</dt><dd>${oaAllot(o, j)}</dd>${o && o.scope ? `<dt>Scope</dt><dd>${esc(o.scope)}</dd>` : ''}</dl>
     ${o && o.lines && o.lines.length ? `<div class="x-sm mut" style="margin-bottom:6px">Items: ${o.lines.map(l => esc(l.desc) + ' ×' + esc(l.qty) + ' ' + esc(l.uom || '')).join('; ')}</div>` : ''}
     <div class="path">${ic('folder', 15)}${esc(j.folderPath)}</div>
@@ -401,6 +403,7 @@
       case 'tgkeep': V.modal.confirm = null; return render();
       case 'tgdiscard': { const m = V.modal; if (m.confirm && m.confirm.fy) return tgtLoad(m.confirm.fy); V.modal = null; return render(); }
       case 'wopen': return toggleJob(i);
+      case 'asme1': V.asme = V.exp; render(); return window.scrollTo(0, 0);
       case 'wfilter': V.filter = i; return refreshOpen();
       case 'folder': return openDrawer(V.exp, i);
       case 'mytask': V.sub = 'wo'; V.exp = b.dataset.j; render(); return (jobOf(b.dataset.j) ? Promise.resolve() : loadJob(b.dataset.j)).then(() => { render(); openDrawer(b.dataset.j, i); }).catch(fail);
@@ -492,7 +495,7 @@
   }
   /** The tab comes back to the front (or the window gets focus): refresh quietly when the data is older than 60 s; never while a dialog, drawer, template edit or save is open. */
   function softRefresh() {
-    if (!root || root.hidden || document.hidden || !H || V.modal || V.drawer || busy || V.dirty || updating || V.sub === 'proc' || V.sub === 'tpl' || Date.now() - LAST < 60000) return;
+    if (!root || root.hidden || document.hidden || !H || V.modal || V.drawer || busy || V.dirty || updating || V.sub === 'proc' || V.sub === 'tpl' || V.sub === 'l3' || V.asme || Date.now() - LAST < 60000) return;
     LAST = Date.now(); const sub = V.sub, exp = V.exp, ps = [api('c2xHome')];
     if (sub === 'dash') ps.push(api('c2xDash', dashArgs())); else if (sub === 'wo' && exp) ps.push(api('c2xJob', { jobId: exp }));
     Promise.all(ps).then(r => {
@@ -504,6 +507,7 @@
   const onVis = () => { if (!document.hidden) softRefresh(); };
   function focusRef(ref) {
     if (!H) { V.pending = ref; return; }
+    V.asme = '';
     if (H.jobs.some(j => j.id === ref)) { V.sub = 'wo'; render(); V.exp = ''; return toggleJob(ref); }
     const n = H.needs.find(x => x.oaNo === ref); if (n) { V.sub = 'wo'; render(); const row = document.querySelector('[data-a=assign][data-i="' + ref.replace(/"/g, '') + '"]'); if (row) row.click(); return; }
     toast('That work order is not in your list any more.');
