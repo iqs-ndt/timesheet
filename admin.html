@@ -114,6 +114,26 @@ tr.tot td{font-weight:700;background:var(--soft)}
 .prog{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;background:var(--teal);width:0}
 canvas{max-width:100%}
 @media (max-width:600px){.act{grid-template-columns:1fr 1fr 34px}.act textarea{grid-column:1/3}.act .x{grid-row:1;grid-column:3}}
+/* certifications tab (QA-4) */
+.qf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 10px}.qf .q2{grid-column:span 2}.qf .qr{display:flex;gap:6px}.qf .qr input{min-width:0;flex:1}
+.qf .seg button{min-height:34px;min-width:40px}
+.qx{display:flex;gap:12px;align-items:center;margin-top:8px}.qx label{margin:0;font-weight:400;flex:1;display:flex;gap:6px;align-items:center}
+#tab-certs .kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+#tab-certs .kpi{text-align:left;cursor:pointer}#tab-certs .kpi:hover{background:var(--soft)}#tab-certs .kpi.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}#tab-certs .kpi.bad b{color:var(--red)}
+.qt td{vertical-align:middle}.qt tbody tr{cursor:pointer}.qt tbody tr:hover,.qt tbody tr.on{background:var(--soft)}
+.qt th button{all:unset;cursor:pointer;font-weight:600;white-space:nowrap}.qt th button:focus-visible,.qt .nm:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.qt .nm{all:unset;cursor:pointer;font-weight:700;color:var(--navy)}.qt .d{white-space:nowrap}
+.cform{background:#f6f8fa;border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;margin:10px 0}
+.lay.on.cx #sideR{display:none}
+@media (min-width:1280px){.lay.on.cx{grid-template-columns:minmax(230px,280px) minmax(0,1fr)}}
+@media (max-width:760px){
+  .qf{grid-template-columns:1fr 1fr}
+  #tab-certs .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .qw{border:0;max-height:none;overflow:visible}.qt thead{display:none}
+  .qt tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;padding:9px 0;border-bottom:1px solid var(--line)}.qt td{border:0;padding:1px 0}
+  .qt td:empty{display:none}.qt .c1,.qt .c2,.qt .c3,.qt .c4,.qt .c5{grid-column:1}.qt .c6{grid-column:2;grid-row:2;text-align:right}.qt .c7{grid-column:2;grid-row:1;text-align:right}
+  .qt .c4::before{content:'No. '}.qt .c5::before{content:'Issued '}.qt .c5,.qt .c4{color:var(--muted);font-size:13px}
+}
 </style>
 </head>
 <body>
@@ -131,6 +151,7 @@ canvas{max-width:100%}
       <button data-tab="upload">Bulk upload</button>
       <button data-tab="reports">Reports</button>
       <button data-tab="leave">Leave</button>
+      <button data-tab="certs">Certifications</button>
       <button data-tab="hols">Holidays</button>
     </nav>
   </div>
@@ -266,6 +287,29 @@ canvas{max-width:100%}
     <div id="rOut"></div>
   </section>
 
+  <!-- certifications (QA-4) -->
+  <section id="tab-certs" class="hidden">
+    <div class="card">
+      <div class="row"><div><h2 style="margin:0">Certifications &amp; eye tests</h2><div class="sub" id="qSum" style="margin:2px 0 0" aria-live="polite"></div></div>
+        <button class="btn fit" id="qXlsx">Download Excel</button>
+        <button class="btn pri fit" id="qAdd">+ Add</button></div>
+      <div id="qForm"></div>
+      <div class="qf">
+        <div class="q2"><label for="qWho">Candidate or certificate no.</label><input type="text" id="qWho" list="qNames" autocomplete="off" placeholder="Name, member ID or certificate no."><datalist id="qNames"></datalist></div>
+        <div><label for="qStd">Standard</label><select id="qStd"></select></div>
+        <div><label for="qMeth">Method</label><select id="qMeth"></select></div>
+        <div><label id="qLevL">Level</label><div class="seg" id="qLev" role="group" aria-labelledby="qLevL"></div></div>
+        <div><label for="qExp">Expiry</label><select id="qExp"><option value="">Any date</option><option value="past">Already expired</option><option value="30">In the next 30 days</option><option value="60">In the next 60 days</option><option value="90">In the next 90 days</option><option value="180">In the next 6 months</option><option value="365">In the next 12 months</option><option value="later">More than 90 days away</option><option value="none">No expiry date</option><option value="range">Between two dates…</option></select></div>
+        <div class="q2 hidden" id="qRange"><label for="qFrom">Expiry from / to</label><div class="qr"><input type="date" id="qFrom" aria-label="Expiry from"><input type="date" id="qTo" aria-label="Expiry to"></div></div>
+        <div><label for="qKind">Type</label><select id="qKind"><option value="">All</option><option>Certification</option><option>Eye test</option></select></div>
+      </div>
+      <div class="qx"><label><input type="checkbox" id="qLeft"> Include people who have left</label><button class="btn sm" id="qClear">Clear filters</button></div>
+      <div class="kpis" id="qTiles"></div>
+      <div id="qMsg"></div>
+      <div id="qList"></div>
+    </div>
+  </section>
+
   <section id="tab-hols" class="hidden">
     <div class="card">
       <h2>Holidays</h2>
@@ -348,7 +392,7 @@ canvas{max-width:100%}
   function signOut(why) {
     if (S.session) call('edLogout').catch(function () {});
     S.session = null; try { localStorage.removeItem('qiAdmin'); } catch (e) {}
-    show('tabs', false); show('signout', false); $('lay').classList.remove('on'); document.body.classList.remove('wide'); $('sideL').innerHTML = $('sideR').innerHTML = ''; ['team', 'fill', 'upload', 'reports', 'leave', 'hols'].forEach(function (t) { show('tab-' + t, false); });
+    show('tabs', false); show('signout', false); $('lay').classList.remove('on'); document.body.classList.remove('wide'); $('sideL').innerHTML = $('sideR').innerHTML = ''; ['team', 'fill', 'upload', 'reports', 'leave', 'certs', 'hols'].forEach(function (t) { show('tab-' + t, false); });
     $('who').textContent = 'Editors of the master sheet';
     show('login', true); show('stepEmail', true); show('stepCode', false);
     msg('loginMsg', why ? 'info' : '', why ? esc(why) : '');
@@ -390,22 +434,23 @@ canvas{max-width:100%}
     }).catch(function (x) { if (S.session) msg('teamMsg', 'err', esc(x.message)); });
   }
   function tab(t) {
-    if (['team', 'fill', 'upload', 'reports', 'leave', 'hols'].indexOf(t) < 0) t = 'team';
+    if (['team', 'fill', 'upload', 'reports', 'leave', 'certs', 'hols'].indexOf(t) < 0) t = 'team';
     if (t === 'hols' && S.cfg && !HOL) setTimeout(loadHols, 0);
     if (t === 'leave' && S.cfg && !LVD) setTimeout(runLeave, 0);
-    [].forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === t); });
-    ['team', 'fill', 'upload', 'reports', 'leave', 'hols'].forEach(function (x) { show('tab-' + x, x === t); });
+    [].forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === t); if (b.dataset.tab === t) b.parentNode.scrollLeft = b.offsetLeft - b.parentNode.offsetLeft - 60; });
+    ['team', 'fill', 'upload', 'reports', 'leave', 'certs', 'hols'].forEach(function (x) { show('tab-' + x, x === t); });
+    $('lay').classList.toggle('cx', t === 'certs');
     if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
   }
   $('tabs').onclick = function (ev) { var b = ev.target.closest('button'); if (b) tab(b.dataset.tab); };
 
 
   // ---------------- side panels (wide screens) ----------------
-  var SIDE = null, CERT = { all: false, edit: null }, ANN_DRAFT = null;
+  var SIDE = null, CERT = { all: false, edit: null, where: 'side' }, ANN_DRAFT = null;
   var METHODS = ['UT', 'PAUT', 'TOFD', 'MT', 'PT', 'RT', 'VT', 'ET', 'LT', 'Other'];
   function sideHH() { var h = document.querySelector('header'); if (h) document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px'); }
   function sideStart() { $('lay').classList.add('on'); document.body.classList.add('wide'); sideHH(); window.addEventListener('resize', sideHH); sideLoad(); }
-  function sideLoad() { return call('edSide').then(function (r) { SIDE = r; renderSide(); }).catch(function (x) { $('sideL').innerHTML = '<div class="sd"><div class="msg err">' + esc(x.message) + '</div></div>'; }); }
+  function sideLoad() { return call('edSide').then(function (r) { SIDE = r; renderSide(); }).catch(function (x) { $('sideL').innerHTML = '<div class="sd"><div class="msg err">' + esc(x.message) + '</div></div>'; msg('qMsg', 'err', esc(x.message)); }); }
   function dShort(d) { var p = d.split('-'); return (+p[2]) + ' ' + MON[+p[1] - 1]; }
   function dWk(d) { var w = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(d + 'T00:00:00Z').getUTCDay()]; return w + ' ' + (+d.slice(8)); }
   function renderSide() {
@@ -435,18 +480,19 @@ canvas{max-width:100%}
     var list = SIDE.certs.filter(function (c) { return CERT.all || (c.left !== null && c.left <= 60); });
     var r = '<div class="sd"><h4><span>Certifications &amp; eye tests</span><button class="btn sm" id="cAdd">+ Add</button></h4>' +
       '<div class="seg" style="margin:4px 0 4px"><button id="cDue" class="' + (CERT.all ? '' : 'on') + '">Due in 60 days</button><button id="cAll" class="' + (CERT.all ? 'on' : '') + '">Everyone</button></div>' +
-      (CERT.edit ? certForm(CERT.edit) : '') +
+      (CERT.edit && CERT.where !== 'tab' ? certForm(CERT.edit) : '') +
       (list.length ? list.map(function (c) {
         var cls = c.left === null ? 'g' : c.left < 0 ? 'r' : c.left <= 30 ? 'o' : c.left <= 60 ? 'y' : 'ok';
         var tag = c.left === null ? 'no date' : c.left < 0 ? 'Expired' : c.left === 0 ? 'Today' : c.left <= 60 ? c.left + ' days' : c.left < 365 ? Math.round(c.left / 30) + ' months' : Math.round(c.left / 365 * 10) / 10 + ' years';
         return '<div class="cert" data-row="' + c.row + '"><div class="grow"><b class="small" style="color:var(--navy)">' + esc(c.name) + '</b><div class="small muted">' + esc(c.kind === 'Eye test' ? 'Annual eye test' : [c.method, c.level ? 'Level ' + c.level : '', c.scheme].filter(Boolean).join(' · ')) + '</div></div>' +
           '<div class="w"><span class="tg ' + cls + '">' + tag + '</span><div>' + (c.expires ? esc(prettyDate(c.expires)) : '') + '</div></div></div>';
       }).join('') : '<div class="small muted" style="padding:6px 0">' + (SIDE.certs.length ? 'Nothing expires in the next 60 days.' : 'No certificates yet. Use + Add to record each person’s NDT certificates and eye tests.') + '</div>') +
-      '<div class="nt">The employee, their manager and HR are emailed 60 and 30 days before each expiry, and on the day.</div></div>';
+      '<a class="lk" id="cGo">Search and filter all</a><div class="nt">The employee, their manager and HR are emailed 60 and 30 days before each expiry, and on the day.</div></div>';
     r += '<div class="sd"><h4><span>Holidays · next 3 months</span></h4>' + (SIDE.holidays.length ? SIDE.holidays.map(function (x) {
       return '<div class="ln"><span class="dt" style="width:84px">' + esc(dWk(x.date)) + ' ' + MON[+x.date.slice(5, 7) - 1] + '</span><span>' + esc(x.name) + '</span></div>'; }).join('') : '<div class="small muted">No holidays in the next 3 months.</div>') +
       '<a class="lk" id="hGo">Edit holidays</a></div>';
     $('sideR').innerHTML = r;
+    renderCerts();
     bindSide();
   }
   function addDaysStr(d, n) { var x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
@@ -455,7 +501,7 @@ canvas{max-width:100%}
     return '<div class="cform"><div class="row"><div style="flex:2"><label>Person</label><select id="cfId">' + SIDE.members.map(function (m) { return '<option value="' + esc(m.id) + '"' + (m.id === c.id ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') + '</select></div>' +
       '<div><label>Type</label><select id="cfKind">' + opt(['Certification', 'Eye test'], c.kind || 'Certification') + '</select></div></div>' +
       (eye ? '' : '<div class="row"><div><label>Method</label><select id="cfMethod"><option value="">Choose…</option>' + opt(METHODS, c.method) + '</select></div><div><label>Level</label><select id="cfLevel"><option value=""></option>' + opt(['I', 'II', 'III'], c.level) + '</select></div></div>' +
-        '<div class="row"><div><label>Scheme</label><input type="text" id="cfScheme" list="schemeList" value="' + esc(c.scheme || '') + '" placeholder="ISO 9712"></div><div><label>Certificate no.</label><input type="text" id="cfNo" value="' + esc(c.no || '') + '"></div></div>') +
+        '<div class="row"><div><label>Standard</label><input type="text" id="cfScheme" list="schemeList" value="' + esc(c.scheme || '') + '" placeholder="ISO 9712"></div><div><label>Certificate no.</label><input type="text" id="cfNo" value="' + esc(c.no || '') + '"></div></div>') +
       '<div class="row"><div><label>' + (eye ? 'Test date' : 'Issued on') + '</label><input type="date" id="cfIssued" value="' + esc(c.issued || '') + '" max="' + esc(SIDE.today) + '"></div>' +
       '<div><label>' + (eye ? 'Next test due' : 'Expires on') + '</label><input type="date" id="cfExp" value="' + esc(c.expires || '') + '"' + (eye ? ' placeholder="12 months after the test"' : '') + '></div></div>' +
       (eye ? '<div class="small muted">Leave “Next test due” empty for 12 months after the test.</div>' : '') +
@@ -482,10 +528,11 @@ canvas{max-width:100%}
     }; });
     $('cDue').onclick = function () { CERT.all = false; renderSide(); };
     $('cAll').onclick = function () { CERT.all = true; renderSide(); };
-    $('cAdd').onclick = function () { CERT.edit = { kind: 'Certification', id: (SIDE.members[0] || {}).id }; renderSide(); };
+    $('cAdd').onclick = function () { CERT.where = 'side'; CERT.edit = { kind: 'Certification', id: (SIDE.members[0] || {}).id }; renderSide(); };
     $('hGo').onclick = function () { tab('hols'); };
+    $('cGo').onclick = function () { tab('certs'); };
     [].forEach.call($('sideR').querySelectorAll('.cert'), function (el) { el.onclick = function () {
-      var c = SIDE.certs.filter(function (x) { return String(x.row) === el.dataset.row; })[0]; if (c) { CERT.edit = JSON.parse(JSON.stringify(c)); CERT.edit.origId = c.id; renderSide(); }
+      var c = SIDE.certs.filter(function (x) { return String(x.row) === el.dataset.row; })[0]; if (c) { CERT.where = 'side'; CERT.edit = JSON.parse(JSON.stringify(c)); CERT.edit.origId = c.id; renderSide(); }
     }; });
     if (!CERT.edit) return;
     $('cfKind').onchange = function () { var v = certVals(), k = this.value; delete v.oldId; CERT.edit = Object.assign(CERT.edit, v, { kind: k }); renderSide(); };
@@ -500,6 +547,110 @@ canvas{max-width:100%}
       call('edCertDelete', { args: { row: CERT.edit.row, id: CERT.edit.id } }).then(function (r) { SIDE = r; CERT.edit = null; renderSide(); }).catch(function (x) { b.disabled = false; msg('cfMsg', 'err', esc(x.message)); });
     };
   }
+
+  // ---------------- certifications tab: search and filter (QA-4) ----------------
+  var QF = { lev: [], sort: 'expires', dir: 1 }, QTILES = [['', 'All'], ['past', 'Expired'], ['30', 'Next 30 days'], ['60', 'Next 60 days'], ['90', 'Next 90 days'], ['later', 'After 90 days']];
+  var QCOLS = [['name', 'Candidate'], ['std', 'Standard'], ['method', 'Method and level'], ['no', 'Certificate no.'], ['issued', 'Issued'], ['expires', 'Expires'], ['left', 'Status']];
+  function qKey(s) { return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase(); }
+  function qLevel(s) { var v = String(s || '').replace(/level|[\s.\-]/gi, '').toUpperCase(); return { '1': 'I', '2': 'II', '3': 'III' }[v] || v; }
+  function qExpOk(c, e) {
+    if (!e) return true; if (e === 'none') return c.left === null; if (c.left === null) return false;
+    if (e === 'past') return c.left < 0; if (e === 'later') return c.left > 90;
+    if (e === 'range') { var f = $('qFrom').value, t = $('qTo').value; return (!f || c.expires >= f) && (!t || c.expires <= t); }
+    return c.left >= 0 && c.left <= Number(e);
+  }
+  function qRows(anyExpiry) {
+    var words = qKey($('qWho').value).split(' ').filter(Boolean), std = $('qStd').value, me = $('qMeth').value, kind = $('qKind').value, left = $('qLeft').checked, e = $('qExp').value;
+    return SIDE.certs.filter(function (c) {
+      var hay = qKey([c.name, c.id, c.no].join(' '));
+      return (left || c.active) && words.every(function (w) { return hay.indexOf(w) >= 0; }) && (!std || (std === '-' ? c.kind !== 'Eye test' && !qKey(c.scheme) : qKey(c.scheme) === std)) && (!me || qKey(c.method) === me) &&
+        (!QF.lev.length || QF.lev.indexOf(qLevel(c.level)) >= 0) && (!kind || c.kind === kind) && (anyExpiry || qExpOk(c, e));
+    });
+  }
+  function qSorted(rows) {
+    var k = QF.sort, val = function (c) { return k === 'left' || k === 'expires' ? c.expires : k === 'std' ? qKey(c.scheme) : k === 'method' ? qKey(c.method) + ' ' + qLevel(c.level) : k === 'name' ? qKey(c.name) : qKey(c[k]); };
+    return rows.slice().sort(function (a, b) {
+      var x = val(a), y = val(b); if (!x !== !y) return x ? -1 : 1; // blanks always last
+      return (x < y ? -1 : x > y ? 1 : 0) * QF.dir || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || a.row - b.row;
+    });
+  }
+  function certTag(c) {
+    var cls = c.left === null ? 'g' : c.left < 0 ? 'r' : c.left <= 30 ? 'o' : c.left <= 60 ? 'y' : 'ok';
+    return '<span class="tg ' + cls + '">' + (c.left === null ? 'No date' : c.left < 0 ? 'Expired' : c.left === 0 ? 'Today' : c.left <= 90 ? c.left + ' day' + (c.left === 1 ? '' : 's') : c.left < 365 ? Math.round(c.left / 30) + ' months' : Math.round(c.left / 365 * 10) / 10 + ' years') + '</span>';
+  }
+  function qOptions() {
+    var fill = function (id, all, field, keyed, blank) {
+      var seen = {}, now = $(id).value, none = false;
+      SIDE.certs.forEach(function (c) { var v = String(c[field] || '').trim(), k = keyed ? qKey(v) : v; if (v) seen[k] = seen[k] || v; else if (c.kind !== 'Eye test') none = true; });
+      $(id).innerHTML = '<option value="">' + all + '</option>' + Object.keys(seen).sort().map(function (k) { return '<option value="' + esc(k) + '">' + esc(seen[k]) + '</option>'; }).join('') + (blank && none ? '<option value="-">Not filled in</option>' : '');
+      $(id).value = now; if ($(id).selectedIndex < 0) $(id).value = '';
+    };
+    fill('qStd', 'All standards', 'scheme', true, true); fill('qMeth', 'All methods', 'method', true);
+    var nm = {}, lv = { I: 1, II: 1, III: 1 };
+    SIDE.certs.forEach(function (c) { nm[c.name] = 1; if (qLevel(c.level)) lv[qLevel(c.level)] = 1; });
+    $('qNames').innerHTML = Object.keys(nm).sort().map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('');
+    QF.levels = Object.keys(lv); QF.lev = QF.lev.filter(function (l) { return lv[l]; });
+  }
+  function renderCerts() { // everything in the tab; called whenever the certificate data changes
+    if (!SIDE) return;
+    qOptions();
+    $('qForm').innerHTML = CERT.edit && CERT.where === 'tab' ? certForm(CERT.edit) : '';
+    qDraw();
+  }
+  function qDraw() { // tiles and list only, so typing in a filter keeps its focus
+    if (!SIDE) return;
+    var base = qRows(true), rows = qSorted(qRows()), e = $('qExp').value, people = {};
+    rows.forEach(function (c) { people[c.id] = 1; }); people = Object.keys(people).length;
+    show('qRange', e === 'range');
+    $('qSum').textContent = rows.length + ' of ' + SIDE.certs.length + ' records · ' + people + (people === 1 ? ' person' : ' people'); $('qXlsx').disabled = !rows.length;
+    $('qLev').innerHTML = QF.levels.map(function (l) { var on = QF.lev.indexOf(l) >= 0; return '<button type="button" data-l="' + esc(l) + '" aria-pressed="' + on + '" class="' + (on ? 'on' : '') + '">' + esc(l) + '</button>'; }).join('');
+    $('qTiles').innerHTML = QTILES.map(function (t) {
+      var n = base.filter(function (c) { return qExpOk(c, t[0]); }).length;
+      return '<button type="button" class="kpi' + (e === t[0] ? ' on' : '') + (t[0] === 'past' && n ? ' bad' : '') + '" data-e="' + t[0] + '" aria-pressed="' + (e === t[0]) + '"><b>' + n + '</b><span>' + t[1] + '</span></button>'; }).join('');
+    $('qList').innerHTML = !rows.length ? '<div class="msg info">' + (SIDE.certs.length ? 'No records match these filters.' : 'No certificates yet. Use + Add to record each person’s NDT certificates and eye tests.') + '</div>' :
+      '<div class="tbl qw"><table class="qt"><thead><tr>' + QCOLS.map(function (h) { var on = QF.sort === h[0]; return '<th aria-sort="' + (on ? (QF.dir > 0 ? 'ascending' : 'descending') : 'none') + '"><button type="button" data-s="' + h[0] + '">' + h[1] + (on ? (QF.dir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.map(function (c) {
+        var eye = c.kind === 'Eye test';
+        return '<tr data-row="' + c.row + '"' + (CERT.edit && CERT.edit.row === c.row ? ' class="on"' : '') + '><td class="c1"><button type="button" class="nm" title="Open to edit">' + esc(c.name) + '</button><div class="small muted">' + esc([c.id, c.dept, c.active ? '' : 'has left'].filter(Boolean).join(' · ')) + '</div></td>' +
+          '<td class="c2">' + (eye ? '' : esc(c.scheme)) + '</td><td class="c3">' + esc(eye ? 'Annual eye test' : [c.method, c.level ? 'Level ' + qLevel(c.level) : ''].filter(Boolean).join(' · ')) + '</td><td class="c4">' + esc(c.no) + '</td>' +
+          '<td class="c5 d">' + (c.issued ? esc(prettyDate(c.issued)) : '') + '</td><td class="c6 d">' + (c.expires ? esc(prettyDate(c.expires)) : '') + '</td><td class="c7">' + certTag(c) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function qFilterLine() {
+    var pick = function (id) { return $(id).options[$(id).selectedIndex].text; }, out = [];
+    if ($('qWho').value.trim()) out.push('Candidate: ' + $('qWho').value.trim());
+    [['Standard', 'qStd'], ['Method', 'qMeth'], ['Type', 'qKind']].forEach(function (x) { if ($(x[1]).value) out.push(x[0] + ': ' + pick(x[1])); });
+    if (QF.lev.length) out.push('Level: ' + QF.lev.join(', '));
+    if ($('qExp').value === 'range') out.push('Expiry: ' + ($('qFrom').value ? prettyDate($('qFrom').value) : 'any') + ' to ' + ($('qTo').value ? prettyDate($('qTo').value) : 'any')); else if ($('qExp').value) out.push('Expiry: ' + pick('qExp'));
+    if ($('qLeft').checked) out.push('Including people who have left');
+    return out.join(' · ') || 'None (everyone in the current team)';
+  }
+  function qExcel() {
+    var rows = qSorted(qRows()), line = qFilterLine(); msg('qMsg');
+    lib('xlsx').then(function () {
+      var X = window.XLSX, wb = X.utils.book_new(), day = function (d) { return d ? { t: 'n', v: Date.parse(d + 'T00:00:00Z') / 864e5 + 25569, z: 'dd-mmm-yyyy' } : ''; };
+      var head = ['Candidate', 'Member ID', 'Department', 'Type', 'Standard', 'Method', 'Level', 'Certificate no.', 'Issued / tested on', 'Expires on', 'Days left', 'Status', 'Notes'];
+      var ws = X.utils.aoa_to_sheet([['QInsight · Certifications and eye tests'], ['As on', day(SIDE.today)], ['Filters', line], [], head].concat(rows.map(function (c) {
+        return [c.name, c.id, c.dept, c.kind, c.scheme, c.method, qLevel(c.level), c.no, day(c.issued), day(c.expires), c.left === null ? '' : c.left, c.left === null ? 'No date' : c.left < 0 ? 'Expired' : c.left <= 60 ? 'Due soon' : 'Valid', c.notes]; })));
+      ws['!cols'] = [24, 11, 18, 13, 18, 9, 7, 20, 16, 13, 10, 10, 40].map(function (w) { return { wch: w }; });
+      ws['!autofilter'] = { ref: 'A5:M' + (rows.length + 5) };
+      X.utils.book_append_sheet(wb, ws, 'Certifications');
+      return saveBlob(new Blob([X.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Certifications ' + SIDE.today + '.xlsx');
+    }).catch(function (x) { msg('qMsg', 'err', esc(x.message)); });
+  }
+  function qOpen(c) { CERT.edit = c; CERT.where = 'tab'; renderSide(); $('qForm').scrollIntoView({ block: 'center' }); var f = $('cfId'); if (f) f.focus({ preventScroll: true }); }
+  $('qWho').oninput = qDraw;
+  ['qStd', 'qMeth', 'qKind', 'qLeft', 'qExp', 'qFrom', 'qTo'].forEach(function (id) { $(id).onchange = qDraw; });
+  $('qLev').onclick = function (ev) { var b = ev.target.closest('button[data-l]'); if (!b) return; var l = b.dataset.l, i = QF.lev.indexOf(l); if (i < 0) QF.lev.push(l); else QF.lev.splice(i, 1); qDraw(); var n = $('qLev').querySelector('[data-l="' + l + '"]'); if (n) n.focus(); };
+  $('qTiles').onclick = function (ev) { var b = ev.target.closest('button[data-e]'); if (!b) return; $('qExp').value = b.dataset.e; qDraw(); $('qTiles').querySelector('[data-e="' + b.dataset.e + '"]').focus(); };
+  $('qClear').onclick = function () { ['qWho', 'qStd', 'qMeth', 'qKind', 'qExp', 'qFrom', 'qTo'].forEach(function (id) { $(id).value = ''; }); $('qLeft').checked = false; QF.lev = []; qDraw(); };
+  $('qXlsx').onclick = qExcel;
+  $('qAdd').onclick = function () { if (!SIDE) return; var who = qRows(true).filter(function (c) { return $('qWho').value.trim() && c.active; })[0]; qOpen({ kind: 'Certification', id: (who || SIDE.members[0] || {}).id }); };
+  $('qList').onclick = function (ev) {
+    var s = ev.target.closest('button[data-s]'), r = ev.target.closest('tr[data-row]');
+    if (s) { QF.dir = QF.sort === s.dataset.s ? -QF.dir : 1; QF.sort = s.dataset.s; qDraw(); $('qList').querySelector('[data-s="' + s.dataset.s + '"]').focus(); return; }
+    var c = r && SIDE.certs.filter(function (x) { return String(x.row) === r.dataset.row; })[0]; if (c) { c = JSON.parse(JSON.stringify(c)); c.origId = c.id; qOpen(c); }
+  };
 
   // ---------------- team ----------------
   function loadTeam() {
