@@ -39,9 +39,9 @@
     '.oa-kpi.click{cursor:pointer}.oa-kpi.click:hover,.oa-kpi.on{box-shadow:0 0 0 2px #e97132,-3px 3px 13px rgba(0,0,0,.08)}.oa-mix.click{cursor:pointer;border-radius:6px}.oa-mix.click:hover{background:#f3f6f9}.oa-mixd{margin:-4px 0 8px 128px;font-size:13px;color:#2c3e50;background:#f3f6f9;border-radius:6px;padding:6px 10px}' +
     '.oa-md{display:grid;gap:14px;grid-template-columns:1fr}@media(min-width:700px){.oa-md{grid-template-columns:1fr 1fr}}.oa-md .lv{border:1px solid #dde3ea;border-radius:10px;padding:12px 14px}.oa-md .lv h4{margin:0 0 8px;color:#0e2841;font-size:16px}.oa-md .ln{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}.oa-md .ln b{color:#0e2841}.oa-md .av{font-size:26px;font-weight:700}' +
     '.oa-ot{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin:0 0 16px}.oa-ot button{text-align:left;border:1px solid #c5ced8;border-radius:10px;background:#fff;padding:10px 12px;font-size:13px;color:#5a6a7a;cursor:pointer}.oa-ot b{display:block;color:#0e2841;font-size:15px}.oa-ot button.on{border-color:#e97132;box-shadow:0 0 0 1px #e97132;background:#fff8f3}' +
-    '.oa-log td,.oa-log th{padding-left:6px;padding-right:6px}.oa-log td{line-height:1.3}.oa-log td>span:not(.oa-pill){display:block;color:#5a6a7a}.oa-log .sc{min-width:130px;max-width:340px}.oa-log .sc div{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.oa-log .nb{white-space:nowrap}' +
+    '.oa-log td,.oa-log th{padding-left:6px;padding-right:6px}.oa-log td{line-height:1.3}.oa-log td>span:not(.oa-pill):not(.sv){display:block;color:#5a6a7a}.oa-log .sc{min-width:130px;max-width:340px}.oa-log .sc div{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.oa-log .nb{white-space:nowrap}' +
     '.oa-top{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:center}.oa-top .pg{flex:1 1 220px}.oa-need{margin-top:8px;color:#8a4410}.oa-need.ok{color:#17694a}@media(min-width:768px){.oa table.oa-log{min-width:960px}}@media(max-width:767px){.oa-log thead{display:none}.oa table.oa-log,.oa-log tbody{display:block}.oa-log tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:12px 6px;border-bottom:1px solid #dde3ea}.oa-log tr:last-child{border:0}.oa .oa-log td{border:0;padding:0;text-align:left;min-width:0;max-width:none}.oa-log td[data-l]::before{content:attr(data-l);display:block;color:#5a6a7a;font-weight:700}.oa-log .st{order:-1;text-align:right!important}.oa-log .no{order:-2}.oa-log .sc{grid-column:1/-1}}' +
-    '.oa-oo td{line-height:1.3}.oa-oo td>span{display:block;color:#5a6a7a}.oa-oo .nb{white-space:nowrap}.oa-oo .it{min-width:190px;max-width:420px}.oa-oo .tm{min-width:130px;max-width:300px}' +
+    '.oa-oo td{line-height:1.3}.oa-oo td>span:not(.sv){display:block;color:#5a6a7a}.oa-oo .nb{white-space:nowrap}.oa-oo .it{min-width:190px;max-width:420px}.oa-oo .tm{min-width:130px;max-width:300px}' +
     '.oa-empty{padding:18px;text-align:center;color:#5a6a7a}.oa-chk{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:15px}.oa-chk input{width:20px;height:20px}';
 
   // ---------- helpers ----------
@@ -161,22 +161,25 @@
   function dash(v) { return esc(String(v == null ? '' : v).trim() || '–'); }
   function under(v) { return String(v == null ? '' : v).trim() ? '<span>' + esc(v) + '</span>' : ''; }
   function day(d) { return pretty(d).replace(/^\w{3}, /, ''); }   // the weekday is left out to keep the log narrow
-  function coShort(o) { var c = COS.filter(function (x) { return x[0] === o.company; })[0]; return c ? c[1] : o.companyName; }
+var SHORT = { 'Inspection & NDT': 'I&NDT', 'Consultancy I': 'C I', 'Consultancy II': 'C II', 'Consultancy III': 'C III', 'Training': 'TR' };
+  function svc(o) { return '<span class="sv" title="' + esc(o.service) + '">' + dash(SHORT[o.service] || o.service) + '</span>'; }
+  function days(m) { var n = m ? num(m.l2.booked) + num(m.l3.booked) : 0; return n ? md(n) : '–'; }   // total man-days, no Level II / III split (Amit, 1 Jan 2027)
+  function amount(o) { return String(o.valueGst || o.value || '–').split(' · ').map(function (x) { return '<b class="nb">' + esc(x) + '</b>'; }).join('<br>'); }   // always with GST (Amit, 1 Jan 2027)
   /** The OA table. full = the OA log: every key detail in one row, in place of opening the OA (OA-2). */
   function table(rows, full) {
     if (!rows || !rows.length) return '<div class="oa-empty">No OAs yet.</div>';
     var rt = rates();
-    var cols = full ? ['OA no.', 'Client', 'Service', 'Scope', 'Customer PO', 'Contact', 'Work Order', 'Expected dates', '>Man-days<br>L II / L III'].concat(rt ? ['>Value<br>with tax'] : [], ['Status'])
-      : ['OA no.', 'Date', 'Client', 'Service', 'Responsible', 'Work Order'].concat(rt ? ['>Value'] : [], ['Status']);
+    var cols = full ? ['OA no.', 'Client', 'Service', 'Scope', 'Customer PO', 'Contact', 'Work Order', 'Expected dates', '>Man-Days'].concat(rt ? ['>Order Value'] : [], ['Status'])
+      : ['OA no.', 'Date', 'Client', 'Service', 'Responsible', 'Work Order'].concat(rt ? ['>Order Value'] : [], ['Status']);
     return '<div class="oa-scroll"><table class="' + (full ? 'oa-log' : '') + '"><thead><tr>' + cols.map(function (c) { return c[0] === '>' ? '<th class="r">' + c.slice(1) + '</th>' : '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
       rows.map(function (o) {
-        var no = '<b style="color:#0e2841">' + esc(o.oaNo) + '</b>', val = rt ? '<td class="r"' + (full ? ' data-l="Value, with tax"' : '') + '>' + String(o.value || '–').split(' · ').map(function (x) { return '<div class="nb">' + esc(x) + '</div>'; }).join('') + (full && o.valueGst ? '<span class="nb">' + esc(o.valueGst) + '</span>' : '') + '</td>' : '';
+        var no = '<b style="color:#0e2841">' + esc(o.oaNo) + '</b>', val = rt ? '<td class="r"' + (full ? ' data-l="Order Value"' : '') + '>' + amount(o) + '</td>' : '';
         var tr = '<tr class="click" data-act="open" data-no="' + esc(o.oaNo) + '" tabindex="0">';
-        if (!full) return tr + '<td class="nw">' + no + '</td><td class="nw">' + esc(pretty(o.date)) + '</td><td>' + esc(o.client) + '</td><td>' + esc(o.service) + '</td><td>' + esc(o.responsible) + '</td><td class="nw">' + esc(o.woNo || '–') + '</td>' + val + '<td>' + pill(o) + '</td></tr>';
+        if (!full) return tr + '<td class="nw">' + no + '</td><td class="nw">' + esc(pretty(o.date)) + '</td><td>' + esc(o.client) + '</td><td>' + svc(o) + '</td><td>' + esc(o.responsible) + '</td><td class="nw">' + esc(o.woNo || '–') + '</td>' + val + '<td>' + pill(o) + '</td></tr>';
         var m = o.md, dt = [day(o.start), day(o.end)].filter(String);
-        return tr + '<td class="nw no">' + no + '<span>' + esc(day(o.date)) + '</span></td><td data-l="Client">' + dash(o.client) + under(coShort(o)) + '</td><td data-l="Service">' + dash(o.service) + under(o.place) + '</td><td class="sc" data-l="Scope"><div title="' + esc(o.scope) + '">' + dash(o.scope) + '</div></td>' +
+        return tr + '<td class="nw no">' + no + '<span>' + esc(day(o.date)) + '</span></td><td data-l="Client">' + dash(o.client) + '</td><td data-l="Service">' + svc(o) + under(o.place) + '</td><td class="sc" data-l="Scope"><div title="' + esc(o.scope) + '">' + dash(o.scope) + '</div></td>' +
           '<td data-l="Customer PO">' + (o.poNo ? esc(o.poNo) + under(o.poDate ? day(o.poDate) : '') : o.orderType === 'D' ? 'Not needed' : o.orderType === 'C' ? 'Awaited' : '–') + '</td><td data-l="Contact">' + dash(o.contactPerson) + under(o.contactPhone) + '</td><td data-l="Work Order"><div class="nb">' + esc(o.woNo || '–') + '</div>' + under(o.responsible) + '</td>' +
-          '<td data-l="Expected dates">' + (dt.length ? dt.map(function (x, i) { return '<div class="nb">' + (i ? 'to ' : '') + esc(x) + '</div>'; }).join('') : '–') + '</td><td class="r nw" data-l="Man-days L II / L III">' + (m && (m.l2.booked || m.l3.booked) ? md(m.l2.booked) + ' / ' + md(m.l3.booked) + '<span>' + md(m.l2.balance) + ' / ' + md(m.l3.balance) + ' left</span>' : '–') + '</td>' + val + '<td class="st">' + pill(o) + '</td></tr>';
+          '<td data-l="Expected dates">' + (dt.length ? dt.map(function (x, i) { return '<div class="nb">' + (i ? 'to ' : '') + esc(x) + '</div>'; }).join('') : '–') + '</td><td class="r nw" data-l="Man-Days">' + days(m) + '</td>' + val + '<td class="st">' + pill(o) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -328,11 +331,10 @@
   }
   function openTable(rows) {
     if (!rows.length) return '<div class="oa-empty">No open orders.</div>';
-    var many = rows.some(function (r) { return r.company !== rows[0].company; }), tax = rows.every(function (r) { return r.tax === 'VAT'; }) ? 'VAT' : 'GST';
-    return '<div class="oa-scroll"><table class="oa-oo"><thead><tr><th>OA no.</th><th>Client</th><th>Customer PO</th><th>Service</th><th>Line items</th><th class="r">Man-days<br>L II / L III</th><th class="r">Order value<br>with ' + tax + '</th><th>Payment terms</th></tr></thead><tbody>' +
+    return '<div class="oa-scroll"><table class="oa-oo"><thead><tr><th>OA no.</th><th>Client</th><th>Customer PO</th><th>Service</th><th>Line items</th><th class="r">Man-Days</th><th class="r">Order Value</th><th>Payment terms</th></tr></thead><tbody>' +
       rows.map(function (r) {
-        return '<tr><td class="nw"><b style="color:#0e2841">' + esc(r.oaNo) + '</b><span>' + esc(day(r.date)) + '</span></td><td>' + esc(r.client) + under(r.gstin) + (many ? under(coShort(r)) : '') + '</td><td>' + dash(r.poNo) + (r.hasPo ? '<br><button class="oa-btn sm ghost" style="margin-top:4px" data-act="oapo" data-no="' + esc(r.oaNo) + '">View PO</button>' : '') + '</td><td>' + esc(r.service) + '</td><td class="it" data-long>' +
-          (r.lines || []).map(function (l) { return '<div>' + esc(l.desc) + ' · ' + esc(l.qty) + ' × ' + esc(money(l.cur, l.rate)) + ' + ' + esc(l.gst) + '%</div>'; }).join('') + '</td><td class="r nw">' + (r.md && (r.md.l2.booked || r.md.l3.booked) ? md(r.md.l2.booked) + ' / ' + md(r.md.l3.booked) : '–') + '</td><td class="r">' + String(r.value || '–').split(' · ').map(function (x) { return '<b class="nb">' + esc(x) + '</b>'; }).join('<br>') + String(r.valueGst || '').split(' · ').filter(String).map(function (x) { return '<span class="nb">' + esc(x) + '</span>'; }).join('') + '</td><td class="tm" data-long>' + esc(r.terms || '–') + '</td></tr>';
+        return '<tr><td class="nw"><b style="color:#0e2841">' + esc(r.oaNo) + '</b><span>' + esc(day(r.date)) + '</span></td><td>' + esc(r.client) + under(r.gstin) + '</td><td>' + dash(r.poNo) + (r.hasPo ? '<br><button class="oa-btn sm ghost" style="margin-top:4px" data-act="oapo" data-no="' + esc(r.oaNo) + '">View PO</button>' : '') + '</td><td class="nw">' + svc(r) + '</td><td class="it" data-long>' +
+          (r.lines || []).map(function (l) { return '<div>' + esc(l.desc) + ' · ' + esc(l.qty) + ' × ' + esc(money(l.cur, l.rate)) + ' + ' + esc(l.gst) + '%</div>'; }).join('') + '</td><td class="r nw">' + days(r.md) + '</td><td class="r">' + amount(r) + '</td><td class="tm" data-long>' + esc(r.terms || '–') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
