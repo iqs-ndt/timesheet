@@ -70,7 +70,8 @@
     return r;
   }
   function load(force) {
-    if (!Q || busy || !S().token || !navigator.onLine || (!force && Date.now() - mineAt < 60000)) return; busy = true; mineAt = Date.now();
+    if (!Q || busy || !S().token || !navigator.onLine || (!force && Date.now() - mineAt < 180000)) return;   // each read takes the server 10-15 s
+    busy = true; mineAt = Date.now();
     Q.api('tkMine').then(function (r) { busy = false; got(clean(r)); }).catch(function () { busy = false; mineAt = 0; refresh(); });
   }
   /* todo.js hands over every fresh list too, so the two never disagree */
@@ -217,7 +218,7 @@
     window.addEventListener('popstate', function (e) { if (!(e.state && (e.state.qh || e.state.oaDoc || e.state.qpv)) && Q.tab() !== 'home') Q.go('home'); });
     var rz = 0; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { chrome(); Q.resize(); }, 120); });
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Q.tab() === 'home') { refresh(); load(); } });
-    setInterval(function () { if (!document.hidden && Q.tab() === 'home') { refresh(); if (Date.now() - mineAt > 120000) load(); } }, 60000);
+    setInterval(function () { if (!document.hidden && Q.tab() === 'home') { refresh(); if (Date.now() - mineAt > 900000) load(); } }, 60000);
     new MutationObserver(function () { refresh(); }).observe(document.querySelector('.tabs'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });   // a module showed or hid its menu
     setTimeout(function () { load(); }, 1200);
   }
