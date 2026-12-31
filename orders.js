@@ -162,7 +162,12 @@
   function under(v) { return String(v == null ? '' : v).trim() ? '<span>' + esc(v) + '</span>' : ''; }
   function day(d) { return pretty(d).replace(/^\w{3}, /, ''); }   // the weekday is left out to keep the log narrow
 var SHORT = { 'Inspection & NDT': 'I&NDT', 'Consultancy I': 'C I', 'Consultancy II': 'C II', 'Consultancy III': 'C III', 'Training': 'TR' };
-  function svc(o) { return '<span class="sv" title="' + esc(o.service) + '">' + dash(SHORT[o.service] || o.service) + '</span>'; }
+  function svc(o) { return '<span class="sv" title="' + esc(o.service) + '">' + dash(SHORT[String(o.service || '').replace(/ \(B2B\)$/, '')] || o.service) + '</span>'; }
+  // training for individuals (no company order) shows B2C in place of "open batch" (Amit, 1 Jan 2027)
+  function who(o) {
+    var c = String(o.client || ''), n = c.replace(/[\s,·(–-]*\bopen batch\b(\s*\(individuals\))?\)?/i, '').trim();
+    return (n ? esc(n) : c ? '' : '–') + (n !== c.trim() || o.service === 'Training' ? '<span class="s9">B2C</span>' : '');
+  }
   function days(m) { var n = m ? num(m.l2.booked) + num(m.l3.booked) : 0; return n ? md(n) : '–'; }   // total man-days, no Level II / III split (Amit, 1 Jan 2027)
   function amount(o) { return String(o.valueGst || o.value || '–').split(' · ').map(function (x) { return '<b class="nb">' + esc(x) + '</b>'; }).join('<br>'); }   // always with GST (Amit, 1 Jan 2027)
   /** The OA table. full = the OA log: every key detail in one row, in place of opening the OA (OA-2). */
@@ -177,7 +182,7 @@ var SHORT = { 'Inspection & NDT': 'I&NDT', 'Consultancy I': 'C I', 'Consultancy 
         var tr = '<tr class="click" data-act="open" data-no="' + esc(o.oaNo) + '" tabindex="0">';
         if (!full) return tr + '<td class="nw">' + no + '</td><td class="nw">' + esc(pretty(o.date)) + '</td><td>' + esc(o.client) + '</td><td>' + svc(o) + '</td><td>' + esc(o.responsible) + '</td><td class="nw">' + esc(o.woNo || '–') + '</td>' + val + '<td>' + pill(o) + '</td></tr>';
         var m = o.md, dt = [day(o.start), day(o.end)].filter(String);
-        return tr + '<td class="nw no">' + no + '<span>' + esc(day(o.date)) + '</span></td><td data-l="Client">' + dash(o.client) + '</td><td data-l="Service">' + svc(o) + under(o.place) + '</td><td class="scp" data-long data-l="Scope"><div title="' + esc(o.scope) + '">' + dash(o.scope) + '</div></td>' +
+        return tr + '<td class="nw no">' + no + '<span class="s9">' + esc(day(o.date)) + '</span></td><td data-l="Client">' + who(o) + '</td><td data-l="Service">' + svc(o) + under(o.place) + '</td><td class="scp" data-long data-l="Scope"><div title="' + esc(o.scope) + '">' + dash(o.scope) + '</div></td>' +
           '<td data-l="Customer PO">' + (o.poNo ? esc(o.poNo) + under(o.poDate ? day(o.poDate) : '') : o.orderType === 'D' ? 'Not needed' : o.orderType === 'C' ? 'Awaited' : '–') + '</td><td data-l="Contact">' + dash(o.contactPerson) + under(o.contactPhone) + '</td><td data-l="Work Order"><div class="nb">' + esc(o.woNo || '–') + '</div>' + under(o.responsible) + '</td>' +
           '<td data-l="Expected dates">' + (dt.length ? dt.map(function (x, i) { return '<div class="nb">' + (i ? 'to ' : '') + esc(x) + '</div>'; }).join('') : '–') + '</td><td class="r nw" data-l="Man-Days">' + days(m) + '</td>' + val + '<td class="st">' + pill(o) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
@@ -339,7 +344,7 @@ var SHORT = { 'Inspection & NDT': 'I&NDT', 'Consultancy I': 'C I', 'Consultancy 
     };
     return '<div class="oa-scroll"><table class="oa-oo"><thead><tr><th>OA no.</th><th>Client</th><th>Customer PO</th><th>Service</th><th>Nature of service</th><th class="r">Man-Days</th><th class="r">Order Value</th><th>Payment terms</th></tr></thead><tbody>' +
       rows.map(function (r) {
-        return '<tr><td class="nw"><b style="color:#0e2841">' + esc(r.oaNo) + '</b><span>' + esc(day(r.date)) + '</span></td><td>' + esc(r.client) + under(r.gstin) + '</td><td>' + dash(r.poNo) + (r.hasPo ? '<br><button class="oa-btn sm ghost" style="margin-top:4px" data-act="oapo" data-no="' + esc(r.oaNo) + '">View PO</button>' : '') + '</td><td class="nw">' + svc(r) + '</td><td class="it" data-long>' +
+        return '<tr><td class="nw"><b style="color:#0e2841">' + esc(r.oaNo) + '</b><span class="s9">' + esc(day(r.date)) + '</span></td><td>' + who(r) + under(r.gstin) + '</td><td>' + dash(r.poNo) + (r.hasPo ? '<br><button class="oa-btn sm ghost" style="margin-top:4px" data-act="oapo" data-no="' + esc(r.oaNo) + '">View PO</button>' : '') + '</td><td class="nw">' + svc(r) + '</td><td class="it" data-long>' +
           nature(r.lines) + '</td><td class="r nw">' + days(r.md) + '</td><td class="r">' + amount(r) + '</td><td class="tm" data-long>' + esc(r.terms || '–') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
