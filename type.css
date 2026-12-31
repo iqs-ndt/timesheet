@@ -1,0 +1,17 @@
+/* QInsight type rule for every page (OA-2, Amit, 31 Dec 2026): Calibri 11 for all text, headings 14 bold, subheadings 12 bold.
+ * One place on purpose: a page or module added later follows it by itself. Sizes in the pages' own styles are overruled here.
+ * Left alone: icons and count badges, SVG drawings, the phone's bottom menu labels, and report sheets (.vrf), which print on A4. */
+@font-face{font-family:'QI Calibri';src:local('Calibri'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'QI Calibri';src:local('Calibri Bold'),local('Calibri-Bold'),url(https://cdn.jsdelivr.net/npm/@fontsource/carlito@5.3.0/files/carlito-latin-700-normal.woff2) format('woff2');font-weight:600 900;font-display:swap}
+:root{--f-text:11pt;--f-sub:12pt;--f-head:14pt}
+body,body *:where(:not(.vrf,.vrf *)){font-family:'QI Calibri',Calibri,Carlito,Arial,sans-serif!important}
+body,body *:where(:not(svg,svg *,.vrf,.vrf *,
+  .nav,.logo,.qhd-btn,.qhd-h button,.ios button,.cl-new i,.cl-card>h3 button,.chip em,#modal button,.stars button,.c2f-x,.av,.gt,
+  .qh-b,.qh-bot *,.qh-fold .qh-side .sg,.tabs button,[style*="font-size:46px"],[style*="font-size:0"])){font-size:var(--f-text)!important}
+
+/* headings: 14 bold (page and card titles, order numbers, key figures) */
+body :is(h1,h2,.ttl,.big,.oa-no,[class*=kpi] b,.kp b,.nums b,.qh-k b,.qan-t b,.histhead b):where(:not(.vrf *)){font-size:var(--f-head)!important;font-weight:700!important;line-height:1.25}
+/* subheadings: 12 bold */
+body :is(h3,h4,h5):where(:not(.vrf *)){font-size:var(--f-sub)!important;font-weight:700!important}
+/* phones: a box to type in stays at 12, because the iPhone zooms the page into anything smaller */
+@media (max-width:767px){body :is(input,select,textarea):where(:not(.vrf *)){font-size:var(--f-sub)!important}}

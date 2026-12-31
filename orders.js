@@ -6,15 +6,15 @@
   var Q = null, root = null, role = '', V = { view: 'home' }, D = {}, busy = false;
   var REQ = [['client', 'Client name'], ['svc', 'Service type'], ['poNo', 'Customer PO no.'], ['contactPerson', 'Contact person'], ['contactEmail', 'Contact email'], ['scope', 'Scope summary'], ['lines', 'Line item with qty and rate']];
   var css = '' +
-    '#tab-orders{max-width:1240px;margin:0 auto;padding:12px 12px 120px}body.oa-on .side{display:none!important}' +
+    '#tab-orders{max-width:1800px;margin:0 auto;padding:12px 12px 120px}body.oa-on .side{display:none!important}' +
     '.oa,.oa input,.oa select,.oa textarea,.oa button{font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif}.oa *{box-sizing:border-box}.oa{font-size:15px;color:#2c3e50}' +
-    '.oa h2{font-size:26px;margin:4px 0 0;color:#0e2841}.oa .rule{width:96px;height:5px;background:#e97132;margin:6px 0 14px}.oa h3{font-size:17px;margin:0 0 10px;color:#0e2841}' +
+    '.oa h2{font-size:26px;margin:4px 0 0;color:#0e2841}.oa .rule{width:96px;height:5px;background:#e97132;margin:6px 0 0}.oa-head{align-items:flex-end;margin-bottom:12px}.oa h3{font-size:17px;margin:0 0 10px;color:#0e2841}' +
     '.oa-nav{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}.oa-nav::-webkit-scrollbar{display:none}' +
     '.oa-nav button{flex:none;border:1px solid #c5ced8;background:#fff;border-radius:99px;padding:9px 16px;font-weight:700;font-size:15px;color:#0e2841;min-height:40px}.oa-nav button.on{background:#0e2841;border-color:#0e2841;color:#fff}' +
     '.oa-card{background:#fff;border-radius:10px;box-shadow:-3px 3px 13px rgba(0,0,0,.08);padding:16px;margin-bottom:14px}' +
     '.oa-k{display:grid;gap:12px;grid-template-columns:repeat(2,1fr);margin-bottom:14px}@media(min-width:900px){.oa-k{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}' +
     '.oa-kpi{background:#fff;border-radius:10px;box-shadow:-3px 3px 13px rgba(0,0,0,.08);padding:14px 16px;border-top:6px solid #0e2841}.oa-kpi b{display:block;font-size:30px;color:#0e2841;line-height:1.1}.oa-kpi div{font-weight:700;color:#0e2841}.oa-kpi span{font-size:13px;color:#5a6a7a}' +
-    '.oa-g2{display:grid;gap:14px;grid-template-columns:1fr}@media(min-width:900px){.oa-g2{grid-template-columns:1fr 1fr}.oa-side{grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr)}}' +
+    '.oa-g2{display:grid;gap:14px;grid-template-columns:1fr}@media(min-width:900px){.oa-g2{grid-template-columns:1fr 1fr}}' +
     '.oa table{width:100%;border-collapse:collapse;font-size:14px}.oa th{font-size:13px;color:#5a6a7a;text-align:left;font-weight:700;padding:8px;border-bottom:1px solid #dde3ea;white-space:nowrap}' +
     '.oa td{padding:9px 8px;border-bottom:1px solid #eef1f5;vertical-align:top}.oa tr.click{cursor:pointer}.oa tr.click:hover td{background:#f3f6f9}.oa tr.sel td{background:#e8eef4}.oa .r{text-align:right}' +
     '.oa-g2>*{min-width:0}.oa td.nw{white-space:nowrap}.oa-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}' +
@@ -25,20 +25,23 @@
     '.oa label{display:block;font-size:13px;font-weight:700;color:#0e2841;margin:10px 0 4px}.oa label i{color:#b23b2e;font-style:normal}' +
     '.oa input[type=text],.oa input[type=email],.oa input[type=tel],.oa input[type=number],.oa input[type=date],.oa input[type=search],.oa select,.oa textarea{width:100%;border:1px solid #c5ced8;border-radius:7px;padding:8px 10px;font-size:15px;background:#fff;color:#2c3e50;min-height:40px}' +
     '.oa textarea{min-height:72px}.oa .miss{border-color:#e97132!important;background:#fff8f3!important}' +
-    '.oa-f{display:grid;gap:0 14px;grid-template-columns:1fr}@media(min-width:700px){.oa-f{grid-template-columns:1fr 1fr}.oa-f3{grid-template-columns:1fr 1fr 1fr}.oa-f .full{grid-column:1/-1}}' +
-    '.oa-lines input,.oa-lines select{min-height:36px!important;padding:5px 7px!important;font-size:14px!important}.oa-lines td{padding:4px}' +
-    '.oa .oa-desc{min-height:40px!important;resize:vertical;overflow:hidden;white-space:pre-wrap;word-wrap:break-word;padding:7px!important;font-size:14px!important;line-height:1.35}' +
+    '.oa-f{display:grid;gap:0 14px;grid-template-columns:1fr}@media(min-width:700px){.oa-f{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.oa-f .full{grid-column:1/-1}}' +
+    '.oa-lines input,.oa-lines select{min-height:36px!important;padding:5px 7px!important;font-size:11pt!important}.oa-lines td{padding:4px}' +
+    '.oa .oa-desc{min-height:40px!important;resize:vertical;overflow:hidden;white-space:pre-wrap;word-wrap:break-word;padding:7px!important;font-size:11pt!important;line-height:1.35}' +
     '.oa td{overflow-wrap:break-word;word-wrap:break-word}' +
     '.oa-doc{position:fixed;inset:0;z-index:9998;background:#e8eef4;display:flex;flex-direction:column}.oa-doc-bar{display:flex;align-items:center;gap:10px;padding:10px 14px calc(10px);padding-top:calc(10px + env(safe-area-inset-top));background:#0e2841;color:#fff}.oa-doc-bar b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.oa-doc-bar button{border:0;border-radius:8px;font-weight:700;padding:8px 14px;font-size:15px;min-height:40px;cursor:pointer;background:#fff;color:#0e2841}.oa-doc-bar button.or{background:#e97132}.oa-doc iframe{flex:1;width:100%;border:0;background:#fff}' +
     '.oa-bar{height:10px;background:#eef1f5;border-radius:5px;overflow:hidden}.oa-bar>div{height:10px;border-radius:5px}' +
     '.oa-mix{display:flex;align-items:center;gap:10px;font-size:14px;margin:8px 0}.oa-mix>span:first-child{width:118px;flex:none}.oa-mix .oa-bar{flex:1;height:13px}.oa-mix .oa-bar>div{height:13px}.oa-mix b{width:110px;text-align:right;color:#0e2841}' +
     '.oa-att{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #eef1f5}.oa-att:last-child{border:0}' +
-    '.oa-dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;font-size:14px}.oa-dl span{display:block;color:#5a6a7a;font-size:13px}.oa-dl b{color:#2c3e50}' +
+    '.oa-dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px 16px;font-size:14px}.oa-dl span{display:block;color:#5a6a7a;font-size:13px}.oa-dl b{color:#2c3e50}' +
     '.oa-note{padding:10px 12px;border-radius:8px;background:#f3f6f9;font-size:14px;line-height:1.45}' +
     '.oa-modal{position:fixed;inset:0;background:rgba(14,40,65,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:6vh 10px;overflow-y:auto}.oa-modal>div{background:#fff;border-radius:14px;padding:18px;width:min(560px,100%)}' +
     '.oa-kpi.click{cursor:pointer}.oa-kpi.click:hover,.oa-kpi.on{box-shadow:0 0 0 2px #e97132,-3px 3px 13px rgba(0,0,0,.08)}.oa-mix.click{cursor:pointer;border-radius:6px}.oa-mix.click:hover{background:#f3f6f9}.oa-mixd{margin:-4px 0 8px 128px;font-size:13px;color:#2c3e50;background:#f3f6f9;border-radius:6px;padding:6px 10px}' +
     '.oa-md{display:grid;gap:14px;grid-template-columns:1fr}@media(min-width:700px){.oa-md{grid-template-columns:1fr 1fr}}.oa-md .lv{border:1px solid #dde3ea;border-radius:10px;padding:12px 14px}.oa-md .lv h4{margin:0 0 8px;color:#0e2841;font-size:16px}.oa-md .ln{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}.oa-md .ln b{color:#0e2841}.oa-md .av{font-size:26px;font-weight:700}' +
     '.oa-ot{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin:0 0 16px}.oa-ot button{text-align:left;border:1px solid #c5ced8;border-radius:10px;background:#fff;padding:10px 12px;font-size:13px;color:#5a6a7a;cursor:pointer}.oa-ot b{display:block;color:#0e2841;font-size:15px}.oa-ot button.on{border-color:#e97132;box-shadow:0 0 0 1px #e97132;background:#fff8f3}' +
+    '.oa-log td,.oa-log th{padding-left:6px;padding-right:6px}.oa-log td{line-height:1.3}.oa-log td>span:not(.oa-pill):not(.sv){display:block;color:#5a6a7a}.oa-log .nb{white-space:nowrap}' +
+    '.oa-top{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:center}.oa-top .pg{flex:1 1 220px}.oa-need{margin-top:8px;color:#8a4410}.oa-need.ok{color:#17694a}@media(max-width:767px){.oa-log thead{display:none}.oa table.oa-log,.oa-log tbody{display:block}.oa-log tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:12px 6px;border-bottom:1px solid #dde3ea}.oa-log tr:last-child{border:0}.oa .oa-log tr>td{background:none!important}.oa .oa-log td{border:0;padding:0;text-align:left;min-width:0;max-width:none}.oa-log td[data-l]::before{content:attr(data-l);display:block;color:#5a6a7a;font-weight:700}.oa-log .st{order:-1;text-align:right!important}.oa-log .no{order:-2}.oa-log .scp{grid-column:1/-1}}' +
+    '.oa-oo td{line-height:1.3}.oa-oo td>span:not(.sv){display:block;color:#5a6a7a}.oa-oo .nb{white-space:nowrap}' +
     '.oa-empty{padding:18px;text-align:center;color:#5a6a7a}.oa-chk{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:15px}.oa-chk input{width:20px;height:20px}';
 
   // ---------- helpers ----------
@@ -128,7 +131,7 @@
     if (V.view === 'new') { updateSide(); [].forEach.call(root.querySelectorAll('.oa-desc'), grow); }
   }
   function grow(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
-  function head(t, right) { return '<div class="oa-row" style="align-items:flex-end"><div><h2>' + esc(t) + '</h2><div class="rule"></div></div><span class="oa-sp"></span>' + (right || '') + '</div>'; }
+  function head(t, right) { return '<div class="oa-row oa-head"><div><h2>' + esc(t) + '</h2><div class="rule"></div></div><span class="oa-sp"></span>' + (right || '') + '</div>'; }
 
   // ---------- dashboard ----------
   function homeView() {
@@ -155,24 +158,41 @@
     if (lead()) return head('Orders at a glance', coSel(true)) + kpis + mix;
     return head('Orders at a glance', coSel(true) + (sales() ? '<button class="oa-btn" data-act="new">+ New OA</button>' : '')) + kpis + '<div class="oa-g2">' + mix + att + '</div>' + recent;
   }
-  function table(rows, withPo) {
+  function dash(v) { return esc(String(v == null ? '' : v).trim() || '–'); }
+  function under(v) { return String(v == null ? '' : v).trim() ? '<span>' + esc(v) + '</span>' : ''; }
+  function day(d) { return pretty(d).replace(/^\w{3}, /, ''); }   // the weekday is left out to keep the log narrow
+var SHORT = { 'Inspection & NDT': 'I&NDT', 'Consultancy I': 'C I', 'Consultancy II': 'C II', 'Consultancy III': 'C III', 'Training': 'TR' };
+  function svc(o) { return '<span class="sv" title="' + esc(o.service) + '">' + dash(SHORT[o.service] || o.service) + '</span>'; }
+  function days(m) { var n = m ? num(m.l2.booked) + num(m.l3.booked) : 0; return n ? md(n) : '–'; }   // total man-days, no Level II / III split (Amit, 1 Jan 2027)
+  function amount(o) { return String(o.valueGst || o.value || '–').split(' · ').map(function (x) { return '<b class="nb">' + esc(x) + '</b>'; }).join('<br>'); }   // always with GST (Amit, 1 Jan 2027)
+  /** The OA table. full = the OA log: every key detail in one row, in place of opening the OA (OA-2). */
+  function table(rows, full) {
     if (!rows || !rows.length) return '<div class="oa-empty">No OAs yet.</div>';
-    return '<div class="oa-scroll"><table><thead><tr><th>OA no.</th><th>Date</th><th>Client</th><th>Service</th>' + (withPo ? '<th>PO no.</th>' : '<th>Responsible</th>') + '<th>Work Order</th>' + (sales() ? '<th class="r">Value</th>' : '') + '<th>Status</th></tr></thead><tbody>' +
+    var rt = rates();
+    var cols = full ? ['OA no.', 'Client', 'Service', 'Scope', 'Customer PO', 'Contact', 'Work Order', 'Expected dates', '>Man-Days'].concat(rt ? ['>Order Value'] : [], ['Status'])
+      : ['OA no.', 'Date', 'Client', 'Service', 'Responsible', 'Work Order'].concat(rt ? ['>Order Value'] : [], ['Status']);
+    return '<div class="oa-scroll"><table class="' + (full ? 'oa-log' : '') + '"><thead><tr>' + cols.map(function (c) { return c[0] === '>' ? '<th class="r">' + c.slice(1) + '</th>' : '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
       rows.map(function (o) {
-        return '<tr class="click' + (V.sel === o.oaNo ? ' sel' : '') + '" data-act="open" data-no="' + esc(o.oaNo) + '"><td class="nw"><b style="color:#0e2841">' + esc(o.oaNo) + '</b></td><td class="nw">' + esc(pretty(o.date)) + '</td><td>' + esc(o.client) + '</td><td>' + esc(o.service) + '</td><td>' + esc(withPo ? o.poNo : o.responsible) + '</td><td class="nw">' + esc(o.woNo || '–') + '</td>' + (sales() ? '<td class="r">' + esc(o.value) + '</td>' : '') + '<td>' + pill(o) + '</td></tr>';
+        var no = '<b style="color:#0e2841">' + esc(o.oaNo) + '</b>', val = rt ? '<td class="r"' + (full ? ' data-l="Order Value"' : '') + '>' + amount(o) + '</td>' : '';
+        var tr = '<tr class="click" data-act="open" data-no="' + esc(o.oaNo) + '" tabindex="0">';
+        if (!full) return tr + '<td class="nw">' + no + '</td><td class="nw">' + esc(pretty(o.date)) + '</td><td>' + esc(o.client) + '</td><td>' + svc(o) + '</td><td>' + esc(o.responsible) + '</td><td class="nw">' + esc(o.woNo || '–') + '</td>' + val + '<td>' + pill(o) + '</td></tr>';
+        var m = o.md, dt = [day(o.start), day(o.end)].filter(String);
+        return tr + '<td class="nw no">' + no + '<span>' + esc(day(o.date)) + '</span></td><td data-l="Client">' + dash(o.client) + '</td><td data-l="Service">' + svc(o) + under(o.place) + '</td><td class="scp" data-long data-l="Scope"><div title="' + esc(o.scope) + '">' + dash(o.scope) + '</div></td>' +
+          '<td data-l="Customer PO">' + (o.poNo ? esc(o.poNo) + under(o.poDate ? day(o.poDate) : '') : o.orderType === 'D' ? 'Not needed' : o.orderType === 'C' ? 'Awaited' : '–') + '</td><td data-l="Contact">' + dash(o.contactPerson) + under(o.contactPhone) + '</td><td data-l="Work Order"><div class="nb">' + esc(o.woNo || '–') + '</div>' + under(o.responsible) + '</td>' +
+          '<td data-l="Expected dates">' + (dt.length ? dt.map(function (x, i) { return '<div class="nb">' + (i ? 'to ' : '') + esc(x) + '</div>'; }).join('') : '–') + '</td><td class="r nw" data-l="Man-Days">' + days(m) + '</td>' + val + '<td class="st">' + pill(o) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
   // ---------- log + detail ----------
   function logView() {
+    if (V.sel) return '<div class="oa-row" style="margin-bottom:12px"><button class="oa-btn sm ghost" data-act="oaback">‹ Back to ' + (V.from === 'home' ? 'Dashboard' : 'OA log') + '</button></div>' + detail();
     var f = [['', 'All'], ['I', 'Inspection & NDT'], ['C', 'Consultancy'], ['T', 'Training']];
     var st = [['', 'Any status'], ['Open', 'Open'], ['Closed', 'Closed'], ['Cancelled', 'Cancelled']];
     var bar = '<div class="oa-row" style="margin-bottom:12px">' + f.map(function (x) { return '<button class="oa-btn sm ' + ((V.svc || '') === x[0] ? 'navy' : 'ghost') + '" data-act="svc" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
       coSel(true) + '<select id="oa-st" style="width:auto;min-height:32px">' + st.map(function (x) { return '<option value="' + x[0] + '"' + ((V.st || '') === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' +
       '<span class="oa-sp"></span><input type="search" id="oa-q" placeholder="Client, OA, PO or WO no. (Enter)" value="' + esc(V.q || '') + '" style="width:260px;max-width:100%"></div>';
     var list = '<div class="oa-card" style="padding:8px">' + (D.list ? table(D.list, true) : load()) + '</div>';
-    var det = V.sel ? '<div>' + detail() + '</div>' : '';
-    return head('OA log', sales() ? '<button class="oa-btn" data-act="new">+ New OA</button>' : '') + bar + '<div class="oa-g2 oa-side" style="align-items:start">' + list + det + '</div>';
+    return head('OA log', sales() ? '<button class="oa-btn" data-act="new">+ New OA</button>' : '') + bar + list;
   }
   function mdPanel(m) {
     function lv(t, k, col) {
@@ -213,7 +233,7 @@
       '<button class="oa-btn ghost" data-act="pdf">OA PDF</button>' +
       (sales() && live && o.status === 'Open' ? '<button class="oa-btn ghost" data-act="status" data-v="Closed">Close</button><button class="oa-btn ghost" data-act="status" data-v="Cancelled">Cancel</button>' : '') +
       (sales() && live && o.status !== 'Open' ? '<button class="oa-btn ghost" data-act="status" data-v="Open">Reopen</button>' : '') + '</div>';
-    return '<div class="oa-card"><div class="oa-row" style="align-items:flex-start"><div><div class="oa-muted">' + esc(o.service) + ' · ' + esc(pretty(o.date)) + '</div><div style="font-size:22px;font-weight:700;color:#0e2841">' + esc(o.oaNo) + '</div></div><span class="oa-sp"></span>' + pill(o) + '</div>' +
+    return '<div class="oa-card"><div class="oa-row" style="align-items:flex-start"><div><div class="oa-muted">' + esc(o.service) + ' · ' + esc(pretty(o.date)) + '</div><div class="oa-no" style="color:#0e2841">' + esc(o.oaNo) + '</div></div><span class="oa-sp"></span>' + pill(o) + '</div>' +
       (o.woNo ? '<div class="oa-note" style="margin:10px 0;border-left:0;background:#e8eef4"><b style="color:#0e2841">Work Order ' + esc(o.woNo) + '</b> · ' + esc(s.wo ? s.wo.status : '') + ' · with ' + esc(o.responsible) + '</div>' : '') +
       '<div class="oa-dl" style="margin:12px 0">' + dl.filter(function (x) { return x[1] !== '' && x[1] != null; }).map(function (x) { return '<div><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>' +
       '<div class="oa-note"><b style="color:#0e2841">Scope.</b> ' + esc(o.scope) + (o.siteReq ? '<br><b style="color:#0e2841">Site requirements.</b> ' + esc(o.siteReq) : '') + (o.other ? '<br><b style="color:#0e2841">Other.</b> ' + esc(o.other) : '') + '</div>' +
@@ -265,25 +285,24 @@
       '<div class="oa-row" style="margin-top:16px;padding-top:12px;border-top:1px solid #eef1f5"><button class="oa-btn" id="oa-submit" data-act="submit">' + (rev ? 'Issue revision' : 'Submit and issue OA no.') + '</button>' +
       (rev ? '<button class="oa-btn ghost" data-act="cancelrev">Cancel</button>' : '<button class="oa-btn ghost" data-act="savedraft">Save draft</button>' + (V.draftId ? '<button class="oa-btn ghost" data-act="deldraft">Delete draft</button>' : '')) +
       '<span class="oa-muted" id="oa-gate"></span></div></div>';
-    var side = '<div>' +
-      '<div class="oa-card"><h3>Completeness</h3><div class="oa-row" style="align-items:baseline"><b id="oa-pct" style="font-size:34px;color:#0e2841"></b><span class="oa-muted" id="oa-pctt"></span></div><div class="oa-bar" style="margin:8px 0"><div id="oa-pbar"></div></div><div id="oa-miss"></div></div>' +
-      '<div class="oa-card" style="border-top:6px solid #156082"><div class="oa-muted">' + (rev ? 'Revision number' : 'Number on submit') + '</div><div id="oa-no" style="font-size:22px;font-weight:700;color:#0e2841"></div><div style="font-size:14px">Responsible: <b id="oa-resp"></b></div>' + (rev ? '' : '<div class="oa-muted" style="margin-top:4px">The final number is given when you submit.</div>') + '</div>' +
-      '<div class="oa-card" style="border-top:6px solid #0e2841"><div class="oa-row"><h3 style="margin:0">Live Work Order preview</h3><span class="oa-sp"></span><span id="oa-wotag"></span></div><div id="oa-wo" style="margin-top:8px"></div></div></div>';
-    return head(rev ? 'Revise ' + rev : V.draftId ? 'New OA (draft)' : 'New OA', '<span class="oa-muted">OA review form</span>') + '<div class="oa-g2 oa-side" style="align-items:start">' + form + side + '</div>';
+    var top = '<div class="oa-card"><div class="oa-top"><div><div class="oa-muted">' + (rev ? 'Revision number' : 'Number on submit') + '</div><div id="oa-no" class="oa-no" style="color:#0e2841"></div></div>' +
+      '<div><div class="oa-muted">Responsible</div><b id="oa-resp"></b></div><div class="pg"><div class="oa-row"><b id="oa-pct" style="color:#0e2841"></b><span class="oa-muted" id="oa-pctt"></span></div><div class="oa-bar" style="margin-top:4px"><div id="oa-pbar"></div></div></div></div><div id="oa-miss" class="oa-need"></div></div>';
+    var wo = '<div class="oa-card"><div class="oa-row"><h3 style="margin:0">Work Order</h3><span id="oa-wotag"></span><span class="oa-sp"></span><button class="oa-btn sm ghost" data-act="wopre" aria-expanded="' + !!V.woPre + '">' + (V.woPre ? 'Hide preview' : 'Show preview') + '</button></div><div id="oa-wo" style="margin-top:8px"' + (V.woPre ? '' : ' hidden') + '></div></div>';
+    return head(rev ? 'Revise ' + rev : V.draftId ? 'New OA (draft)' : 'New OA', '<span class="oa-muted">OA review form</span>') + top + form + wo;
   }
   function updateSide() {
     var m = D.meta, f = V.f; if (!m || !f || !$('oa-pct')) return;
     var miss = missing(f), all = REQ.length - (f.svc === 'I' && /^[CD]$/.test(f.orderType) ? 1 : 0), done = all - miss.length, pct = Math.round(done * 100 / all);
     $('oa-pct').textContent = pct + '%'; $('oa-pctt').textContent = done + ' of ' + all + ' required';
     $('oa-pbar').style.cssText = 'width:' + pct + '%;background:' + (pct === 100 ? '#1f8a5b' : '#e97132');
-    $('oa-miss').innerHTML = miss.map(function (x) { return '<div style="font-size:14px;color:#8a4410">○ ' + esc(x[1]) + '</div>'; }).join('') || '<div style="font-size:14px;color:#17694a">All required fields are filled.</div>';
+    $('oa-miss').textContent = miss.length ? 'Still needed: ' + miss.map(function (x) { return x[1]; }).join(', ') : 'All required fields are filled.'; $('oa-miss').classList.toggle('ok', !miss.length);
     var code = f.svc || '?', rp = (m.resp[f.svc] || {}).name || 'Picked from the service type';
     $('oa-no').textContent = V.reviseOf ? V.reviseOf.replace(/-R\d+$/, '') + '-R' + (Number(V.reviseRev || 0) + 1) : (m.nextNo && m.nextNo[f.company || 'QC'] ? m.nextNo[f.company || 'QC'].replace('{S}', code) : 'OA-' + m.yy + '/' + code + '/' + String(m.nextOa).padStart(5, '0'));
     $('oa-resp').textContent = rp;
     var makes = f.svc && (f.svc !== 'T' || f.b2b), wo = $('oa-wo');
     $('oa-wotag').innerHTML = makes ? '<span class="oa-pill pw">' + (V.reviseWo ? 'Will be updated' : 'Will be created') + '</span>' : '<span class="oa-pill pn">No WO</span>';
     function d(v) { return esc(String(v == null ? '' : v).trim() || '–'); }
-    wo.innerHTML = makes ? '<div style="font-size:20px;font-weight:700;color:#0e2841">WO ' + esc(V.reviseWo || (m.fy + '/' + String(m.nextWo).padStart(5, '0'))) + '</div>' +
+    wo.innerHTML = makes ? '<div class="oa-no" style="color:#0e2841">WO ' + esc(V.reviseWo || (m.fy + '/' + String(m.nextWo).padStart(5, '0'))) + '</div>' +
       '<div class="oa-dl" style="margin:8px 0">' + [['Client', f.client], ['PO', f.poNo], ['Methods', f.methods], ['Visits', f.visits], ['L II man-days', f.l2Days], ['L III man-days', f.l3Days], ['Code', f.codeStd], ['Approved budget', f.budget], ['Start', pretty(f.start)], ['Report due', f.reportDue !== '' ? f.reportDue + ' day(s)' : '']].map(function (x) { return '<div><span>' + x[0] + '</span><b>' + d(x[1]) + '</b></div>'; }).join('') + '</div>' +
       '<div style="font-size:14px"><b style="color:#0e2841">Scope:</b> ' + d(f.scope) + '</div>' +
       '<div style="font-size:14px;margin-top:6px"><b style="color:#0e2841">Items:</b> ' + d(f.lines.filter(function (l) { return l.desc; }).map(function (l) { return l.desc + ' (' + l.qty + ' ' + l.uom.toLowerCase() + ')'; }).join('; ')) + '</div>' +
@@ -312,10 +331,16 @@
   }
   function openTable(rows) {
     if (!rows.length) return '<div class="oa-empty">No open orders.</div>';
-    return '<div class="oa-scroll"><table><thead><tr><th>OA no.</th><th>Date</th><th>Company</th><th>Client</th><th>PO no.</th><th>Service</th><th>Line items</th><th class="r">Man-days<br>L II / L III</th><th class="r">Order value</th><th class="r">With GST</th><th>Payment terms</th></tr></thead><tbody>' +
+    // what the customer ordered, without quantity, rate and the travel or stay lines
+    var nature = function (lines) {
+      var all = (lines || []).map(function (l) { return String(l.desc || '').trim(); }).filter(function (d, i, a) { return d && a.indexOf(d) === i; });
+      var work = all.filter(function (d) { return !/\b(travel|travelling|lodging|boarding|conveyance|air ?fare|bus fare|train fare)\b/i.test(d); });
+      return (work.length ? work : all).map(function (d) { return '<div>' + esc(d) + '</div>'; }).join('') || '–';
+    };
+    return '<div class="oa-scroll"><table class="oa-oo"><thead><tr><th>OA no.</th><th>Client</th><th>Customer PO</th><th>Service</th><th>Nature of service</th><th class="r">Man-Days</th><th class="r">Order Value</th><th>Payment terms</th></tr></thead><tbody>' +
       rows.map(function (r) {
-        return '<tr><td class="nw"><b style="color:#0e2841">' + esc(r.oaNo) + '</b></td><td class="nw">' + esc(pretty(r.date)) + '</td><td>' + esc(r.companyName || '') + '</td><td>' + esc(r.client) + (r.gstin ? '<br><span class="oa-muted">' + esc(r.gstin) + '</span>' : '') + '</td><td>' + esc(r.poNo) + (r.hasPo ? '<br><button class="oa-btn sm ghost" data-act="oapo" data-no="' + esc(r.oaNo) + '">View PO</button>' : '') + '</td><td>' + esc(r.service) + '</td><td>' +
-          (r.lines || []).map(function (l) { return esc(l.desc) + ' · ' + esc(l.qty) + ' × ' + esc(money(l.cur, l.rate)) + ' + ' + esc(l.gst) + '%'; }).join('<br>') + '</td><td class="r nw">' + (r.md ? md(r.md.l2.booked) + ' / ' + md(r.md.l3.booked) : '–') + '</td><td class="r"><b>' + esc(r.value) + '</b></td><td class="r">' + esc(r.valueGst) + '</td><td>' + esc(r.terms) + '</td></tr>';
+        return '<tr><td class="nw"><b style="color:#0e2841">' + esc(r.oaNo) + '</b><span>' + esc(day(r.date)) + '</span></td><td>' + esc(r.client) + under(r.gstin) + '</td><td>' + dash(r.poNo) + (r.hasPo ? '<br><button class="oa-btn sm ghost" style="margin-top:4px" data-act="oapo" data-no="' + esc(r.oaNo) + '">View PO</button>' : '') + '</td><td class="nw">' + svc(r) + '</td><td class="it" data-long>' +
+          nature(r.lines) + '</td><td class="r nw">' + days(r.md) + '</td><td class="r">' + amount(r) + '</td><td class="tm" data-long>' + esc(r.terms || '–') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -350,18 +375,27 @@
   }
 
   // ---------- events ----------
+  function openOa(no) {
+    V.from = V.view; V.y = window.scrollY; V.sel = no; D.sel = null;
+    try { history.pushState({ qh: 1, oaDet: 1 }, ''); V.det = true; } catch (e) {}
+    go('log');
+  }
+  function backOa() { var y = V.y || 0; V.sel = null; V.det = false; D.sel = null; go(V.from === 'home' ? 'home' : 'log'); window.scrollTo(0, y); }
+  window.addEventListener('popstate', function (e) { if (V.det && V.sel && V.view === 'log' && root && !root.hidden && !(e.state && e.state.oaDet)) backOa(); });
   function onClick(e) {
     var t = e.target.closest('[data-act]'); if (!t || busy) return;
     var a = t.dataset.act;
     if (lead() && /^(new|open|poview|oapo|svc|draft)$/.test(a)) return Q.toast('Order details stay with Sales and the responsible teams.');
-    if (a === 'nav') { if (t.dataset.v === 'new') return startNew(); return go(t.dataset.v); }
+    if (a === 'nav') { V.sel = null; V.det = false; if (t.dataset.v === 'new') return startNew(); return go(t.dataset.v); }
     if (a === 'new') return startNew();
     if (a === 'otype') { V.f.orderType = t.dataset.v; return render(); }
-    if (a === 'open') { V.sel = t.dataset.no; D.sel = null; return go('log'); }
+    if (a === 'open') return openOa(t.dataset.no);
+    if (a === 'oaback') return history.state && history.state.oaDet ? history.back() : backOa();
     if (a === 'poview') return D.sel && poView(D.sel.oa.oaNo);
     if (a === 'oapo') return poView(t.dataset.no);
     if (a === 'popick') { var fi = $('oa-pofile'); if (fi) { fi.value = ''; fi.click(); } return; }
     if (a === 'podel') return confirmBox('Delete the PO copy of this OA? You can upload another one afterwards.', function () { busy = true; api('oaPoDelete', { oaNo: D.sel.oa.oaNo }).then(function (r) { busy = false; D.sel.oa = r.oa; D.home = null; toast('PO copy deleted'); render(); }).catch(fail); });
+    if (a === 'wopre') { V.woPre = !V.woPre; return render(); }
     if (a === 'md') { V.md = !V.md; return render(); }
     if (a === 'mix') { V.mix = V.mix === t.dataset.v ? '' : t.dataset.v; return render(); }
     if (a === 'svc') { V.svc = t.dataset.v; D.list = null; return go('log'); }
@@ -445,7 +479,7 @@
     if (t.dataset.f) { var cur = V.f[t.dataset.f], nv = t.type === 'checkbox' ? t.checked : t.value; if (cur === nv) return; return onInput(e); }
     if (t.dataset.l !== undefined) { if (String(V.f.lines[+t.dataset.l][t.dataset.k]) === t.value) return; return onInput(e); }
   }
-  function onKey(e) { if (e.key === 'Enter' && e.target.id === 'oa-q') { V.q = e.target.value.trim(); D.list = null; go('log'); } }
+  function onKey(e) { if (e.key === 'Enter' && e.target.matches('tr[data-act=open]')) return openOa(e.target.dataset.no); if (e.key === 'Enter' && e.target.id === 'oa-q') { V.q = e.target.value.trim(); D.list = null; go('log'); } }
 
   // ---------- bridge ----------
   window.QTSOrders = {
