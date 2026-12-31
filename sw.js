@@ -1,7 +1,7 @@
 // QInsight Daily Log: offline support.
 // Bump VERSION whenever you upload changed app files, so phones pick up the new version.
 var VERSION = 'qts-v68';
-var SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo.png', './claims.js', './tips.js', './loader.js', './hd-widget.js', './training.js', './trtips.js', './orders.js', './po-view.js', './consult.js', './consultancy.js', './ndt.js', './ndt-report.js', './vr-lh-i.png', './vr-lh-n.png', './html2canvas.min.js', './pdf-lib.min.js', './qrcode.js', './asme1.js', './c2kit.js', './todo.js', './nyscan.js', './home.js'];
+var SHELL = ['./', './index.html', './config.js', './type.css', './tables.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './logo.png', './claims.js', './tips.js', './loader.js', './hd-widget.js', './training.js', './trtips.js', './orders.js', './po-view.js', './consult.js', './consultancy.js', './ndt.js', './ndt-report.js', './vr-lh-i.png', './vr-lh-n.png', './html2canvas.min.js', './pdf-lib.min.js', './qrcode.js', './asme1.js', './c2kit.js', './todo.js', './nyscan.js', './home.js'];
 
 self.addEventListener('install', function (e) {
   // cache: 'reload' skips the browser's own HTTP cache, so a new version never stores an old copy of the app
@@ -26,7 +26,7 @@ self.addEventListener('fetch', function (e) {
   if (/(review|admin|compoff|accounts|leave|helpdesk|modules|leadership|enrol|trainer|feedback|verify|c2-\w+|ndt-form)\.html$/.test(u.pathname) || /(tr-pub|ndt-acc)\.js$/.test(u.pathname)) return;   // approval pages and admin portal: always live, never cached
   var page = req.mode === 'navigate' || /\/(index\.html)?$/.test(u.pathname);
   var key = page ? './index.html' : req;
-  var fresh = page || /\.(js|webmanifest)$/.test(u.pathname);
+  var fresh = page || /\.(js|css|webmanifest)$/.test(u.pathname);
   e.respondWith(caches.open(VERSION).then(function (cache) {
     var net = fetch(req, fresh ? { cache: 'no-cache' } : undefined).then(function (res) {
       if (res && res.ok) cache.put(key, res.clone());
