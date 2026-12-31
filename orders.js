@@ -107,7 +107,8 @@
   function inject() { if ($('oa-css')) return; var s = document.createElement('style'); s.id = 'oa-css'; s.textContent = css; document.head.appendChild(s); }
 
   // ---------- navigation ----------
-  function views() { var v = [['home', 'Dashboard'], ['log', 'OA log']]; if (sales()) v.push(['new', 'New OA']); if (rates()) v.push(['open', 'Open Orders']); return v; }
+  function lead() { return !!(window.QTSHome && QTSHome.lead()); }   // Leadership: the dashboard only (Amit, 31 Dec 2026)
+  function views() { if (lead()) return [['home', 'Dashboard']]; var v = [['home', 'Dashboard'], ['log', 'OA log']]; if (sales()) v.push(['new', 'New OA']); if (rates()) v.push(['open', 'Open Orders']); return v; }
   function go(v, extra) { V.view = v; Object.assign(V, extra || {}); render(); window.scrollTo(0, 0); fetchFor(v); }
   function fetchFor(v) {
     if (!D.meta) swr('oaMeta', {}, function (r) { D.meta = r; }, 'new').catch(function () {});
@@ -148,6 +149,7 @@
       return '<div class="oa-att">' + tag + '<div class="oa-sp"><b style="color:#0e2841">' + esc(a.title) + '</b><br><span class="oa-muted">' + esc(a.text) + '</span></div>' + btn + '</div>';
     }).join('') : '<div class="oa-empty">Nothing waiting.</div>') + '</div>';
     var recent = '<div class="oa-card"><div class="oa-row"><h3>Latest OAs</h3><span class="oa-sp"></span><button class="oa-btn sm ghost" data-act="nav" data-v="log">Full OA log</button></div>' + table(h.recent, false) + '</div>';
+    if (lead()) return head('Orders at a glance', coSel(true)) + kpis + mix;
     return head('Orders at a glance', coSel(true) + (sales() ? '<button class="oa-btn" data-act="new">+ New OA</button>' : '')) + kpis + '<div class="oa-g2">' + mix + att + '</div>' + recent;
   }
   function table(rows, withPo) {
@@ -346,6 +348,7 @@
   function onClick(e) {
     var t = e.target.closest('[data-act]'); if (!t || busy) return;
     var a = t.dataset.act;
+    if (lead() && /^(new|open|poview|oapo|svc|draft)$/.test(a)) return Q.toast('Order details stay with Sales and the responsible teams.');
     if (a === 'nav') { if (t.dataset.v === 'new') return startNew(); return go(t.dataset.v); }
     if (a === 'new') return startNew();
     if (a === 'open') { V.sel = t.dataset.no; D.sel = null; return go('log'); }

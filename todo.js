@@ -154,7 +154,7 @@
     }).join('') : '';
     return '<div class="tk-card"><div class="tk-row" style="margin-bottom:4px"><h3>' + IC.cal + ' My calendar · next 30 days</h3><span class="tk-sp"></span><span class="tk-m">' + pd(C.from) + ' – ' + pd(C.to) + '</span></div>' + body + '</div>';
   }
-  function tkApply(r, msg) { if (r.mine) { D = r.mine; badge(D.counts); } V.act = null; if (msg) Q.toast(msg); render(); }
+  function tkApply(r, msg) { if (r.mine) { D = fresh(r.mine); badge(D.counts); } V.act = null; if (msg) Q.toast(msg); render(); }
   function tkFail(x) { Q.toast(x && x.message || 'Something went wrong'); load(); }
   function loadTeam() { if (TEAM) return Promise.resolve(); return Q.api('tkTeam').then(function (r) { TEAM = r; }).catch(function (x) { Q.toast(x.message); }); }
   function loadCal() { return Q.api('tkCal', { args: { days: 30 } }).then(function (r) { V.cal = r; render(); }).catch(function (x) { Q.toast(x.message); }); }
@@ -237,7 +237,7 @@
   function decide(id, decision, note, btn) {
     if (btn) { btn.disabled = true; btn.textContent = decision === 'Approved' ? 'Approving…' : 'Rejecting…'; }
     return Q.api('tkDecide', { args: { id: id, decision: decision, note: note || '' } }).then(function (r) {
-      V.note = ''; D = r.mine; badge(D.counts); render(); Q.toast((decision === 'Approved' ? 'Approved: ' : 'Rejected: ') + r.done.title + '. The employee has been emailed.');
+      V.note = ''; D = fresh(r.mine); badge(D.counts); render(); Q.toast((decision === 'Approved' ? 'Approved: ' : 'Rejected: ') + r.done.title + '. The employee has been emailed.');
     }).catch(function (x) { if (btn) { btn.disabled = false; btn.textContent = decision === 'Approved' ? 'Approve' : 'Reject'; } Q.toast(x.message); if (x.code === 'TK_GONE') { V.note = ''; load(); } });
   }
   var lastLoad = 0;
@@ -246,7 +246,9 @@
     load();
   }
   function onVisible() { if (!document.hidden) softLoad(); }
-  function load() { lastLoad = Date.now(); return Q.api('tkMine').then(function (r) { D = r; badge(r.counts); render(); }).catch(function (e) { Q.toast(e.message); }); }
+  function load() { lastLoad = Date.now(); return Q.api('tkMine').then(function (r) { D = fresh(r); badge(D.counts); render(); }).catch(function (e) { Q.toast(e.message); }); }
+  /* Home (home.js) shows the same list, and leaves the departments' own work out for Leadership */
+  function fresh(r) { if (!window.QTSHome) return r; r = QTSHome.clean(r); setTimeout(function () { QTSHome.got(r); }, 0); return r; }
   function badge(c) { var b = $('todoTab'); if (!b || !c) return; var n = (c.action || 0) + (c.updates || 0), s = b.querySelector('.ts'); if (s) s.textContent = n ? 'To do (' + n + ')' : 'To do'; if (n) b.setAttribute('data-count', n > 99 ? '99+' : n); else b.removeAttribute('data-count'); }
   function keyOn(e) { if (e.key === 'Enter' && e.target.id === 'tk-nt') { var g = root.querySelector('[data-go],[data-tk=send]'); if (g) g.click(); } }
   function openTask(mod, ref) {
@@ -273,11 +275,12 @@
     var o = t.closest('[data-open]'); if (o) { var x = o.dataset.open.split('|'); return openTask(x[0], x.slice(1).join('|')); }
   }
   window.QTSTodo = {
+    setBadge: badge,
     attach: function (bridge) {
       if (Q) return; Q = bridge;
       var s = document.createElement('style'); s.textContent = css; document.head.appendChild(s);
       var btn = $('todoTab'); if (btn) btn.hidden = false;
-      setTimeout(function () { if (Q.S().token) Q.api('tkHello').then(function (r) { badge(r.counts); }).catch(function () {}); }, 2100);
+      if (!window.QTSHome) setTimeout(function () { if (Q.S().token) Q.api('tkHello').then(function (r) { badge(r.counts); }).catch(function () {}); }, 2100);
     },
     show: function () {
       root = $('tab-todo'); if (!root) return;

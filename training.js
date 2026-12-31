@@ -97,8 +97,9 @@
   function inject() { if ($('tr-css')) return; var s = document.createElement('style'); s.id = 'tr-css'; s.textContent = css; document.head.appendChild(s); }
 
   // ---------- frame ----------
+  function lead() { return !!(window.QTSHome && QTSHome.lead()); }   // Leadership: the calendar only (Amit, 31 Dec 2026)
   function frame(inner) {
-    return '<div class="tr"><div class="tr-nav">' + VIEWS.map(function (v) { return '<button data-act="go" data-v="' + v[0] + '" class="' + (V.view === v[0] || (V.view === 'batch' && v[0] === 'home') ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>' + inner + '</div>';
+    return '<div class="tr"><div class="tr-nav">' + (lead() ? VIEWS.slice(0, 1) : VIEWS).map(function (v) { return '<button data-act="go" data-v="' + v[0] + '" class="' + (V.view === v[0] || (V.view === 'batch' && v[0] === 'home') ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>' + inner + '</div>';
   }
   function render() {
     if (!root) return;
@@ -110,6 +111,7 @@
     root.innerHTML = frame(h);
   }
   function go(view, extra) {
+    if (lead() && view !== 'home') return toast('Details stay with the Training team.');
     V = Object.assign({ view: view }, extra || {}); render(); window.scrollTo(0, 0);
     if (view === 'batches') { view = 'home'; V.view = 'home'; V.list = true; render(); }
     var f = { home: loadHome, courses: loadCourses, cands: loadCands, certs: loadCerts, batch: loadBatch }[view];
@@ -142,7 +144,7 @@
     h += '<div class="tr-g3"><div>' + calCard() + '</div><div>';
     if (!r) h += load('Loading training…');
     else {
-      h += '<div class="tr-card"><h3>Action items</h3>' +
+      h += lead() ? tipHtml() : '<div class="tr-card"><h3>Action items</h3>' +
         (r.actions.length ? r.actions.map(function (a) {
           var act = a.go === 'renew' ? 'gorenew' : a.go === 'cand' ? 'gocands' : 'openbatch';
           return '<div class="tr-act">' + pill(a.kind === 'bad' ? 'Now' : 'To do', a.kind) + '<div class="tr-sp"><b>' + esc(a.batch) + '</b> · ' + esc(a.text) + '</div><button class="tr-btn sm ghost" data-act="' + act + '" data-b="' + esc(a.batch) + '">Open</button></div>';
@@ -160,7 +162,7 @@
       (list ? '<h3>All batches</h3>' : '<button class="tr-btn ghost sm" data-act="calm" data-n="-1" aria-label="Previous month">‹</button><h3 style="text-align:center">' + esc(label) + '</h3><button class="tr-btn ghost sm" data-act="calm" data-n="1" aria-label="Next month">›</button><button class="tr-btn ghost sm" data-act="calm" data-n="0">Today</button>') +
       '<span class="tr-sp"></span><span class="tr-seg"><button data-act="calv" data-l="" class="' + (list ? '' : 'on') + '">Calendar</button><button data-act="calv" data-l="1" class="' + (list ? 'on' : '') + '">List</button></span>' +
       '<select id="tr-co" style="max-width:200px" aria-label="Company"><option value="">All companies</option>' + COS.map(function (c) { return '<option value="' + c[0] + '"' + (V.co === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>' +
-      '<button class="tr-btn ghost sm" data-act="faculty">Faculty</button><button class="tr-btn ghost sm" data-act="announce" data-b="">Announcement</button><button class="tr-btn ghost sm" data-act="settings">Settings</button></div>';
+      (lead() ? '' : '<button class="tr-btn ghost sm" data-act="faculty">Faculty</button><button class="tr-btn ghost sm" data-act="announce" data-b="">Announcement</button><button class="tr-btn ghost sm" data-act="settings">Settings</button>') + '</div>';
     if (!D.batches) return h + load('Loading batches…') + '</div>';
     var allB = D.batches.filter(function (b) { return !V.co || (b.company || 'QC') === V.co; });
     if (list) {
@@ -834,7 +836,7 @@
       case 'imtpl': return downloadTemplate();
       case 'imgo': return importRun(false);
       case 'imclear': D.imp = null; return render();
-      case 'newbatch': if (!D.fac) api('trFaculty').then(function (r) { D.fac = r.faculty; }); return batchForm(null);
+      case 'newbatch': if (lead()) return toast('Batches are created by the Training team.'); if (!D.fac) api('trFaculty').then(function (r) { D.fac = r.faculty; }); return batchForm(null);
       case 'editbatch': return batchForm(b);
       case 'btab': V.tab = t.dataset.t; return render();
       case 'course': if (!D.courses) return toast('Loading…'); return courseForm(t.dataset.c);

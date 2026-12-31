@@ -94,7 +94,7 @@
   }
   const bars = list => list.map(r => `<div class="pr"><div class="${r.h ? '' : 'x-sm'}" style="${r.h ? 'font-weight:700;color:var(--hd)' : 'padding-left:12px'}">${esc(r.l)}</div><div class="x-bar"><i class="${r.a >= r.p ? 'g' : ''}" style="width:${Math.min(100, r.a)}%"></i><u style="left:${Math.min(100, r.p)}%"></u></div><div class="x-sm"><b>${r.a}%</b> <span class="mut">vs ${r.p}%</span></div></div>`).join('');
   const jobOf = id => JOB[id];
-  const isTeam = () => ME && !ME.dash;
+  const isTeam = () => ME && !ME.dash && !lead();
 
   // ---------- data ----------
   function loadHome() {
@@ -120,7 +120,8 @@
   function setJob(r) { JOB[r.job.id] = r; syncRow(r.job); if (r.newlyReady && r.newlyReady.length) toast('Stage ' + (r.newlyReady[0].idx + 1) + ' (' + r.newlyReady[0].pct + '%) is now ready to invoice. A reminder goes out if it is not raised in 36 hours.'); }
 
   // ---------- layout ----------
-  function subs() { const l = [['dash', 'Dashboard', 'dash'], ['wo', 'Work orders', 'wo'], ['tpl', 'Templates', 'tpl'], ['l3', 'Level III', 'file']]; if (ME && ME.procedures) l.push(['proc', 'Procedures', 'proc']); return l; }
+  const lead = () => !!(window.QTSHome && QTSHome.lead());   // Leadership: the dashboard only (Amit, 31 Dec 2026)
+  function subs() { if (lead()) return [['dash', 'Dashboard', 'dash']]; const l = [['dash', 'Dashboard', 'dash'], ['wo', 'Work orders', 'wo'], ['tpl', 'Templates', 'tpl'], ['l3', 'Level III', 'file']]; if (ME && ME.procedures) l.push(['proc', 'Procedures', 'proc']); return l; }
   function render() {
     if (!root) return;
     if (!H) { root.innerHTML = '<div class="cx">' + loading('Opening Consultancy…') + '</div>'; return; }
@@ -393,7 +394,7 @@
       case 'dcls': V.cls = i; return loadDash();
       case 'hdays': if (V.hbusy || +i === (DASH && DASH.heat && DASH.heat.days)) return; return heatLoad(+i);
       case 'hcell': V.modal = { t: 'hcell', r: +b.dataset.r, c: +b.dataset.c }; return render();
-      case 'hopen': V.modal = null; V.sub = 'wo'; V.exp = b.dataset.j; render(); return (jobOf(b.dataset.j) ? Promise.resolve() : loadJob(b.dataset.j)).then(() => { render(); openDrawer(b.dataset.j, i); }).catch(fail);
+      case 'hopen': if (lead()) return Q.toast('Work order details stay with the Consultancy team.'); V.modal = null; V.sub = 'wo'; V.exp = b.dataset.j; render(); return (jobOf(b.dataset.j) ? Promise.resolve() : loadJob(b.dataset.j)).then(() => { render(); openDrawer(b.dataset.j, i); }).catch(fail);
       case 'tgopen': return tgtOpen();
       case 'tgcls': V.modal.cls = i; return render();
       case 'tgspread': { const m = V.modal, A = m.spread.trim() === '' ? tgSum(m.vals[m.cls]) : tgNum(m.spread); if (isNaN(A)) return toast('Type the annual amount as a number.'); let each = Math.round(A / 12), mar = Math.round((A - each * 11) * 100) / 100; if (mar < 0) { each = Math.floor(A / 12); mar = Math.round((A - each * 11) * 100) / 100; } m.vals[m.cls] = FM.map((x, k) => String(k === 11 ? mar : each)); m.spread = String(A); return render(); }
@@ -406,7 +407,7 @@
       case 'asme1': V.asme = V.exp; render(); return window.scrollTo(0, 0);
       case 'wfilter': V.filter = i; return refreshOpen();
       case 'folder': return openDrawer(V.exp, i);
-      case 'mytask': V.sub = 'wo'; V.exp = b.dataset.j; render(); return (jobOf(b.dataset.j) ? Promise.resolve() : loadJob(b.dataset.j)).then(() => { render(); openDrawer(b.dataset.j, i); }).catch(fail);
+      case 'mytask': if (lead()) return Q.toast('Work order details stay with the Consultancy team.'); V.sub = 'wo'; V.exp = b.dataset.j; render(); return (jobOf(b.dataset.j) ? Promise.resolve() : loadJob(b.dataset.j)).then(() => { render(); openDrawer(b.dataset.j, i); }).catch(fail);
       case 'drclose': V.drawer = null; return render();
       case 'mclose': V.modal = null; return render();
       case 'getfile': { const tid = b.dataset.t, c = curTask(); return api('c2xFile', tid ? { tplId: tid, fileId: i } : { taskId: V.drawer && V.drawer.taskId, fileId: i }).then(r => saveFile(r.file)).catch(fail); }
