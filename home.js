@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   if (window.QTSHome) return;
-  var Q = null, MINE = null, mineAt = 0, busy = false, ov = '', q = '', ex = {}, sure = '', sureT = 0, wired = false, lastTab = '', FULL_W = 1560;
+  var Q = null, MINE = null, mineAt = 0, busy = false, ov = '', q = '', ex = {}, sure = '', step = '', copied = false, sureT = 0, wired = false, lastTab = '', FULL_W = 1560;
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fill(p) { return '<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="' + p + '"/></svg>'; }
@@ -133,10 +133,33 @@
       }).join(''));
     }).join('');
   }
+  /* One-time card for people who already have the app on this device: brings the app up to date and shows how to get the new icon.
+   * An installed icon can only be changed by the phone or browser itself. S().look = 'sun' once done; S().lookLater = the day "Later" was pressed. */
+  function lookCard() {
+    var s = S(), app = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
+    if (!app || s.look === 'sun' || (s.lookLater === Q.today() && !step)) return '';
+    var ios = !!window.QTS_IOS, droid = /Android/i.test(navigator.userAgent), b = function (n, t, c) { return '<button type="button" class="' + (c || '') + '" data-qh="look" data-id="' + n + '">' + t + '</button>'; }, x;
+    if (step === 'busy') x = '<b>Updating…</b>Your saved entries stay as they are.';
+    else if (step !== 'how') x = '<b>A new look is ready</b>Update once to get it on this device.<div class="bt">' + b('go', 'Update now', 'pri') + b('later', 'Later') + '</div>';
+    else if (ios) x = '<b>The app is up to date</b>For the new icon (optional):<ol><li>Tap “Copy my link”, open Safari and paste it in the address bar.</li><li>Tap Share, then “Add to Home Screen”.</li><li>Open the new icon once, then delete the old one.</li></ol><div class="bt">' + b('copy', copied ? 'Link copied' : 'Copy my link', 'pri') + b('done', copied ? 'Done' : 'Keep the old icon') + '</div>';
+    else if (droid) x = '<b>The app is up to date</b>The new icon appears by itself, usually in a day or two. If your phone asks about it, accept the change.<div class="bt">' + b('done', 'Done', 'pri') + '</div>';
+    else x = '<b>The app is up to date</b>For the new icon:<ol><li>Click the three dots at the top right of this window.</li><li>Choose “Review app update” and accept.</li></ol>If you do not see it there, nothing is wrong. The app works the same with the old icon.<div class="bt">' + b('done', 'Done', 'pri') + '</div>';
+    return '<section class="qh-lk" aria-live="polite"><img src="icon-sun-192.png" alt="" width="56" height="56"><div>' + x + '</div></section>';
+  }
+  function look(a) {
+    var s = S(), show = function (v) { step = v; refresh(); };
+    if (a === 'later') { s.lookLater = Q.today(); Q.persist(); return show(''); }
+    if (a === 'done') { s.look = 'sun'; Q.persist(); return show(''); }
+    if (a === 'copy') { var u = location.origin + location.pathname + '?t=' + encodeURIComponent(s.token), no = function () { Q.toast('Could not copy. Please use the link in your email or WhatsApp.'); }; if (!navigator.clipboard) return no(); return navigator.clipboard.writeText(u).then(function () { copied = true; refresh(); }, no); }
+    if (!navigator.onLine) return Q.toast('You are offline. Try again when connected.');
+    show('busy'); var over = false, end = function () { if (!over) { over = true; show('how'); } };
+    setTimeout(end, 6000);
+    Promise.resolve(Q.sync && Q.sync()).catch(function () {}).then(function () { return navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(function (r) { return r && r.update(); }); }).catch(function () {}).then(function () { setTimeout(end, 600); });
+  }
   function hello() { var h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
   function page() {
     var p = S().profile || {}, t = Q.today();
-    return '<div class="qh"><h1>' + hello() + ', ' + esc(String(p.name || '').split(/\s+/)[0]) + '</h1><div class="qh-m">' + esc(Q.pretty(t, true)) + (p.dept ? ' · ' + esc(p.dept) : '') + '</div><div class="qh-g"><div class="st">' + (noLog() ? '' : dayCard()) + needCard() + '</div><div class="st b">' + list() + '</div><div class="st c">' + numCard() + soonCard() + '<button type="button" class="qh-l" data-qh="set">My settings</button></div></div></div>';
+    return '<div class="qh"><h1>' + hello() + ', ' + esc(String(p.name || '').split(/\s+/)[0]) + '</h1><div class="qh-m">' + esc(Q.pretty(t, true)) + (p.dept ? ' · ' + esc(p.dept) : '') + '</div>' + lookCard() + '<div class="qh-g"><div class="st">' + (noLog() ? '' : dayCard()) + needCard() + '</div><div class="st b">' + list() + '</div><div class="st c">' + numCard() + soonCard() + '<button type="button" class="qh-l" data-qh="set">My settings</button></div></div></div>';
   }
   function refresh() {
     if (!Q || !S().profile) return; chrome(); if (Q.tab() !== 'home') return;
@@ -197,6 +220,7 @@
     if (a === 'open') return open(id, b.dataset.s);
     if (a === 'day') return Q.openDay(id);
     if (a === 'settle') { Q.go('claims'); if (window.QTSClaims) QTSClaims.settle(id); return; }
+    if (a === 'look') return look(id);
     if (a === 'ex') { ex[id] = !ex[id]; return refresh(); }
     if (a === 'ok') return approve(id, b);
     if (a === 'fold') { var t = Q.tab(), f = folded(t); if (narrowTab(t)) S().homeRailX = f; else S().homeRail = f; Q.persist(); chrome(); return Q.resize(); }
