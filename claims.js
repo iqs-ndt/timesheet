@@ -61,6 +61,7 @@
     '.ts label{display:flex;gap:10px;align-items:flex-start;padding:9px 2px;border-top:1px solid var(--line);font-size:14px}.ts label:first-child{border-top:0}.ts input{width:20px;height:20px;margin-top:2px;accent-color:var(--navy)}' +
     '.ts label.dis{opacity:.5}.ts small{display:block;color:var(--muted);font-size:12.5px}' +
     '.kmrow{display:flex;align-items:center;gap:10px;margin-bottom:8px}.kmrow b{flex:1;color:var(--navy)}.kmrow input{width:130px;border:1px solid var(--line);border-radius:9px;padding:9px;font:inherit;text-align:right}' +
+    '.pm{flex:none;border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:7px;min-width:38px;min-height:32px;padding:0 6px;font-weight:700;font-size:15px}.pm.on{background:#fdecea;border-color:#d9a3a3;color:#a33}input.neg,.sum td.neg{color:#b3261e!important}' +
     '#cbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(255,255,255,.97);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}' +
     '#cbar .wrap{display:flex;align-items:center;gap:12px}#cbar .t{flex:1;font-size:13px;color:var(--muted)}#cbar .t b{display:block;color:var(--navy);font-size:17px}' +
     '#cbar button{border:0;border-radius:12px;background:var(--orange);color:#fff;font-weight:700;font-size:16px;padding:13px 20px;min-width:150px}#cbar button:disabled{opacity:.6}' +
@@ -79,7 +80,7 @@
   // ---------- helpers ----------
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); }
-  function num(v) { var n = Number(String(v == null ? '' : v).replace(/[, ₹]/g, '')); return isFinite(n) ? n : 0; }
+  function num(v) { var n = Number(String(v == null ? '' : v).replace(/[, ₹]/g, '').replace(/[−–]/g, '-')); return isFinite(n) ? n : 0; }
   function r2(n) { return Math.round(n * 100) / 100; }
   function amt(n, cur) {
     n = r2(n); var neg = n < 0; n = Math.abs(n);
@@ -111,7 +112,7 @@
     var w = workDates(o.start, o.end), off = o.daOff || [];
     if (!num(o.daRate) || !w.length) return '';
     return '<span>Any holidays in these dates? Tap them to leave them out of the allowance</span><div class="daoff">' + w.map(function (x) {
-      return '<button type="button" data-act="daOff" data-path="' + path + '" data-v="' + x + '" class="' + (off.indexOf(x) >= 0 ? 'on' : '') + '">' + esc(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][(dnum(x) + 4) % 7] + ' ' + pretty(x)) + '</button>';
+      return '<button type="button" data-act="daOff" data-path="' + path + '" data-v="' + x + '" class="' + (off.indexOf(x) >= 0 ? 'on' : '') + '">' + esc(pretty(x)) + '</button>';
     }).join('') + '</div>';
   }
   function fyStartOf(d) { var y = +d.slice(0, 4), m = +d.slice(5, 7); return (m >= 4 ? y : y - 1) + '-04-01'; }
@@ -258,6 +259,8 @@
       return '<button type="button" data-seg="' + path + '" data-v="' + esc(v) + '" class="' + (val === v ? 'on' : '') + '">' + esc(t) + '</button>';
     }).join('') + '</div></div>';
   }
+  function pm(path, v) { var on = /^\s*[-−–]/.test(String(v || '')); return '<button type="button" class="pm' + (on ? ' on' : '') + '" data-act="pm" data-path="' + path + '" aria-pressed="' + on + '" aria-label="Make this amount ' + (on ? 'positive' : 'negative') + '" title="Switch between plus and minus">+/−</button>'; }
+  function negCls(v) { return num(v) < 0 ? ' neg' : ''; }
   function customersBox(path, list) {
     return '<div class="f" data-f="' + path + '"><span>Customer(s) visited</span>' + list.map(function (c, i) {
       return '<div class="cust"><input data-p="' + path + '.' + i + '" value="' + esc(c) + '" placeholder="Customer name">' + (list.length > 1 ? '<button type="button" class="x" data-act="rmCust" data-path="' + path + '" data-i="' + i + '" aria-label="Remove">×</button>' : '') + '</div>';
@@ -270,7 +273,7 @@
       var p = path + '.' + i;
       return '<div class="ln"><div class="row1">' +
         '<input class="det" data-p="' + p + '.details" value="' + esc(ln.details) + '" placeholder="' + esc(opt.ph || 'Details') + '">' +
-        '<input class="am" data-p="' + p + '.amount" value="' + esc(ln.amount) + '" inputmode="decimal" placeholder="' + esc(cur === 'INR' ? '₹ amount' : cur + ' amount') + '">' +
+        (opt.neg ? pm(p + '.amount', ln.amount) : '') + '<input class="am' + (opt.neg ? negCls(ln.amount) : '') + '" data-p="' + p + '.amount" value="' + esc(ln.amount) + '" inputmode="decimal" placeholder="' + esc(cur === 'INR' ? '₹ amount' : cur + ' amount') + '">' +
         '</div><div class="row2">' +
         (opt.date ? '<input type="date" class="dt" data-p="' + p + '.date" value="' + esc(ln.date) + '" min="' + c.minDate + '" max="' + today() + '" aria-label="Date (optional)" title="Date (optional)">' : '') +
         '<button type="button" class="att" data-act="attach" data-path="' + p + '.files">📎 ' + (opt.attachLabel || 'Receipt') + '</button>' +
@@ -379,9 +382,9 @@
         seg('Invoiceable to customer?', p + '.inv', v.inv, ['Yes', 'No']) +
         seg('Half day or full day', p + '.day', v.day, [['Half', 'Half day'], ['Full', 'Full day']]) +
         '<label class="f" data-f="' + p + '.daRate"><span>Daily allowance (₹ per working day, optional)</span><input data-p="' + p + '.daRate" inputmode="decimal" placeholder="Leave blank if none" value="' + esc(v.daRate) + '"><div class="hint" id="daL' + i + '"></div></label>' + '<div class="f" id="daOffL' + i + '">' + offBox(p + '.daOff', v) + '</div>' +
-        seg('Mode of travel', p + '.mode', v.mode, c.localModes || ['Bike', 'Car', 'Public transport']);
+        seg('Mode of travel (optional)', p + '.mode', v.mode, c.localModes || ['Bike', 'Car', 'Public transport']);
       if (v.mode === 'Bike' || v.mode === 'Car') h += field('Kilometres travelled', p + '.km', v.km, 'text', { im: 'decimal', ph: 'e.g. 42' });
-      if (v.mode === 'Public transport') h += '<div class="f"><span>Fare paid</span><div class="hint">A photo of the ticket, receipt or UPI screenshot is advisable.</div>' + linesBox(p + '.tickets', v.tickets, 'INR', { ph: 'e.g. Bus / metro / auto', attachLabel: 'Ticket', addLabel: 'Add another fare' }) + '</div>';
+      if (v.mode === 'Public transport') h += '<div class="f"><span>Fare paid</span><div class="hint">A photo of the ticket, receipt or UPI screenshot is advisable.</div>' + linesBox(p + '.tickets', v.tickets, 'INR', { ph: 'e.g. Bus / metro / auto', attachLabel: 'Ticket', addLabel: 'Add another fare', neg: true }) + '</div>';
       h += seg('Overnight stay needed? (for information)', p + '.overnight', v.overnight || 'No', ['No', 'Yes']);
       if (v.overnight === 'Yes') h += field('Number of nights', p + '.nights', v.nights, 'number', { im: 'numeric' });
       h += '</div>';
@@ -390,9 +393,9 @@
     h += '<button type="button" class="plus big" data-act="addVisit">' + (d.visits.length ? '+ Add another visit' : '+ Add a visit') + '</button>';
     // always in the page; shown/hidden live as km are typed
     h += '<div class="cl-card" id="kmCard"><h3><span>Kilometre amounts</span></h3><div class="hint">Total km across all visits. Enter the amount you are claiming for each.</div>' +
-      '<div class="kmrow" data-f="bikeAmount" id="kmRowB"><b>🛵 Bike · <span id="kmB">0</span> km</b><input data-p="bikeAmount" inputmode="decimal" placeholder="₹ amount" value="' + esc(d.bikeAmount) + '"></div>' +
-      '<div class="kmrow" data-f="carAmount" id="kmRowC"><b>🚗 Car · <span id="kmC">0</span> km</b><input data-p="carAmount" inputmode="decimal" placeholder="₹ amount" value="' + esc(d.carAmount) + '"></div></div>';
-    h += '<div class="cl-card"><h3><span>Out-of-pocket expenses</span></h3><div class="hint">Miscellaneous costs (parking, toll, printing, courier…), with or without a visit. Attach proof where you have it.</div>' + linesBox('oop', d.oop, 'INR', { date: true, ph: 'What was it for?', addLabel: 'Add expense' }) + '</div>';
+      '<div class="kmrow" data-f="bikeAmount" id="kmRowB"><b>🛵 Bike · <span id="kmB">0</span> km</b>' + pm('bikeAmount', d.bikeAmount) + '<input class="' + negCls(d.bikeAmount) + '" data-p="bikeAmount" inputmode="decimal" placeholder="₹ amount" value="' + esc(d.bikeAmount) + '"></div>' +
+      '<div class="kmrow" data-f="carAmount" id="kmRowC"><b>🚗 Car · <span id="kmC">0</span> km</b>' + pm('carAmount', d.carAmount) + '<input class="' + negCls(d.carAmount) + '" data-p="carAmount" inputmode="decimal" placeholder="₹ amount" value="' + esc(d.carAmount) + '"></div></div>';
+    h += '<div class="cl-card"><h3><span>Out-of-pocket expenses</span></h3><div class="hint">Miscellaneous costs (printing, courier…), with or without a visit. Attach proof where you have it. To correct an earlier amount, add a line with a minus amount and say what it is for.</div>' + linesBox('oop', d.oop, 'INR', { date: true, ph: 'What was it for?', addLabel: 'Add expense', neg: true }) + '</div>';
     return h;
   }
 
@@ -473,7 +476,7 @@
     if (sum) {
       if (d.kind === 'advance') sum.innerHTML = '<div class="sum"><table style="width:100%"><tr class="tot"><td>Advance requested</td><td>' + esc(moneyObj(cc.claimed)) + '</td></tr></table></div>';
       else {
-        var h = '<h3><span>Summary</span></h3><div class="sum"><table style="width:100%">' + rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(money(r[1], r[2])) + '</td></tr>'; }).join('') +
+        var h = '<h3><span>Summary</span></h3><div class="sum"><table style="width:100%">' + rows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td' + (r[1] < 0 ? ' class="neg"' : '') + '>' + esc(money(r[1], r[2])) + '</td></tr>'; }).join('') +
           '<tr class="tot"><td>Total claim</td><td>' + esc(moneyObj(cc.claimed)) + '</td></tr>';
         if (Object.keys(cc.advance).length) {
           h += '<tr><td>Less advance</td><td>− ' + esc(moneyObj(cc.advance)) + '</td></tr>';
@@ -543,7 +546,7 @@
     });
     d.visits.sort(function (a, b) { return (a.start || '9') < (b.start || '9') ? -1 : 1; });
     openPanel = null; save(); rerender();
-    Q.toast(picks.length + ' visit' + (picks.length > 1 ? 's' : '') + ' added. Add location and mode of travel.');
+    Q.toast(picks.length + ' visit' + (picks.length > 1 ? 's' : '') + ' added. Add the location.');
   }
 
   // ---------- events ----------
@@ -557,7 +560,8 @@
     }
     if (p === 'start' && d.kind === 'advance' && (!d.end || d.end < v)) { d.end = v; var ae = root.querySelector('[data-p="end"]'); if (ae) ae.value = v; }
     setP(d, p, v);
-    var f = el.closest('.f,.kmrow'); if (f) f.classList.remove('bad');
+    var f = el.closest('.f,.kmrow,.ln'); if (f) f.classList.remove('bad');
+    var pb = el.previousElementSibling; if (pb && pb.classList.contains('pm')) { var mn = /^\s*[-−–]/.test(v); pb.classList.toggle('on', mn); pb.setAttribute('aria-pressed', mn); el.classList.toggle('neg', num(v) < 0); }
     save();
     if (/\.currency$|^mode$|^currency$/.test(p)) rerender(); else updateLive();
   }
@@ -570,7 +574,8 @@
       save(); updateLive(); return;
     }
     if (t.dataset.seg) {
-      var p = t.dataset.seg, val = t.dataset.v; setP(d, p, val); save();
+      var p = t.dataset.seg, val = t.dataset.v; if (/^visits\.\d+\.mode$/.test(p) && getP(d, p) === val) val = '';   // optional: tap again to clear
+      setP(d, p, val); save();
       if (/\.mode$|\.overnight$/.test(p)) rerender();
       else { t.parentNode.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === t); }); var f = t.closest('.f'); if (f) f.classList.remove('bad'); updateLive(); }
       return;
@@ -578,6 +583,7 @@
     switch (a) {
       case 'new': return create(t.dataset.kind);
       case 'open': edit(t.dataset.id); refresh(); return;
+      case 'pm': var pv = String(getP(d, t.dataset.path) || '').trim(), neg = /^[-−–]/.test(pv); setP(d, t.dataset.path, neg ? pv.replace(/^[-−–]\s*/, '') : '-' + pv); save(); rerender(); var pe = root.querySelector('[data-p="' + t.dataset.path + '"]'); if (pe) { pe.focus(); pe.setSelectionRange(pe.value.length, pe.value.length); } return;
       case 'home': flash = ''; renderHome(); window.scrollTo(0, 0); refresh(); return;
       case 'toggleRec': openRec = openRec === t.dataset.no ? null : t.dataset.no; renderHome(); return;
       case 'resubmit': return resubmit(t.dataset.no);
@@ -656,17 +662,17 @@
   function okAmt(x) { if (x === '' || x == null) return true; var n = Number(String(x).replace(/[, ]/g, '')); return isFinite(n) && n >= 0; }
   // CR-002: a visit left completely empty is ignored when the claim has out-of-pocket expenses
   function blankVisit(v) { return !(v.start || v.end || v.tStart || v.tEnd || String(v.location || '').trim() || String(v.purpose || '').trim() || v.km || v.daRate || v.inv || v.day || (v.customers || []).some(function (x) { return String(x).trim(); }) || (v.tickets || []).some(function (l) { return l.amount || l.details || (l.files || []).length; })); }
-  function oopAny(d) { return (d.oop || []).some(function (l) { return num(l.amount) > 0; }); }
+  function oopAny(d) { return (d.oop || []).some(function (l) { return num(l.amount) !== 0; }); }
   function check(d) {
     var c = ccfg(), probs = [];
     function need(cond, path, msg) { if (!cond) probs.push([path, msg]); }
     function dateOk(v, path, label, future) { need(v, path, label + ': pick a date.'); if (v) { need(v >= c.minDate, path, label + ' is before the previous financial year.'); if (!future) need(v <= today(), path, label + ' is in the future.'); } }
     function custs(list, path, label) { need((list || []).some(function (x) { return String(x).trim(); }), path, label + ': add at least one customer.'); }
-    function lines(arr, path, label) { (arr || []).forEach(function (l, i) { var any = l.amount || l.details || (l.files || []).length; if (any) need(num(l.amount) > 0, path + '.' + i, label + ': enter the amount (or remove the line).'); if (l.date) dateOk(l.date, path + '.' + i, label + ' date'); }); }
+    function lines(arr, path, label, neg) { (arr || []).forEach(function (l, i) { if (neg && num(l.amount) < 0) need(String(l.details).trim(), path + '.' + i, label + ': say what the minus amount is for.'); var any = l.amount || l.details || (l.files || []).length; if (any) need(neg ? num(l.amount) !== 0 : num(l.amount) > 0, path + '.' + i, label + ': enter the amount (or remove the line).'); if (l.date) dateOk(l.date, path + '.' + i, label + ' date'); }); }
     if (d.kind === 'local') {
       var hasOop = oopAny(d), used = d.visits.filter(function (v) { return !(hasOop && blankVisit(v)); });
       need(used.length || hasOop, 'oop', 'Add at least one visit or an out-of-pocket expense.');
-      if (!used.length) d.oop.forEach(function (l, i) { if (num(l.amount) > 0) need(l.date, 'oop.' + i, 'Out-of-pocket: add the date of each expense.'); });
+      if (!used.length) d.oop.forEach(function (l, i) { if (num(l.amount) !== 0) need(l.date, 'oop.' + i, 'Out-of-pocket: add the date of each expense.'); });
       d.visits.forEach(function (v, i) {
         if (hasOop && blankVisit(v)) return;
         var L = 'Visit ' + (i + 1), p = 'visits.' + i;
@@ -679,15 +685,15 @@
         custs(v.customers, p + '.customers', L);
         need(v.inv, p + '.inv', L + ': invoiceable to customer? Choose Yes or No.');
         need(v.day, p + '.day', L + ': choose half day or full day.');
-        need(v.mode, p + '.mode', L + ': choose the mode of travel.');
         if (v.mode === 'Bike' || v.mode === 'Car') need(num(v.km) > 0, p + '.km', L + ': enter the kilometres.');
         need(okAmt(v.daRate), p + '.daRate', L + ': the daily allowance should be a number (amount per day).');
-        if (v.mode === 'Public transport') { need(v.tickets.some(function (t) { return num(t.amount) > 0; }), p + '.tickets', L + ': enter the fare.'); lines(v.tickets, p + '.tickets', L + ' fare'); }
+        if (v.mode === 'Public transport') { need(v.tickets.some(function (t) { return num(t.amount) !== 0; }), p + '.tickets', L + ': enter the fare.'); lines(v.tickets, p + '.tickets', L + ' fare', true); }
       });
       var it = calc(d).items;
-      if (it.bikeKm) need(num(d.bikeAmount) > 0, 'bikeAmount', 'Enter the amount for ' + it.bikeKm + ' km by bike.');
-      if (it.carKm) need(num(d.carAmount) > 0, 'carAmount', 'Enter the amount for ' + it.carKm + ' km by car.');
-      lines(d.oop, 'oop', 'Out-of-pocket');
+      if (it.bikeKm) need(num(d.bikeAmount) !== 0, 'bikeAmount', 'Enter the amount for ' + it.bikeKm + ' km by bike.');
+      if (it.carKm) need(num(d.carAmount) !== 0, 'carAmount', 'Enter the amount for ' + it.carKm + ' km by car.');
+      lines(d.oop, 'oop', 'Out-of-pocket', true);
+      need(calc(d).claimed.INR > 0, 'total', calc(d).claimed.INR < 0 ? 'The total is below zero. Minus amounts can reduce a claim, not turn it into a refund.' : 'The total is ₹ 0. Add at least one amount.');
       d.oop.forEach(function (l, i) { if (num(l.amount) > 0) need(String(l.details).trim(), 'oop.' + i, 'Out-of-pocket: say what it was for.'); });
     } else if (d.kind === 'outstation') {
       d.trips.forEach(function (t, i) {
