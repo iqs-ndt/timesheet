@@ -1,5 +1,5 @@
 /* QInsight Training & Certification (module TR): the Training tab of the employee app.
- * Shown only to the training team (backend decides: trHello). Landing page = calendar of batches (click a date to plan a batch;
+ * Managed by the training team only (backend decides: trHello); everyone else gets the schedule view only (trView). Landing page = calendar of batches (click a date to plan a batch;
  * Amit, 10 Dec 2026: the Batch Management button is gone) + Course, Candidate and Certificate Management.
  * Talks to the backend through the app bridge (QTS.api) with { args }. */
 (function () {
@@ -62,6 +62,9 @@
     '@media (max-width:700px){.tr-cal .n i{display:none}.tr-cal .d{min-height:64px;padding:2px}.tr-cal .c{font-size:10px;padding:1px 3px}.tr-cal .c span{display:none}}' +
     '.tr-calhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.tr-calhead h3{margin:0;min-width:150px}' +
     '.tr-seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.tr-seg button{border:0;background:#fff;padding:6px 12px;font-weight:700;font-size:13px;color:var(--muted)}.tr-seg button.on{background:var(--teal);color:#fff}' +
+    '.tr-cal.ro .d{cursor:default}.tr-cal.ro .d:hover{background:#fff}.tr-cal.ro .d.out,.tr-cal.ro .d.out:hover{background:#fafbfc}.tr-vb{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--teal);text-align:left}.tr-vd{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px}.tr-vc th{width:90px;border-bottom:1px solid var(--line);vertical-align:top}' +
+    '.tr-vf{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}.tr-vf section{border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}' +
+    '@media (max-width:700px){.tr-vl thead{display:none}.tr-vl,.tr-vl tbody,.tr-vl tr,.tr-vl td{display:block}.tr-vl tr{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}.tr-vl td{border:0!important;padding:2px 0!important}.tr-vl td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:13px}.tr-vl .md{display:inline}.tr-vl .md::before{content:" · ";white-space:pre}}' +
     '.tr-drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--muted)}';
 
   // ---------- helpers ----------
@@ -99,6 +102,7 @@
   // ---------- frame ----------
   function lead() { return !!(window.QTSHome && QTSHome.lead()); }   // Leadership: the calendar only (Amit, 31 Dec 2026)
   function frame(inner) {
+    if (!allowed) return '<div class="tr"><div class="tr-row" style="margin-bottom:8px"><h2 style="margin:0">Training calendar</h2>' + pill('View only', 'info') + '</div>' + inner + '</div>';
     return '<div class="tr"><div class="tr-nav">' + (lead() ? VIEWS.slice(0, 1) : VIEWS).map(function (v) { return '<button data-act="go" data-v="' + v[0] + '" class="' + (V.view === v[0] || (V.view === 'batch' && v[0] === 'home') ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') + '</div>' + inner + '</div>';
   }
   function render() {
@@ -111,7 +115,7 @@
     root.innerHTML = frame(h);
   }
   function go(view, extra) {
-    if (lead() && view !== 'home') return toast('Details stay with the Training team.');
+    if (vo() && view !== 'home') return toast('Details stay with the Training team.');
     V = Object.assign({ view: view }, extra || {}); render(); window.scrollTo(0, 0);
     if (view === 'batches') { view = 'home'; V.view = 'home'; V.list = true; render(); }
     var f = { home: loadHome, courses: loadCourses, cands: loadCands, certs: loadCerts, batch: loadBatch }[view];
@@ -120,6 +124,7 @@
 
   // ---------- home ----------
   function loadHome() {
+    if (!allowed) return api('trView').then(function (r) { D.batches = r.batches; if (V.view === 'home') render(); }).catch(fail);
     api('trHome').then(function (r) { D.home = r; if (V.view === 'home') render(); }).catch(fail);
     loadBatches();
   }
@@ -141,10 +146,11 @@
         [[k.running, 'Batches running today'], [k.thisMonth, 'Batches starting this month'], [k.upcoming, 'Starting in the next 30 days'], [k.candidates, 'Candidates on record (last no. ' + k.lastCandidate + ')'], [k.certsThisFy, 'Certificates issued this FY']]
           .map(function (x) { return '<div class="tr-kpi"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>';
     }
-    h += '<div class="tr-g3"><div>' + calCard() + '</div><div>';
-    if (!r) h += load('Loading training…');
+    h += '<div class="' + (vo() && V.list ? '' : 'tr-g3') + '"><div>' + calCard() + '</div><div>';
+    if (vo()) h += (D.batches ? vWeek() : '') + tipHtml();
+    else if (!r) h += load('Loading training…');
     else {
-      h += lead() ? tipHtml() : '<div class="tr-card"><h3>Action items</h3>' +
+      h += '<div class="tr-card"><h3>Action items</h3>' +
         (r.actions.length ? r.actions.map(function (a) {
           var act = a.go === 'renew' ? 'gorenew' : a.go === 'cand' ? 'gocands' : 'openbatch';
           return '<div class="tr-act">' + pill(a.kind === 'bad' ? 'Now' : 'To do', a.kind) + '<div class="tr-sp"><b>' + esc(a.batch) + '</b> · ' + esc(a.text) + '</div><button class="tr-btn sm ghost" data-act="' + act + '" data-b="' + esc(a.batch) + '">Open</button></div>';
@@ -156,15 +162,17 @@
     return h + '</div></div>';
   }
   function calCard() {
-    var list = !!V.list, m = V.month || todayIso().slice(0, 7);
+    var ro = vo(), fac = ro && V.list === 'fac', list = !!V.list && !fac, m = V.month || todayIso().slice(0, 7);
     var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1, first = new Date(y, mo, 1), label = first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
     var h = '<div class="tr-card"><div class="tr-calhead">' +
       (list ? '<h3>All batches</h3>' : '<button class="tr-btn ghost sm" data-act="calm" data-n="-1" aria-label="Previous month">‹</button><h3 style="text-align:center">' + esc(label) + '</h3><button class="tr-btn ghost sm" data-act="calm" data-n="1" aria-label="Next month">›</button><button class="tr-btn ghost sm" data-act="calm" data-n="0">Today</button>') +
-      '<span class="tr-sp"></span><span class="tr-seg"><button data-act="calv" data-l="" class="' + (list ? '' : 'on') + '">Calendar</button><button data-act="calv" data-l="1" class="' + (list ? 'on' : '') + '">List</button></span>' +
-      '<select id="tr-co" style="max-width:200px" aria-label="Company"><option value="">All companies</option>' + COS.map(function (c) { return '<option value="' + c[0] + '"' + (V.co === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>' +
-      (lead() ? '' : '<button class="tr-btn ghost sm" data-act="faculty">Faculty</button><button class="tr-btn ghost sm" data-act="announce" data-b="">Announcement</button><button class="tr-btn ghost sm" data-act="settings">Settings</button>') + '</div>';
+      '<span class="tr-sp"></span><span class="tr-seg"><button data-act="calv" data-l="" class="' + (V.list ? '' : 'on') + '">Calendar</button><button data-act="calv" data-l="1" class="' + (list ? 'on' : '') + '">List</button>' + (ro ? '<button data-act="calv" data-l="fac" class="' + (fac ? 'on' : '') + '">Faculty</button>' : '') + '</span>' +
+      '<select id="tr-co" style="max-width:200px' + (ro ? ';width:auto;font-size:12.5px;padding:6px 8px' : '') + '" aria-label="Company"><option value="">All companies</option>' + COS.map(function (c) { return '<option value="' + c[0] + '"' + (V.co === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select>' +
+      (ro ? '' : '<button class="tr-btn ghost sm" data-act="faculty">Faculty</button><button class="tr-btn ghost sm" data-act="announce" data-b="">Announcement</button><button class="tr-btn ghost sm" data-act="settings">Settings</button>') + '</div>';
     if (!D.batches) return h + load('Loading batches…') + '</div>';
     var allB = D.batches.filter(function (b) { return !V.co || (b.company || 'QC') === V.co; });
+    if (fac) return h + vFac(allB, m) + '</div>';
+    if (list && ro) return h + vList(allB) + '</div>';
     if (list) {
       var t30 = Q.addDays(todayIso(), -60), bl = allB.filter(function (b) { return V.all || (b.stage !== 'Closed' && b.stage !== 'Cancelled') || (b.end || '') >= t30; });
       return h + '<div class="tr-row" style="margin-bottom:6px"><label class="tr-chk" style="margin:0"><input type="checkbox" data-act2="allb"' + (V.all ? ' checked' : '') + '> Show closed and cancelled batches</label></div>' + batchTable(bl) + '</div>';
@@ -182,18 +190,71 @@
       }).join('');
       var chips = dayB.filter(function (b) { return b.stage !== 'Cancelled'; }).sort(function (p, q) { return p.start < q.start ? -1 : p.start > q.start ? 1 : (p.batchNo < q.batchNo ? -1 : 1); }).map(function (b) {
         var cont = b.start < ds && dow !== 0;
-        return '<span class="c' + (cont ? ' cont' : '') + '" style="background:' + ccol(b.courseCode) + '" data-act="openbatch" data-b="' + esc(b.batchNo) + '" title="' + esc(b.batchNo + ' · ' + (b.companyName || '') + ' · ' + b.course + (b.subject ? ' · ' + b.subject : '') + ' · ' + (b.client || 'Open batch') + ' · ' + b.dates + ' · ' + b.stage) + '">' +
+        return '<span class="c' + (cont ? ' cont' : '') + '" style="background:' + ccol(b.courseCode) + '" data-act="openbatch" data-b="' + esc(b.batchNo) + '" title="' + esc(b.batchNo + ' · ' + (b.companyName || '') + ' · ' + b.course + (b.subject ? ' · ' + b.subject : '') + ' · ' + (b.client || 'Open batch') + ' · ' + b.dates + ' · ' + (ro ? ((b.faculty || []).map(function (f) { return f.name; }).join(', ') || 'Faculty not assigned') + ' · ' + vst(b.stage) : b.stage)) + '">' +
           esc(b.courseCode || '') + '<span>' + (b.client ? ' · ' + esc(b.client) : b.kind === 'Open' ? ' · Open' : '') + '</span></span>';
       }).join('');
-      cells += '<div class="d' + (d.getMonth() !== mo ? ' out' : '') + (dow === 6 ? ' we' : '') + (ds === today ? ' today' : '') + '" data-act="calday" data-d="' + ds + '" title="Plan a new batch starting ' + esc(pretty(ds)) + '"><div class="n"><b>' + d.getDate() + '</b><i>+ batch</i></div>' + chips + (dots ? '<div class="xs">' + dots + '</div>' : '') + '</div>';
+      cells += '<div class="d' + (d.getMonth() !== mo ? ' out' : '') + (dow === 6 ? ' we' : '') + (ds === today ? ' today' : '') + '"' + (ro ? '' : ' data-act="calday" data-d="' + ds + '" title="Plan a new batch starting ' + esc(pretty(ds)) + '"') + '><div class="n"><b>' + d.getDate() + '</b>' + (ro ? '' : '<i>+ batch</i>') + '</div>' + chips + (dots ? '<div class="xs">' + dots + '</div>' : '') + '</div>';
     }
-    return h + '<div class="tr-cal">' + cells + '</div><p class="tr-muted" style="margin:8px 0 0">Click a date to plan a new batch starting that day. Click a coloured bar to open the batch. Faded dots are cancelled batches.</p></div>';
+    return h + '<div class="tr-cal' + (ro ? ' ro' : '') + '">' + cells + '</div><p class="tr-muted" style="margin:8px 0 0">' + (ro ? '' : 'Click a date to plan a new batch starting that day. ') + 'Click a coloured bar to open the batch. Faded dots are cancelled batches.</p></div>';
   }
   function batchTable(list) {
     if (!list || !list.length) return '<div class="tr-empty">No batches. Click a date on the calendar to plan one.</div>';
     return '<div class="tr-scroll"><table><tr><th>Batch</th><th>Course</th><th>Dates</th><th>Client</th><th>Seats</th><th>Stage</th></tr>' + list.map(function (b) {
       return '<tr class="click" data-act="openbatch" data-b="' + esc(b.batchNo) + '"><td><b>' + esc(b.batchNo) + '</b></td><td>' + esc(b.course) + (b.subject ? ' · ' + esc(b.subject) : '') + '</td><td>' + esc(b.dates) + '</td><td>' + esc(b.client || (b.kind === 'Open' ? 'Open batch' : '')) + '</td><td>' + b.enrolled + (b.seats ? '/' + b.seats : '') + (b.pending ? ' ' + pill(b.pending + ' to approve', 'wait') : '') + '</td><td>' + stagePill(b.stage) + '</td></tr>';
     }).join('') + '</table></div>';
+  }
+
+  // ---------- view only (Amit, 31 Dec 2026): everyone outside the Training team sees the schedule, nothing can be changed ----------
+  function vo() { return !allowed || lead(); }
+  function vst(s) { return s === 'Training' ? 'Running' : s === 'Results' || s === 'Certify & invoice' || s === 'Closed' ? 'Completed' : s; }
+  function vpill(s) { s = vst(s); return pill(s, s === 'Running' ? 'ok' : s === 'Cancelled' ? 'bad' : s === 'Enrolling' ? 'wait' : 'info'); }
+  function vdays(d) { return (d || []).slice().sort().map(function (x) { return +x.slice(8) + ' ' + new Date(x + 'T00:00:00').toLocaleDateString('en-IN', { month: 'short' }); }).join(', '); }
+  function vnames(b) { return (b.faculty || []).map(function (f) { return esc(f.name); }).join(', ') || '<span class="tr-muted">Not assigned yet</span>'; }
+  function vclient(b) { return esc(b.client || (b.kind === 'Open' ? 'Open batch' : '–')); }
+  function vseats(b) { return (b.enrolled || 0) + (b.seats ? ' of ' + b.seats : '') + ' enrolled'; }
+  function vWeek() {
+    var t = todayIso(), w = Q.addDays(t, 7), l = (D.batches || []).filter(function (b) { return b.stage !== 'Cancelled' && b.start && b.start <= w && (b.end || b.start) >= t; }).sort(function (p, q) { return p.start < q.start ? -1 : 1; });
+    return '<div class="tr-card"><h3>Next 7 days</h3>' + (l.map(function (b) {
+      return '<div class="tr-act"><div class="tr-sp"><b>' + esc(b.dates) + '</b><br>' + esc(b.course) + '<br><span class="tr-muted">' + vnames(b) + ' · ' + esc(b.mode) + '</span></div><button class="tr-btn sm ghost" data-act="openbatch" data-b="' + esc(b.batchNo) + '">View</button></div>';
+    }).join('') || '<div class="tr-muted">No training in the next 7 days.</div>') + '</div>';
+  }
+  function vRows(all) {
+    var t = todayIso(), q = (V.vq || '').toLowerCase().split(/\s+/).filter(Boolean), l = all.filter(function (b) {
+      if (!V.all && (b.stage === 'Cancelled' || !b.start || (b.end || b.start) < t)) return false;
+      var s = [b.batchNo, b.courseCode, b.course, b.subject, b.client, b.venue, b.mode].concat((b.faculty || []).map(function (f) { return f.name; })).join(' ').toLowerCase();
+      return q.every(function (w) { return s.indexOf(w) >= 0; });
+    }).sort(function (p, r) { var x = (p.start || '9') < (r.start || '9') ? -1 : 1; return V.all ? -x : x; });
+    if (!l.length) return '<div class="tr-empty">' + (q.length ? 'No batch matches this search.' : 'No upcoming batches.') + '</div>';
+    return '<table class="tr-vl"><thead><tr><th>Dates</th><th>Course</th><th>Faculty</th><th>Client</th><th>Venue</th><th>Seats</th><th>Status</th></tr></thead><tbody>' + l.map(function (b) {
+      return '<tr class="click" data-act="openbatch" data-b="' + esc(b.batchNo) + '"><td><button class="tr-vb" data-act="openbatch" data-b="' + esc(b.batchNo) + '">' + esc(b.dates || 'Not fixed') + '</button></td><td><b>' + esc(b.course) + '</b>' + (b.subject ? ' · ' + esc(b.subject) : '') + '<div class="tr-muted" style="white-space:nowrap">Batch ' + esc(b.batchNo) + '</div></td><td data-l="Faculty">' + vnames(b) + '</td><td data-l="Client">' + vclient(b) + '</td><td data-l="Venue">' + esc(b.venue) + (b.mode && b.mode !== b.venue ? '<div class="tr-muted md">' + esc(b.mode) + '</div>' : '') + '</td><td data-l="Seats">' + vseats(b) + '</td><td>' + vpill(b.stage) + '</td></tr>';
+    }).join('') + '</tbody></table>';
+  }
+  function vList(all) {
+    return '<div class="tr-row" style="margin-bottom:8px"><input type="text" id="tr-vq" placeholder="Search course, faculty, client or venue" aria-label="Search batches" value="' + esc(V.vq || '') + '" style="max-width:340px"><label class="tr-chk" style="margin:0"><input type="checkbox" data-act2="allb"' + (V.all ? ' checked' : '') + '> Show past and cancelled batches</label></div><div id="tr-vlist">' + vRows(all) + '</div>';
+  }
+  function vFac(all, m) {
+    var by = {}, none = [];
+    all.forEach(function (b) {
+      if (b.stage === 'Cancelled' || !b.start || b.start.slice(0, 7) > m || (b.end || b.start).slice(0, 7) < m) return;
+      if (!(b.faculty || []).length) return none.push(b);
+      b.faculty.forEach(function (f) {
+        var d = (f.days || []).filter(function (x) { return x.slice(0, 7) === m; }); if ((f.days || []).length && !d.length) return;
+        (by[f.name] = by[f.name] || { kind: f.kind, l: [], d: {} }).l.push([b, d]); d.forEach(function (x) { by[f.name].d[x] = 1; });
+      });
+    });
+    var row = function (b, d) { return '<div class="tr-act"><span class="tr-vd" style="background:' + ccol(b.courseCode) + '"></span><div class="tr-sp"><b>' + esc(b.course) + '</b><div class="tr-muted">' + (d ? d.length ? vdays(d) : 'Days not fixed' : esc(b.dates)) + ' · ' + vclient(b) + ' · ' + esc(b.venue) + '</div></div><button class="tr-btn sm ghost" data-act="openbatch" data-b="' + esc(b.batchNo) + '">View</button></div>'; };
+    var N = Object.keys(by).sort();
+    if (!N.length && !none.length) return '<div class="tr-empty">No training is planned in this month.</div>';
+    return '<div class="tr-vf">' + N.map(function (n) { var f = by[n], c = Object.keys(f.d).length; f.l.sort(function (p, q) { return p[0].start < q[0].start ? -1 : 1; }); return '<section><div class="tr-row"><h3 style="margin:0">' + esc(n) + '</h3>' + pill(f.kind || 'External', f.kind === 'In-house' ? 'info' : 'wait') + '<span class="tr-sp"></span><span class="tr-muted">' + c + ' day' + (c === 1 ? '' : 's') + '</span></div>' + f.l.map(function (x) { return row(x[0], x[1]); }).join('') + '</section>'; }).join('') +
+      (none.length ? '<section><h3 style="margin:0">Faculty not assigned yet</h3>' + none.map(function (b) { return row(b); }).join('') + '</section>' : '') + '</div>';
+  }
+  function vCard(no) {
+    var b = (D.batches || []).filter(function (x) { return x.batchNo === no; })[0]; if (!b) return;
+    var r = [['Dates', esc(b.dates)], ['Hours', b.hours ? esc(b.hours) : ''], ['Client', vclient(b)], ['Mode', esc(b.mode)], ['Venue', esc(b.venue)], ['Seats', vseats(b)], ['Company', esc(b.companyName || coName(b.company))]].filter(function (x) { return x[1]; });
+    modal('<div class="tr-row"><div class="tr-sp tr-muted">Batch ' + esc(b.batchNo) + '</div>' + vpill(b.stage) + '<button class="tr-btn ghost sm" data-act="close">Close</button></div><h2>' + esc(b.course) + (b.subject ? ' · ' + esc(b.subject) : '') + '</h2>' +
+      '<table class="tr-vc">' + r.map(function (x) { return '<tr><th>' + x[0] + '</th><td>' + x[1] + '</td></tr>'; }).join('') + '</table><h3 style="margin-top:14px">Assigned faculty</h3>' +
+      ((b.faculty || []).map(function (f) { return '<div class="tr-act"><div class="tr-sp"><b>' + esc(f.name) + '</b> ' + pill(f.kind || 'External', f.kind === 'In-house' ? 'info' : 'wait') + '<div class="tr-muted">' + (vdays(f.days) || 'Days not fixed') + '</div></div></div>'; }).join('') || '<div class="tr-muted">Not assigned yet.</div>') +
+      '<p class="tr-muted" style="margin:12px 0 0">View only. For a change, please contact the Training team.</p>');
   }
 
   // ---------- course management ----------
@@ -811,7 +872,7 @@
       case 'go': closeModal(); return go(t.dataset.v);
       case 'close': return closeModal();
       case 'tip': V.tipOff = (V.tipOff || 0) + 1; return render();
-      case 'openbatch': closeModal(); return go('batch', { b: t.dataset.b, tab: 'cands' });
+      case 'openbatch': if (vo()) return vCard(t.dataset.b); closeModal(); return go('batch', { b: t.dataset.b, tab: 'cands' });
       case 'gocands': return go('cands');
       case 'gorenew': return go('cands', { ctab: 'renew' });
       case 'docs': var de = (b && b.enrolments || []).filter(function (z) { return z.id === t.dataset.id; })[0]; if (!de) return;
@@ -820,7 +881,7 @@
           need.concat(dk.filter(function (k) { return need.indexOf(k) < 0; }).sort()).map(function (k) { var f = (de.docs || {})[k];
             return '<tr><td>' + esc(k) + (need.indexOf(k) < 0 ? ' <span class="tr-muted">(extra)</span>' : '') + '</td><td>' + (f && f.id ? '<a href="#" data-act="file" data-id="' + esc(f.id) + '">' + esc(f.name || 'Download') + '</a>' : pill('Missing', 'wait')) + '</td></tr>'; }).join('') + '</table>');
       case 'calm': var n = +t.dataset.n, cm = V.month || todayIso().slice(0, 7), dd = new Date(+cm.slice(0, 4), +cm.slice(5, 7) - 1 + n, 1); V.month = n ? iso(dd).slice(0, 7) : todayIso().slice(0, 7); return render();
-      case 'calv': V.list = !!t.dataset.l; return render();
+      case 'calv': V.list = t.dataset.l; return render();
       case 'calday': if (!D.fac) api('trFaculty').then(function (r) { D.fac = r.faculty; }); return batchForm({ kind: 'B2B', mode: 'Classroom', faculty: [], start: t.dataset.d });
       case 'ctab': V.ctab = t.dataset.t; render(); return loadCands();
       case 'rdays': return;
@@ -931,6 +992,7 @@
     if (t.id === 'tr-rdays') { V.rdays = +t.value; D.ren = null; render(); return loadCands(); }
     if (t.dataset.act2 === 'expires') return api('trTrainerLink', { batchNo: V.b, email: t.dataset.e, expires: t.value }).then(function (r) { D.batch = r.batch; toast('Link now works until ' + t.value); }).catch(fail);
   }
+  function onInput(e) { if (e.target.id === 'tr-vq') { V.vq = e.target.value; $('tr-vlist').innerHTML = vRows(D.batches.filter(function (b) { return !V.co || (b.company || 'QC') === V.co; })); } }
   function onKey(e) { if (e.key === 'Enter' && e.target.id === 'tr-cq') { V.cq = e.target.value.trim(); D.cands = null; render(); loadCands(); } if (e.key === 'Enter' && e.target.id === 'tr-rq') { V.rq = e.target.value.trim(); D.reg = null; render(); loadCerts(); } }
 
   // ---------- bridge ----------
@@ -938,19 +1000,24 @@
     attach: function (bridge) {
       if (Q) return; Q = bridge; inject();
       var S = Q.S(), btn = $('trainTab');
-      if (S.trAllowed && btn) btn.hidden = false;
+      allowed = !!S.trAllowed;
+      if ((S.trAllowed || S.trView) && btn) btn.hidden = false;
       var check = function () {
         if (!Q.S().token) return;
-        Q.api('trHello').then(function (r) { allowed = !!r.allowed; Q.S().trAllowed = allowed; Q.persist(); if (btn) btn.hidden = !allowed; }).catch(function () {});
+        Q.api('trHello').then(function (r) {
+          var was = allowed; allowed = !!r.allowed; Q.S().trAllowed = allowed; Q.S().trView = !!r.view; Q.persist(); if (btn) btn.hidden = !(allowed || r.view);
+          if (was !== allowed) { D = {}; V = { view: 'home' }; if (Q.tab() === 'training') QTSTraining.show(); }   // rights changed while the page is open
+        }).catch(function () {});
       };
       setTimeout(check, 1500);
     },
     show: function () {
       root = $('tab-training'); if (!root) return;
       root.hidden = false; document.body.classList.add('tr-on');
-      if (!root.dataset.wired) { root.dataset.wired = '1'; root.addEventListener('click', onClick); root.addEventListener('change', onChange); root.addEventListener('keydown', onKey); }
+      if (!root.dataset.wired) { root.dataset.wired = '1'; root.addEventListener('click', onClick); root.addEventListener('change', onChange); root.addEventListener('keydown', onKey); root.addEventListener('input', onInput); }
       go(V.view === 'batch' && V.b ? 'batch' : V.view || 'home', V.view === 'batch' ? { b: V.b, tab: V.tab } : {});
     },
+    viewOnly: vo,
     hide: function () { document.body.classList.remove('tr-on'); closeModal(); var r = $('tab-training'); if (r) r.hidden = true; }
   };
   if (window.QTS) QTSTraining.attach(window.QTS);
