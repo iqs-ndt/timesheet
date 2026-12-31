@@ -168,6 +168,19 @@ var SHORT = { 'Inspection & NDT': 'I&NDT', 'Consultancy I': 'C I', 'Consultancy 
     var c = String(o.client || ''), n = c.replace(/[\s,·(–-]*\bopen batch\b(\s*\(individuals\))?\)?/i, '').trim();
     return (n ? esc(n) : c ? '' : '–') + (n !== c.trim() || o.service === 'Training' ? '<span class="s9">B2C</span>' : '');
   }
+  /** Place of delivery for the log: only the town when a whole address was typed (Amit, 1 Jan 2027); the full text stays in the OA. */
+  var STATES = /^(andhra pradesh|assam|bihar|chh?attisgarh|delhi ncr|goa|gujarat|haryana|himachal pradesh|jharkhand|karnataka|kerala|madhya pradesh|maharashtra|odisha|orissa|punjab|rajasthan|tamil ?nadu|telangana|uttar pradesh|uttarakhand|west bengal|india|bharat|uae|u\.a\.e\.?|united arab emirates|m\.?h\.?|m\.?s\.?|g\.?j\.?)$/i;
+  function town(v) {
+    var t = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+    if (t.length <= 30 && !/\d{3}|\b(pvt|ltd|plot|llp)\b/i.test(t)) return t;
+    var parts = t.replace(/^.*\b(ltd|limited|llp|inc|fze|llc)\b\.?/i, '').split(/[,;]|\s[-–—]\s/).map(function (x) {
+      return x.replace(/[-–—(]*\s*(pin( ?code)?\s*[:.-]*\s*)?\b\d{3} ?\d{3}\b\)?/gi, '').replace(/\b(dist(rict)?|tal(uka)?|tehsil|city)\b\s*[.:-]*\s*/gi, '').replace(/^[\s.:–-]+|[\s.:–-]+$/g, '');
+    }).filter(function (x) { return x && !STATES.test(x); });
+    var ok = parts.filter(function (x) { return x.length <= 30 && !/\d|\b(plot|gat|survey|midc|gidc|phase|sector|road|rd|street|park|estate|industrial|building|floor|near|opp|village|office|area|zone)\b/i.test(x); });
+    return ok.length ? ok[ok.length - 1] : parts.length ? parts[parts.length - 1] : t;
+  }
+  function small(v, tip) { return String(v == null ? '' : v).trim() ? '<span class="s9"' + (tip && tip !== v ? ' title="' + esc(tip) + '"' : '') + '>' + esc(v) + '</span>' : ''; }
+  function phone(v) { return small(String(v == null ? '' : v).trim().split(/\s*[\/,;]\s*/).map(function (x) { return x.replace(/ /g, '\u00a0').replace(/-/g, '\u2011'); }).join(', ')); }   // a number never breaks in the middle
   function days(m) { var n = m ? num(m.l2.booked) + num(m.l3.booked) : 0; return n ? md(n) : '–'; }   // total man-days, no Level II / III split (Amit, 1 Jan 2027)
   function amount(o) { return String(o.valueGst || o.value || '–').split(' · ').map(function (x) { return '<b class="nb">' + esc(x) + '</b>'; }).join('<br>'); }   // always with GST (Amit, 1 Jan 2027)
   /** The OA table. full = the OA log: every key detail in one row, in place of opening the OA (OA-2). */
@@ -182,8 +195,8 @@ var SHORT = { 'Inspection & NDT': 'I&NDT', 'Consultancy I': 'C I', 'Consultancy 
         var tr = '<tr class="click" data-act="open" data-no="' + esc(o.oaNo) + '" tabindex="0">';
         if (!full) return tr + '<td class="nw">' + no + '</td><td class="nw">' + esc(pretty(o.date)) + '</td><td>' + esc(o.client) + '</td><td>' + svc(o) + '</td><td>' + esc(o.responsible) + '</td><td class="nw">' + esc(o.woNo || '–') + '</td>' + val + '<td>' + pill(o) + '</td></tr>';
         var m = o.md, dt = [day(o.start), day(o.end)].filter(String);
-        return tr + '<td class="nw no">' + no + '<span class="s9">' + esc(day(o.date)) + '</span></td><td data-l="Client">' + who(o) + '</td><td data-l="Service">' + svc(o) + under(o.place) + '</td><td class="scp" data-long data-l="Scope"><div title="' + esc(o.scope) + '">' + dash(o.scope) + '</div></td>' +
-          '<td data-l="Customer PO">' + (o.poNo ? esc(o.poNo) + under(o.poDate ? day(o.poDate) : '') : o.orderType === 'D' ? 'Not needed' : o.orderType === 'C' ? 'Awaited' : '–') + '</td><td data-l="Contact">' + dash(o.contactPerson) + under(o.contactPhone) + '</td><td data-l="Work Order"><div class="nb">' + esc(o.woNo || '–') + '</div>' + under(o.responsible) + '</td>' +
+        return tr + '<td class="nw no">' + no + '<span class="s9">' + esc(day(o.date)) + '</span></td><td data-l="Client">' + who(o) + small(town(o.place), o.place) + '</td><td data-l="Service">' + svc(o) + '</td><td class="scp" data-long data-l="Scope"><div title="' + esc(o.scope) + '">' + dash(o.scope) + '</div></td>' +
+          '<td data-l="Customer PO">' + (o.poNo ? esc(o.poNo) + under(o.poDate ? day(o.poDate) : '') : o.orderType === 'D' ? 'Not needed' : o.orderType === 'C' ? 'Awaited' : '–') + '</td><td data-l="Contact">' + dash(o.contactPerson) + phone(o.contactPhone) + '</td><td data-l="Work Order"><div class="nb">' + esc(o.woNo || '–') + '</div></td>' +
           '<td data-l="Expected dates">' + (dt.length ? dt.map(function (x, i) { return '<div class="nb">' + (i ? 'to ' : '') + esc(x) + '</div>'; }).join('') : '–') + '</td><td class="r nw" data-l="Man-Days">' + days(m) + '</td>' + val + '<td class="st">' + pill(o) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
