@@ -132,6 +132,7 @@
     if (V.sub === 'proc' && window.QTSConsult && QTSConsult.mount) QTSConsult.mount($('cx-proc'));
     if ($('cx-nd') && window.ASME1) ASME1.mount($('cx-nd'), { job: V.sub === 'wo' ? V.asme : '', onBack: () => { V.asme = ''; render(); } });
     tgtRefresh();
+    if ($('cx-sched') && window.QTSNdt) QTSNdt.schedule($('cx-sched'));   // the same schedule as Inspection & NDT (ndt.js)
   }
   function go(sub) {
     if (V.sub === 'proc' && sub !== 'proc' && window.QTSConsult && QTSConsult.unmount) QTSConsult.unmount();
@@ -194,7 +195,7 @@
     return `<div class="x-row" style="margin-bottom:10px"><h2 class="sp" style="margin:0">${ME.manageAll || ME.leader ? 'Consultancy dashboard' : 'Manager dashboard · ' + esc(ME.classes.map(c => LBL[c]).join(', '))}</h2><div class="x-chips" style="margin:0">${['All'].concat(d.scope.length > 1 ? d.scope : d.scope).map(c => `<button class="fc ${V.cls === c || (V.cls === 'All' && c === 'All') ? 'on' : ''}" data-a="dcls" data-i="${esc(c)}">${c === 'All' ? 'All classes' : esc(LBL[c] || c)}</button>`).join('')}</div></div>
     <div class="grid g5" style="margin-bottom:12px">${kp.map(x => `<div class="x-card kpi ${x[2]}"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('')}</div>
     <div class="grid g2"><div class="x-card"><h3>Progress vs plan</h3><div class="x-sm mut">Bar = actual, marker = planned completion today</div>${bars(rows) || '<span class="mut">No work orders yet.</span>'}</div><div class="x-card"><h3>Visits consumed vs allotted</h3><div style="margin-bottom:8px">${cv}</div>${vis}${clsT}</div></div>
-    <div class="x-card" id="cx-heat">${heat(d.heat)}</div>
+    ${window.QTSNdt ? '<div id="cx-sched"></div>' : ''}<div class="x-card" id="cx-heat">${heat(d.heat)}</div>
     ${d.targets ? `<div class="x-card"><h3>Annual target vs actual · FY ${esc(d.fy)}</h3>${targetsHtml(d.targets)}</div>` : ''}${del}`;
   }
 

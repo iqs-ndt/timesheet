@@ -721,6 +721,31 @@
     }
     return probs;
   }
+  // ---------- report first (Amit, 31 Dec 2026): days with a visit report still missing cannot be claimed yet ----------
+  function heldDays(a, b) { var H = Q.held ? Q.held() : {}; return a ? Object.keys(H).filter(function (d) { return d >= a && d <= (b || a); }).sort() : []; }
+  function heldIn(d) {
+    var hit = {}, add = function (a, b) { heldDays(a, b).forEach(function (x) { hit[x] = 1; }); };
+    if (d.kind === 'advance') return []; (d.visits || d.trips || []).forEach(function (v) { add(v.start, v.end); }); (d.oop || []).forEach(function (l) { if (num(l.amount) !== 0) add(l.date); });
+    return Object.keys(hit).sort();
+  }
+  function heldBox(d, L) {
+    var H = Q.held(), isH = function (a, b) { return heldDays(a, b).length > 0; }, key = d.kind === 'local' ? 'visits' : 'trips';
+    var rest = d[key].filter(function (v) { return v.start && !isH(v.start, v.end); }).length || (d.oop || []).some(function (l) { return num(l.amount) !== 0 && !isH(l.date); });
+    $('clErr').innerHTML = '<div class="banner err"><b>Submit the visit report first</b><br>' + L.map(function (x) { return '• ' + esc(pretty(x)) + ': ' + H[x].map(function (r) { return esc(r.client + ' (' + r.reports.join(', ') + ')'); }).join('; '); }).join('<br>') +
+      '<br>Your claim is saved.<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" style="padding:8px 14px;background:#0e2841;color:#fff;border:0;border-radius:8px;font-weight:700" id="heldRep">Open the report</button>' + (rest ? '<button type="button" style="padding:8px 14px;background:#fff;color:#0e2841;border:1px solid #c5ced8;border-radius:8px;font-weight:700" id="heldSplit">Claim the other days now</button>' : '') + '</div></div>';
+    $('heldRep').onclick = function () { if (window.QTSNdt) QTSNdt.open('visit|' + H[L[0]][0].visit); };
+    if (rest) $('heldSplit').onclick = function () {
+      var n = { id: uid(), kind: d.kind, createdAt: Date.now(), updatedAt: Date.now(), note: '', advances: [] };
+      n[key] = d[key].filter(function (v) { return isH(v.start, v.end); }); d[key] = d[key].filter(function (v) { return !isH(v.start, v.end); });
+      if (d.kind === 'local') {
+        n.oop = (d.oop || []).filter(function (l) { return isH(l.date); }); d.oop = (d.oop || []).filter(function (l) { return !isH(l.date); });
+        n.bikeAmount = ''; n.carAmount = ''; n.visits.forEach(function (v) { if (v.mode === 'Bike') d.bikeAmount = ''; if (v.mode === 'Car') d.carAmount = ''; });   // one amount covers all km: entered again for what is left
+        if (!n.visits.length) n.visits = [newVisit()]; if (!d.visits.length) d.visits = [newVisit()];
+      }
+      drafts()[n.id] = n; save(); renderEditor(); Q.toast('The held days are in a new draft. Check the amounts and submit this claim.'); window.scrollTo(0, 0);
+    };
+    $('clErr').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
   function showProblems(probs) {
     root.querySelectorAll('.bad').forEach(function (x) { x.classList.remove('bad'); });
     var first = null;
@@ -746,8 +771,10 @@
     return o;
   }
   function setBar(txt, sub, disabled) { var t = bar.querySelector('.t'), b = bar.querySelector('button'); t.innerHTML = '<b>' + esc(txt) + '</b>' + esc(sub || ''); b.disabled = !!disabled; }
-  function submit() {
+  function submit(checked) {
     var d = draft(); if (!d || busy) return;
+    var hl = heldIn(d);
+    if (hl.length) { if (checked === true || !online()) return heldBox(d, hl); busy = true; return Q.heldLoad().then(function () { busy = false; submit(true); }); }
     var probs = check(d);
     if (probs.length) { Q.toast(probs[0][1]); return showProblems(probs); }
     $('clErr').innerHTML = '';

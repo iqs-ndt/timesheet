@@ -24,7 +24,7 @@
     '@media(max-width:640px){.tk-t.ap .tk-acts{width:100%;justify-content:flex-start;padding-left:56px}}' +
     '.tk-btn.ok{background:#2e9d6f;color:#fff}.tk-btn.no{background:#fff;border:1px solid #e3b3ad;color:#9c2f23}.tk-btn:disabled{opacity:.55;cursor:wait}' +
     '.tk-note{display:flex;gap:6px;width:100%;margin-top:8px}.tk-note input{flex:1;min-width:0;border:1px solid #c5ced8;border-radius:7px;padding:7px 10px;font-size:15px;font-family:inherit}' +
-    '.tk-mod.CX{background:#e8eef4;color:#0e2841}.tk-mod.LV{background:#e3f3ec;color:#17694a}.tk-mod.CO{background:#efe7f7;color:#5b2d86}.tk-mod.CL,.tk-mod.AD{background:#fdeedd;color:#8a4410}.tk-mod.TS{background:#fbe6e3;color:#9c2f23}' +
+    '.tk-mod.CX{background:#e8eef4;color:#0e2841}.tk-mod.VR{background:#e0eff5;color:#156082}.tk-mod.LV{background:#e3f3ec;color:#17694a}.tk-mod.CO{background:#efe7f7;color:#5b2d86}.tk-mod.CL,.tk-mod.AD{background:#fdeedd;color:#8a4410}.tk-mod.TS{background:#fbe6e3;color:#9c2f23}' +
     '.tk-ic{display:inline-flex;align-items:center;justify-content:center;width:38px;height:34px;padding:0!important;text-decoration:none}.tk-new{display:inline-flex;align-items:center;gap:6px}' +
     '.tk-mod.TK{background:#fdeedd;color:#8a4410}.tk-btn.lb{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:13px;min-height:34px}.tk-btn.lb svg{width:16px;height:16px}' +
     '.tk-p.hi{background:#fbe6e3;color:#9c2f23}.tk-p.lo{background:#eef1f5;color:#5a6a7a}.tk-p.ac{background:#e3f3ec;color:#17694a}.tk-p.pe{background:#fdeedd;color:#8a4410}.tk-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;align-items:center}' +
@@ -36,7 +36,7 @@
     '.tk-day{font-weight:700;color:#0e2841;margin:12px 0 2px;padding:3px 8px;border-radius:6px;background:#eef1f5;font-size:14px}.tk-day.today{background:#e97132;color:#0e2841}.tk-day.od{background:#fbe6e3;color:#9c2f23}.tk-ci{display:flex;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid #eef1f5}.tk-ci.a{cursor:pointer}.tk-ci .tk-x{flex:1;min-width:0}' +
     '.tk-up{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid #eef1f5}.tk-up:last-child{border:0}.tk-up .tk-x{flex:1;min-width:0}' +
     '.tk-t.info.cxc{opacity:.78;background:#f6f8fa}.tk-t.info.cxc b{color:#5a6a7a}.tk-p.cn{background:#e3e7ec;color:#4a5866}.tk-p.cw{background:#fbe6e3;color:#9c2f23}.tk-dept{font-size:13px;font-weight:700;color:#5a6a7a;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 2px}.tk-t.info{cursor:default}.tk-t.info:hover{background:none}';
-  var MOD = { TK: 'Task', CX: 'Cons.', C2: 'C II', LV: 'Leave', CO: 'C-off', CL: 'Claim', AD: 'Adv.', TS: 'Log' };
+  var MOD = { TK: 'Task', CX: 'Cons.', VR: 'NDT', C2: 'C II', LV: 'Leave', CO: 'C-off', CL: 'Claim', AD: 'Adv.', TS: 'Log' };
   var SV = function (d) { return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; };
   var IC = { ok: SV('M5 12.5l4.5 4.5L19 7.5'), no: SV('M6 6l12 12M18 6L6 18'), open: SV('M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'),
     cal: SV('M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z'), msg: SV('M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z'),
@@ -210,7 +210,7 @@
     if (!D) { root.innerHTML = '<div class="tk"><h2>Mine to do</h2><div class="rule"></div>' + (window.QScan ? QScan.html('Loading your tasks…') : '<div class="tk-empty">Loading your tasks…</div>') + '</div>'; return; }
     var all = D.all ? D.all.filter(function (t) { return !V.all || t.step === V.all || (V.all === 'overdue' && t.overdue); }) : null;
     var tasks = D.tasks || D.action, nothing = !D.action.length;
-    root.innerHTML = '<div class="tk"><div class="tk-row"><div><h2>Mine to do</h2><div class="tk-m">' + esc([D.me.name, D.me.desig, D.me.dept].filter(String).join(' · ')) + '</div></div><span class="tk-sp"></span><button class="tk-btn tk-new" data-tk="assign" title="Give a task to a colleague" aria-label="Assign task">' + IC.plus + '<span>Assign task</span></button><button class="tk-btn tk-new ghost" data-new title="New prerequisite-form link for a Consultancy II customer" aria-label="New prerequisite-form link">' + IC.link + '<span>Link</span></button></div><div class="rule"></div>' +
+    root.innerHTML = '<div class="tk"><div class="tk-row"><div><h2>Mine to do</h2><div class="tk-m">' + esc([D.me.name, D.me.desig, D.me.dept].filter(String).join(' · ')) + '</div></div><span class="tk-sp"></span><button class="tk-btn tk-new" data-tk="assign" title="Give a task to a colleague" aria-label="Assign task">' + IC.plus + '<span>Assign task</span></button><button class="tk-btn tk-new ghost" data-new title="New pre-requisite form link for a customer" aria-label="New prerequisite-form link">' + IC.link + '<span>Link</span></button></div><div class="rule"></div>' +
       '<div class="tk-row" style="margin-bottom:12px"><div class="tk-seg" role="group" aria-label="View"><button data-tk="list" class="' + (V.view === 'list' ? 'on' : '') + '">' + IC.list + ' List</button><button data-tk="cal" class="' + (V.view === 'cal' ? 'on' : '') + '">' + IC.cal + ' My calendar</button></div></div>' +
       formCard() + (V.view === 'cal' ? calCard() : '') + (V.view === 'cal' ? '' : updatesCard() +
       '<div class="tk-k"><div class="tk-kpi red"><b>' + (D.overdue || []).length + '</b><span>Overdue</span></div><div class="tk-kpi or"><b>' + (D.approve || []).length + '</b><span>Approve now</span></div>' +
@@ -252,6 +252,7 @@
   function badge(c) { var b = $('todoTab'); if (!b || !c) return; var n = (c.action || 0) + (c.updates || 0), s = b.querySelector('.ts'); if (s) s.textContent = n ? 'To do (' + n + ')' : 'To do'; if (n) b.setAttribute('data-count', n > 99 ? '99+' : n); else b.removeAttribute('data-count'); }
   function keyOn(e) { if (e.key === 'Enter' && e.target.id === 'tk-nt') { var g = root.querySelector('[data-go],[data-tk=send]'); if (g) g.click(); } }
   function openTask(mod, ref) {
+    if (mod === 'VR') return window.QTSNdt ? QTSNdt.open(ref) : Q.toast('Loading… try again in a moment.');
     if (mod === 'CX') { if (window.QTSConsultancy && QTSConsultancy.open(ref)) return; return Q.toast('The Consultancy tab is not available for you.'); }   // switches to the Consultancy tab and opens that work order
     if (mod !== 'C2' || !window.QTSConsult) return Q.toast('This task opens from its own tab.');
     V.job = ref;
@@ -271,7 +272,7 @@
     }
     var p = t.closest('[data-pick]');
     if (p) { e.stopPropagation(); p.disabled = true; return Q.api('c2Pick', { args: { reqNo: p.dataset.pick } }).then(function () { Q.toast('Picked up: it is in My tasks, due in 24 hours.'); load(); }).catch(function (x) { p.disabled = false; Q.toast(x.message); load(); }); }
-    if (t.closest('[data-new]')) { if (!window.QTSConsult) return Q.toast('Loading… try again in a moment.'); return QTSConsult.newLink(load); }
+    if (t.closest('[data-new]')) { if (!window.QTSConsult) return Q.toast('Loading… try again in a moment.'); var cons = function () { QTSConsult.newLink(load); }; return window.QTSNdt && QTSNdt.role() && QTSNdt.role() !== 'lead' ? QTSNdt.link(cons) : cons(); }
     var o = t.closest('[data-open]'); if (o) { var x = o.dataset.open.split('|'); return openTask(x[0], x.slice(1).join('|')); }
   }
   window.QTSTodo = {

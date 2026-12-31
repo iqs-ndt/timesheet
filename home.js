@@ -39,6 +39,7 @@
     add('claims', 'Claims', 'me', cl ? cl + ' waiting for approval or payment' : 'Travel, expenses, advances', 'conveyance outstation expense money daily allowance bill travel advance', [['My claims', ''], ['Monthly conveyance', '#tab-claims [data-act="new"][data-kind="local"]'], ['Outstation conveyance', '#tab-claims [data-act="new"][data-kind="outstation"]'], ['Advance request', '#tab-claims [data-act="new"][data-kind="advance"]']]);
     if (!noLog()) add('hist', 'My history', 'me', 'My last 30 days', 'past days timesheet');
     add('consultancy', 'Consultancy', 'biz', lead() ? 'Dashboard' : 'Work orders and procedures', 'level iii asme procedure work order', lead() ? [] : [['Dashboard', cx('dash')], ['Work orders', cx('wo')], ['Templates', cx('tpl')], ['Level III', cx('l3')]]);
+    add('ndt', 'Inspection & NDT', 'biz', lead() ? 'Dashboard' : s.vrRole === 'member' ? 'My visits and reports' : 'Visits, reports, invoicing', 'ndt visit report inspection invoice schedule delegate calibration ut mt pt vt', vrSec(s.vrRole));
     add('training', 'Training', 'biz', lead() ? 'Calendar' : 'Batches and certificates', 'course candidate batch certificate calendar', lead() ? [] : [['Calendar', nav('training', 'home')], ['Course Management', nav('training', 'courses')], ['Candidate Management', nav('training', 'cands')], ['Certificate Management', nav('training', 'certs')]]);
     add('orders', 'Orders', 'biz', lead() ? 'Dashboard' : 'Order acknowledgements', 'oa po customer order', lead() ? [] : [['Dashboard', nav('orders', 'home')], ['OA log', nav('orders', 'log')]].concat(role === 'sales' ? [['New OA', nav('orders', 'new')]] : []).concat(role === 'sales' || role === 'lead' ? [['Open Orders', nav('orders', 'open')]] : []));
     // separate pages with their own sign-in: shown to the people who work there; the page itself still checks access
@@ -49,6 +50,7 @@
     if (hd) link('p-hd', 'HelpDesk', 'Tickets, access, logs', 'ticket change request issue', 'helpdesk.html', I.hd);
     return L;
   }
+  function vrSec(r) { var v = function (n, i) { return [n, '#tab-ndt [data-act="sub"][data-id="' + i + '"]']; }; return r === 'ad' || r === 'del' ? [v('Dashboard', 'dash'), v('Orders', 'orders'), v('Visits', 'visits'), v('To approve', 'approve'), v('Invoicing', 'invoice'), v('Registers', 'regs')].concat(r === 'ad' ? [v('Delegation', 'deleg')] : []) : r === 'member' ? [v('My visits', 'mine'), v('Team calendar', 'cal')] : r === 'sales' ? [v('Orders', 'orders'), v('Visits', 'visits')] : []; }
   function cx(s) { return '#tab-consultancy [data-a="sub"][data-i="' + s + '"]'; }
   function find(id) { return menus().filter(function (m) { return m.id === id; })[0]; }
   function groups() { return full() ? ['co', 'biz', 'me'] : ['me', 'biz', 'co']; }

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2841">
+<title>Inspection and NDT pre-requisite · QInsight Consol</title>
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<script src="tr-pub.js"></script>
+<style>
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:12px}
+.opt{text-align:left;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;color:var(--muted);font-size:14px}.opt b{display:block;color:var(--navy);font-size:16px}
+.opt.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy) inset;background:#f2f6fa}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0 14px}
+.t{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}.t.on{border-color:var(--navy)}.t b{color:var(--navy)}
+.t label{display:inline-flex;align-items:center;gap:8px;margin:8px 18px 0 0;color:var(--ink);min-height:32px}.t input{width:22px;height:22px;accent-color:#0e2841}
+.foot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}.foot .row{max-width:760px;margin:0 auto;flex-wrap:nowrap}
+.saved{font-size:13px;color:var(--muted)}td:first-child{color:var(--muted);width:42%}td{overflow-wrap:anywhere}.steps div{font-size:12px}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<div class="wrap" id="app"><div class="card muted">Loading…</div></div>
+<div class="foot" id="foot" hidden><div class="row"><button class="btn ghost" id="back">Back</button><span class="sp saved" id="saved"></span><button class="btn or" id="next">Next</button></div></div>
+<script>
+(function () {
+  'use strict';
+  var T = TRP, E = T.esc, k = T.qs('k'), app = document.getElementById('app'), foot = document.getElementById('foot'), bk = document.getElementById('back'), nx = document.getElementById('next'), D = null, sending = false;
+  var st = { step: 0, kind: '', co: {}, tests: {}, methods: [], tech: {}, job: {}, by: '' }, SK = 'ndtform:' + k;
+  var CO = [['customer_name', 'Company name', 1], ['contact_person', 'Contact person', 1], ['contact_phone', 'Contact number', 1, 'tel'], ['contact_email', 'Email', 1, 'email'], ['customer_address', 'Address', 1, 'ta']];
+  var JOB = [['equip_scope', 'Equipment and chemicals: in whose scope?', 1, 'Client|IQS|Shared, details below'], ['ref_drawing', 'Reference drawing or customer specification'], ['procedure_no', 'Applicable procedure no. and its revision no.'], ['acceptance_standard', 'Acceptance standard'], ['completion_date', 'Expected date for job completion', 0, 'date'], ['job_ready', 'Is the component, job or sample kept ready?', 0, 'Yes|No'], ['stage_process', 'Manufacturing stage and process', 0, 'Forged|Cast|Rolled|Welded|Other'], ['surface', 'Component surface condition', 0, 'Rough|Finished'], ['special_req', 'Any specific requirement for the test (for example, special applications)', 0, 'ta'], ['other_info', 'Any other information', 0, 'ta']];
+  var MET = [['UT', 'Ultrasonic'], ['RT', 'Radiographic'], ['MT', 'Magnetic particle'], ['PT', 'Liquid penetrant'], ['VT', 'Visual'], ['ET', 'Eddy current'], ['PAUT', 'Phased array UT'], ['TOFD', 'Time of flight']];
+  var NABL = [['Ferromagnetic material: welding, casting, forging, wrought products, piping and tubing', 'Magnetic Particle Testing (visible, fluorescent, dry, wet, yoke)', 'ASME Section V Article 7 and 25'], ['Ferrous and non-ferrous metals and alloys: castings', 'Ultrasonic Testing (manual contact pulse echo A scan)', 'ASME Sec. V Article 23 SA 609'], ['Ferrous and non-ferrous metals and alloys: forgings', 'Ultrasonic Testing (manual contact pulse echo A scan)', 'ASME Sec. V Article 23 SA 388 and SA 745'], ['Ferrous and non-ferrous metals and alloys: pipes and tubes', 'Ultrasonic Testing (manual contact pulse echo A scan)', 'ASME Sec. V Article 23 SE 213, SE 273'], ['Ferrous and non-ferrous metals and alloys: welding', 'Ultrasonic Testing (manual contact pulse echo A scan)', 'ASME Section V Article 4'], ['Ferrous and non-ferrous metals and alloys: wrought products', 'Ultrasonic Testing (manual contact pulse echo A scan)', 'ASME Sec. V Article 23 SA 577, SA 435, SA 578, SB 548'], ['Ferrous and non-ferrous metals and alloys: welding, casting, forging, tubes and pipes, wrought product', 'Penetrant Testing (visible and fluorescent, solvent removable)', 'ASME Section V Article 6 and 24']];
+  document.getElementById('top').innerHTML = T.header('Inspection and NDT pre-requisite', 'QInsight Consol Pvt Ltd');
+  function save() { try { localStorage.setItem(SK, JSON.stringify(st)); document.getElementById('saved').textContent = 'Saved on this device'; } catch (e) {} }
+  function steps() { return [['kind', 'Type'], ['co', 'Company']].concat(st.kind === 'NABL' ? [['tests', 'Tests']] : [['methods', 'Method']], [['job', 'Job details'], ['send', 'Send']]); }
+  function date(v) { return /^\d{4}-\d\d-\d\d$/.test(v || '') ? v.split('-').reverse().join('.') : v; }
+  function fields(F, g) { return '<div class="g">' + F.map(function (f) { var id = g + '.' + f[0], v = st[g][f[0]] || '', h = f[3] === 'ta' ? '<textarea rows="3" id="' + id + '" data-b="' + id + '">' + E(v) + '</textarea>' : f[3] && f[3].indexOf('|') > 0 ? '<select id="' + id + '" data-b="' + id + '"><option value="">Choose…</option>' + f[3].split('|').map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + E(o) + '</option>'; }).join('') + '</select>' : '<input type="' + (f[3] === 'date' ? 'date" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit' : f[3] || 'text') + '" id="' + id + '" data-b="' + id + '" value="' + E(v) + '">'; return '<div><label for="' + id + '">' + E(f[1]) + (f[2] ? ' *' : '') + '</label>' + h + '</div>'; }).join('') + '</div>'; }
+  function testsTxt() { return NABL.map(function (r, j) { var t = st.tests[j] || {}; return t.p || t.s ? '<div style="margin-bottom:6px"><b>' + (j + 1) + '. ' + E(r[1]) + '</b><br>' + E(r[0]) + '<br><span class="muted">' + [t.p && 'Permanent testing', t.s && 'Site testing'].filter(Boolean).join(' + ') + '</span></div>' : ''; }).join(''); }
+  function review() {
+    var row = function (l, v) { return v ? '<tr><td>' + E(l) + '</td><td>' + v + '</td></tr>' : ''; }, b = function (v) { return E(date(v)).replace(/\n/g, '<br>'); };
+    return '<table>' + row('Inspection as per', st.kind) + CO.map(function (f) { return row(f[1], b(st.co[f[0]])); }).join('') + (st.kind === 'NABL' ? row('Tests', testsTxt()) : row('Method and technique', st.methods.map(function (m) { return E(m + (st.tech[m] ? ': ' + st.tech[m] : '')); }).join('<br>'))) + JOB.map(function (f) { return row(f[1], b(st.job[f[0]])); }).join('') + '</table>';
+  }
+  function render() {
+    var L = steps(); if (st.step >= L.length) st.step = L.length - 1; var s = L[st.step][0], b;
+    if (s === 'kind') b = '<h1>What kind of inspection do you need?</h1><div class="rule"></div><div class="opts">' + [['NABL', 'As per NABL', 'Testing within our NABL scope, with an NABL report'], ['Non-NABL', 'Non-NABL', 'All other inspection and NDT work']].map(function (x) { return '<button type="button" class="opt ' + (st.kind === x[0] ? 'on' : '') + '" data-kind="' + x[0] + '" aria-pressed="' + (st.kind === x[0]) + '"><b>' + x[1] + '</b>' + x[2] + '</button>'; }).join('') + '</div>';
+    else if (s === 'co') b = '<h1>Tell us about your company</h1><div class="rule"></div>' + fields(CO, 'co');
+    else if (s === 'tests') b = '<h1>Which tests do you need?</h1><div class="rule"></div><p class="muted">Tick permanent testing (at our laboratory), site testing (at your place), or both.</p>' + NABL.map(function (r, j) { var t = st.tests[j] || {}; return '<div class="t ' + (t.p || t.s ? 'on' : '') + '"><b>' + (j + 1) + '. ' + E(r[1]) + '</b><div>' + E(r[0]) + '</div><div class="muted">' + E(r[2]) + '</div>' + [['p', 'Permanent testing'], ['s', 'Site testing']].map(function (x) { return '<label><input type="checkbox" data-t="' + j + '" data-k="' + x[0] + '"' + (t[x[0]] ? ' checked' : '') + '>' + x[1] + '</label>'; }).join('') + '</div>'; }).join('');
+    else if (s === 'methods') b = '<h1>Method of test and technique</h1><div class="rule"></div><p class="muted">Pick all the methods you need.</p><div class="opts">' + MET.map(function (m) { var on = st.methods.indexOf(m[0]) >= 0; return '<button type="button" class="opt ' + (on ? 'on' : '') + '" data-m="' + m[0] + '" aria-pressed="' + on + '"><b>' + m[0] + '</b>' + m[1] + '</button>'; }).join('') + '</div>' + (st.methods.length ? '<h2 style="margin-top:18px">Technique, if you know it</h2>' + fields(st.methods.map(function (m) { return [m, m + ' technique' + (m === 'UT' ? ' (for example, DGS)' : '')]; }), 'tech') : '');
+    else if (s === 'job') b = '<h1>About the job</h1><div class="rule"></div><p class="muted">Fill in what you know. Only the first question is needed.</p>' + fields(JOB, 'job');
+    else b = '<h1>Check and send</h1><div class="rule"></div>' + review() + '<label for="by">Compiled by (your name) *</label><input type="text" id="by" data-by value="' + E(st.by || st.co.contact_person || '') + '">';
+    app.innerHTML = '<div class="steps">' + L.map(function (x, i) { return '<div class="' + (i < st.step ? 'done' : i === st.step ? 'cur' : '') + '">' + x[1] + '</div>'; }).join('') + '</div><div class="card">' + b + '</div><p class="muted">Reference ' + E(D.id) + '</p>';
+    foot.hidden = false; bk.style.visibility = st.step ? '' : 'hidden'; nx.textContent = s === 'send' ? 'Send to QInsight' : 'Next'; nx.disabled = false;
+  }
+  function bad() {
+    var s = steps()[st.step][0], need = function (F, o) { var L = F.filter(function (f) { return f[2] && !String(o[f[0]] || '').trim(); }).map(function (f) { return f[1]; }); return L.length ? 'Please fill in: ' + L.slice(0, 3).join(', ') : ''; };
+    if (s === 'kind') return st.kind ? '' : 'Please pick NABL or Non-NABL.';
+    if (s === 'co') return need(CO, st.co) || (/^\S+@\S+\.\S+$/.test(st.co.contact_email.trim()) ? '' : 'Please check the email address.');
+    if (s === 'tests') return Object.keys(st.tests).some(function (j) { return st.tests[j].p || st.tests[j].s; }) ? '' : 'Please tick at least one test.';
+    if (s === 'methods') return st.methods.length ? '' : 'Please pick at least one method.';
+    return s === 'job' ? need(JOB, st.job) : '';
+  }
+  function done() { foot.hidden = true; app.innerHTML = '<div class="card"><div class="msg okm" style="font-size:18px;font-weight:700">✓ Thank you, we have your details</div><p>Reference <b>' + E(D.id) + '</b>. Our team will contact you to confirm the order and the visit date.</p></div>'; }
+  app.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-kind]'), m = e.target.closest('[data-m]');
+    if (a) st.kind = a.dataset.kind; else if (m) { var c = m.dataset.m; st.methods = MET.map(function (x) { return x[0]; }).filter(function (x) { return x === c ? st.methods.indexOf(c) < 0 : st.methods.indexOf(x) >= 0; }); } else return;
+    save(); render();
+  });
+  app.addEventListener('input', function (e) { var t = e.target, d = t.dataset; if (d.b) { var p = d.b.split('.'); st[p[0]][p[1]] = t.value; } else if (d.t) { (st.tests[d.t] = st.tests[d.t] || {})[d.k] = t.checked; t.closest('.t').classList.toggle('on', !!(st.tests[d.t].p || st.tests[d.t].s)); } else if ('by' in d) st.by = t.value; else return; save(); });
+  bk.onclick = function () { if (sending) return; st.step--; save(); render(); scrollTo(0, 0); };
+  nx.onclick = function () {
+    if (sending) return; var m = bad(); if (m) return T.toast(m);
+    if (steps()[st.step][0] !== 'send') { st.step++; save(); render(); return scrollTo(0, 0); }
+    st.by = document.getElementById('by').value.trim(); if (!st.by) return T.toast('Please enter your name.');
+    sending = true; nx.disabled = true; nx.textContent = 'Sending…';
+    T.api('vrFormSend', { k: k, args: { kind: st.kind, co: st.co, tests: st.kind === 'NABL' ? st.tests : {}, methods: st.kind === 'NABL' ? [] : st.methods, tech: st.tech, job: st.job, by: st.by } })
+      .then(function () { try { localStorage.removeItem(SK); } catch (e) {} done(); scrollTo(0, 0); }).catch(function (e) { sending = false; if (e.code === 'DONE') return done(); render(); T.toast(e.message); });
+  };
+  T.api('vrForm', { k: k }).then(function (r) {
+    D = r; if (r.done) return done(); var s = null; try { s = JSON.parse(localStorage.getItem(SK) || 'null'); } catch (e) {}
+    if (s && s.co) st = Object.assign(st, s); else { st.kind = r.kind || ''; Object.keys(r.prefill || {}).forEach(function (x) { if (r.prefill[x]) st.co[x] = r.prefill[x]; }); }
+    render();
+  }).catch(function (e) { app.innerHTML = '<div class="card"><div class="msg err">' + E(e.message) + '</div><p class="muted">Please check the link, or ask your QInsight contact for a new one.</p></div>'; });
+})();
+</script>
+</body>
+</html>

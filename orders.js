@@ -38,6 +38,7 @@
     '.oa-modal{position:fixed;inset:0;background:rgba(14,40,65,.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:6vh 10px;overflow-y:auto}.oa-modal>div{background:#fff;border-radius:14px;padding:18px;width:min(560px,100%)}' +
     '.oa-kpi.click{cursor:pointer}.oa-kpi.click:hover,.oa-kpi.on{box-shadow:0 0 0 2px #e97132,-3px 3px 13px rgba(0,0,0,.08)}.oa-mix.click{cursor:pointer;border-radius:6px}.oa-mix.click:hover{background:#f3f6f9}.oa-mixd{margin:-4px 0 8px 128px;font-size:13px;color:#2c3e50;background:#f3f6f9;border-radius:6px;padding:6px 10px}' +
     '.oa-md{display:grid;gap:14px;grid-template-columns:1fr}@media(min-width:700px){.oa-md{grid-template-columns:1fr 1fr}}.oa-md .lv{border:1px solid #dde3ea;border-radius:10px;padding:12px 14px}.oa-md .lv h4{margin:0 0 8px;color:#0e2841;font-size:16px}.oa-md .ln{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}.oa-md .ln b{color:#0e2841}.oa-md .av{font-size:26px;font-weight:700}' +
+    '.oa-ot{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin:0 0 16px}.oa-ot button{text-align:left;border:1px solid #c5ced8;border-radius:10px;background:#fff;padding:10px 12px;font-size:13px;color:#5a6a7a;cursor:pointer}.oa-ot b{display:block;color:#0e2841;font-size:15px}.oa-ot button.on{border-color:#e97132;box-shadow:0 0 0 1px #e97132;background:#fff8f3}' +
     '.oa-empty{padding:18px;text-align:center;color:#5a6a7a}.oa-chk{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:15px}.oa-chk input{width:20px;height:20px}';
 
   // ---------- helpers ----------
@@ -82,7 +83,7 @@
   function blankLine() { return { desc: '', uom: 'Per day', qty: 1, cur: 'INR', rate: '', gst: 18 }; }
   function blankForm() {
     return { client: '', address: '', gstin: '', proposalNo: '', poNo: '', poDate: '', contactPerson: '', contactPhone: '', contactEmail: '', place: '', svc: '', b2b: false, scope: '', methods: '', codeStd: '', acceptance: '',
-      company: 'QC', start: '', end: '', visits: '', l2Days: '', l3Days: '', reportDue: 1, siteReq: '', lines: [blankLine()], terms: '', conveyance: 'QInsight scope', outstation: 'Customer scope', budget: '', other: '', preparedBy: (Q.S().name || '') };
+      company: 'QC', orderType: 'A', start: '', end: '', visits: '', l2Days: '', l3Days: '', reportDue: 1, siteReq: '', lines: [blankLine()], terms: '', conveyance: 'QInsight scope', outstation: 'Customer scope', budget: '', other: '', preparedBy: (Q.S().name || '') };
   }
   function fromOa(o) {
     var f = blankForm();
@@ -93,6 +94,7 @@
   }
   function missing(f) {
     return REQ.filter(function (r) {
+      if (r[0] === 'poNo' && f.svc === 'I' && /^[CD]$/.test(f.orderType)) return false;
       if (r[0] === 'lines') return !f.lines.some(function (l) { return num(l.rate) > 0 && num(l.qty) > 0; });
       if (r[0] === 'contactEmail') return !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(f.contactEmail || '').trim());
       return !String(f[r[0]] == null ? '' : f[r[0]]).trim();
@@ -108,7 +110,7 @@
 
   // ---------- navigation ----------
   function lead() { return !!(window.QTSHome && QTSHome.lead()); }   // Leadership: the dashboard only (Amit, 31 Dec 2026)
-  function views() { if (lead()) return [['home', 'Dashboard']]; var v = [['home', 'Dashboard'], ['log', 'OA log']]; if (sales()) v.push(['new', 'New OA']); if (rates()) v.push(['open', 'Open Orders']); return v; }
+  function views() { if (lead()) return [['home', 'Dashboard']]; var v = [['home', 'Dashboard'], ['log', 'OA log']]; if (sales()) v.push(['new', 'New OA']); if (window.QTSNdt && /^(ad|del|sales)$/.test(QTSNdt.role())) v.push(['ndt', 'NDT requests']); if (rates()) v.push(['open', 'Open Orders']); return v; }
   function go(v, extra) { V.view = v; Object.assign(V, extra || {}); render(); window.scrollTo(0, 0); fetchFor(v); }
   function fetchFor(v) {
     if (!D.meta) swr('oaMeta', {}, function (r) { D.meta = r; }, 'new').catch(function () {});
@@ -120,8 +122,9 @@
   function render() {
     if (!root) return;
     var nav = '<div class="oa-nav">' + views().map(function (x) { return '<button data-act="nav" data-v="' + x[0] + '" class="' + (V.view === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
-    var body = V.view === 'log' ? logView() : V.view === 'new' ? formView() : V.view === 'open' ? openView() : homeView();
+    var body = V.view === 'log' ? logView() : V.view === 'new' ? formView() : V.view === 'open' ? openView() : V.view === 'ndt' ? head('NDT requests') + '<div id="oa-ndt"></div>' : homeView();
     root.innerHTML = '<div class="oa">' + nav + body + '</div>';
+    if (V.view === 'ndt' && window.QTSNdt) QTSNdt.requests($('oa-ndt'));
     if (V.view === 'new') { updateSide(); [].forEach.call(root.querySelectorAll('.oa-desc'), grow); }
   }
   function grow(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
@@ -197,7 +200,7 @@
       (sales() && live ? '<button class="oa-btn sm ghost" data-act="popick">Replace</button><button class="oa-btn sm ghost" data-act="podel">Delete</button>' : '') + '</div>'
       : '<div class="oa-row"><span class="oa-muted oa-sp">No PO copy uploaded yet.</span>' + (sales() && live ? '<button class="oa-btn sm" data-act="popick">Upload PO copy</button>' : '') + '</div>') +
       (sales() && live ? '<input type="file" id="oa-pofile" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden><div class="oa-muted">PDF, JPG or PNG, up to 10 MB. Shown in the app only; it cannot be downloaded.</div>' : '');
-    var dl = [['Company', o.companyName], ['Client', o.client], ['GSTIN', o.gstin], ['Customer PO', o.poNo + (o.poDate ? ' · ' + pretty(o.poDate) : '')], ['Proposal', o.proposalNo], ['Contact', [o.contactPerson, o.contactPhone].filter(String).join(' · ')], ['Email', o.contactEmail],
+    var dl = [['Company', o.companyName], ['Client', o.client], ['GSTIN', o.gstin], ['Customer PO', o.poNo ? o.poNo + (o.poDate ? ' · ' + pretty(o.poDate) : '') : o.orderType === 'D' ? 'Not needed (open for the year)' : o.orderType === 'C' ? 'Awaited' : ''], ['Order type', o.code === 'I' && o.orderType ? OT.filter(function (x) { return x[0] === o.orderType; }).map(function (x) { return x[0] + ': ' + x[1]; })[0] : ''], ['Proposal', o.proposalNo], ['Contact', [o.contactPerson, o.contactPhone].filter(String).join(' · ')], ['Email', o.contactEmail],
       ['Place of delivery', o.place], ['Responsible', o.responsible], ['Prepared by', o.preparedBy], ['Payment terms', o.terms], ['Expected', [pretty(o.start), pretty(o.end)].filter(String).join(' to ')], ['Visits · report due', [o.visits, o.reportDueDays !== '' ? o.reportDueDays + ' day(s)' : ''].filter(String).join(' · ')],
       ['NDT methods', o.methods], ['Code / standard', o.codeStd], ['Acceptance', o.acceptance], ['Conveyance · outstation', [o.conveyance, o.outstation].filter(String).join(' · ')], ['Approved budget', o.budget]];
     if (rates()) dl.push(['Order value', o.value], ['With GST', o.valueGst]);
@@ -241,9 +244,10 @@
           '<td>' + (f.lines.length > 1 ? '<button class="oa-btn sm ghost" data-act="ldel" data-i="' + i + '" aria-label="Remove line">✕</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div><div class="oa-row" style="margin-top:6px"><button class="oa-btn sm ghost" data-act="ladd">+ Add line item</button><span class="oa-sp"></span><span class="oa-muted">Order value:</span> <b id="oa-tot" style="color:#0e2841"></b></div>';
     var form = '<div class="oa-card">' +
+      (f.svc === 'I' ? '<h3>Order type</h3><div class="oa-ot">' + OT.map(function (t) { return '<button type="button" data-act="otype" data-v="' + t[0] + '" class="' + ((f.orderType || 'A') === t[0] ? 'on' : '') + '" aria-pressed="' + ((f.orderType || 'A') === t[0]) + '"><b>' + t[0] + ': ' + t[1] + '</b>' + t[2] + '</button>'; }).join('') + '</div>' : '') +
       '<h3>1 · Client and order</h3><div class="oa-f">' + (rev ? '<div><label>Company</label><input type="text" value="' + esc(coInfo(f.company).name) + '" disabled></div>' : sel('company', 'Company (as on the PO)', COS, 1)) + '<div class="oa-muted" style="align-self:end;padding-bottom:10px">Each company has its own OA count.</div>' + inp('client', 'Client name', 1, 'text', 'Registered name') + inp('gstin', 'GSTIN', 0, 'text', '27ABCDE1234F1Z5') +
       (rev ? '<div><label>Service type</label><input type="text" value="' + esc(m.services[f.svc]) + '" disabled></div>' : sel('svc', 'Service type', svcOpts, 1)) +
-      inp('proposalNo', 'Proposal no.', 0, 'text', 'QI/PR/…') + inp('poNo', 'Customer PO no.', 1, 'text', 'PO / LOI number') + inp('poDate', 'PO date', 0, 'date') +
+      inp('proposalNo', 'Proposal no.', 0, 'text', 'QI/PR/…') + inp('poNo', 'Customer PO no.', !(f.svc === 'I' && /^[CD]$/.test(f.orderType)), 'text', f.svc === 'I' && f.orderType === 'D' ? 'Not needed' : f.svc === 'I' && f.orderType === 'C' ? 'When the customer sends it' : 'PO / LOI number') + inp('poDate', 'PO date', 0, 'date') +
       inp('contactPerson', 'Contact person', 1) + inp('contactPhone', 'Contact number', 0, 'tel') + inp('contactEmail', 'Contact email', 1, 'email', 'name@client.com') + inp('place', 'Place of delivery', 0, 'text', 'Site / city') +
       '<div class="full"><label>Client address</label><textarea data-f="address" rows="2">' + esc(f.address) + '</textarea></div></div>' +
       '<div id="oa-b2b"' + (f.svc === 'T' ? '' : ' hidden') + '><label class="oa-chk" style="font-weight:400;color:#2c3e50"><input type="checkbox" data-f="b2b"' + (f.b2b ? ' checked' : '') + (rev ? ' disabled' : '') + '> Institutional (B2B) customer: creates a Work Order</label></div>' +
@@ -269,8 +273,8 @@
   }
   function updateSide() {
     var m = D.meta, f = V.f; if (!m || !f || !$('oa-pct')) return;
-    var miss = missing(f), done = REQ.length - miss.length, pct = Math.round(done * 100 / REQ.length);
-    $('oa-pct').textContent = pct + '%'; $('oa-pctt').textContent = done + ' of ' + REQ.length + ' required';
+    var miss = missing(f), all = REQ.length - (f.svc === 'I' && /^[CD]$/.test(f.orderType) ? 1 : 0), done = all - miss.length, pct = Math.round(done * 100 / all);
+    $('oa-pct').textContent = pct + '%'; $('oa-pctt').textContent = done + ' of ' + all + ' required';
     $('oa-pbar').style.cssText = 'width:' + pct + '%;background:' + (pct === 100 ? '#1f8a5b' : '#e97132');
     $('oa-miss').innerHTML = miss.map(function (x) { return '<div style="font-size:14px;color:#8a4410">○ ' + esc(x[1]) + '</div>'; }).join('') || '<div style="font-size:14px;color:#17694a">All required fields are filled.</div>';
     var code = f.svc || '?', rp = (m.resp[f.svc] || {}).name || 'Picked from the service type';
@@ -291,12 +295,13 @@
     var b = $('oa-submit'); if (b) b.disabled = !!miss.length || busy;
     $('oa-gate').textContent = miss.length ? 'Submit unlocks when all required fields are filled.' : 'Ready to submit.';
     document.querySelectorAll('#tab-orders [data-f]').forEach(function (el) {
-      var k = el.dataset.f, isReq = REQ.some(function (r) { return r[0] === k; });
+      var k = el.dataset.f; if (k === 'poNo') el.classList.remove('miss'); var isReq = REQ.some(function (r) { return r[0] === k; });
       if (isReq) el.classList.toggle('miss', miss.some(function (x) { return x[0] === k; }));
     });
     document.querySelectorAll('#tab-orders [data-k=rate]').forEach(function (el) { el.classList.toggle('miss', miss.some(function (x) { return x[0] === 'lines'; })); });
   }
-  function startNew() { V.f = blankForm(); V.reviseOf = null; V.reviseWo = null; V.draftId = null; go('new'); }
+  var OT = [['A', 'PO, by days', 'PO for a number of days, at a day rate or lumpsum'], ['B', 'PO, by jobs', 'PO at a rate per job, or a lumpsum for a batch'], ['C', 'PO after the work', 'Work first. We send a draft and the customer issues the PO'], ['D', 'Open for the year', 'No PO. Invoiced every month with a visit summary']];
+  function startNew() { V.after = null; V.f = blankForm(); V.reviseOf = null; V.reviseWo = null; V.draftId = null; go('new'); }
 
   // ---------- open orders ----------
   function openView() {
@@ -316,8 +321,8 @@
 
   // ---------- PDF (print view) ----------
   function printOa(o) {
-    var rows = [['Client', o.client], ['Address', o.address], ['GSTIN', o.gstin], ['Customer PO', o.poNo + (o.poDate ? ' dated ' + pretty(o.poDate) : '')], ['Proposal no.', o.proposalNo], ['Contact', [o.contactPerson, o.contactPhone, o.contactEmail].filter(String).join(' · ')],
-      ['Service', o.service], ['Place of delivery', o.place], ['Scope', o.scope], ['NDT methods', o.methods], ['Code / standard', o.codeStd], ['Acceptance criteria', o.acceptance], ['Expected', [pretty(o.start), pretty(o.end)].filter(String).join(' to ')],
+    var rows = [['Client', o.client], ['Address', o.address], ['GSTIN', o.gstin], ['Customer PO', !o.poNo ? (o.orderType === 'C' ? 'Awaited' : '') : o.poNo + (o.poDate ? ' dated ' + pretty(o.poDate) : '')], ['Proposal no.', o.proposalNo], ['Contact', [o.contactPerson, o.contactPhone, o.contactEmail].filter(String).join(' · ')],
+      ['Service', o.service], ['Order type', o.code === 'I' && o.orderType ? OT.filter(function (x) { return x[0] === o.orderType; }).map(function (x) { return x[0] + ': ' + x[1]; })[0] : ''], ['Place of delivery', o.place], ['Scope', o.scope], ['NDT methods', o.methods], ['Code / standard', o.codeStd], ['Acceptance criteria', o.acceptance], ['Expected', [pretty(o.start), pretty(o.end)].filter(String).join(' to ')],
       ['Visits', o.visits], ['Man-days', (+o.l2Days || +o.l3Days) ? 'Level II: ' + md(o.l2Days) + ' · Level III: ' + md(o.l3Days) : ''], ['Payment terms', o.terms], ['Local conveyance', o.conveyance], ['Outstation travel', o.outstation], ['Other', o.other], ['Execution responsible', o.responsible], ['Prepared by', o.preparedBy]];
     var t = totals(o.lines || []), ci = coInfo(o.company || 'QC'), tax = ci.tax || 'GST';
     var logo = ci.logo ? '<img src="' + new URL(ci.logo === 'oa-logo-qc.png' ? 'logo.png' : ci.logo, location.href).href + '" alt="" style="height:54px">' : '<div style="font-size:20px;font-weight:700;color:#0e2841">' + esc(ci.name) + '</div>';
@@ -351,6 +356,7 @@
     if (lead() && /^(new|open|poview|oapo|svc|draft)$/.test(a)) return Q.toast('Order details stay with Sales and the responsible teams.');
     if (a === 'nav') { if (t.dataset.v === 'new') return startNew(); return go(t.dataset.v); }
     if (a === 'new') return startNew();
+    if (a === 'otype') { V.f.orderType = t.dataset.v; return render(); }
     if (a === 'open') { V.sel = t.dataset.no; D.sel = null; return go('log'); }
     if (a === 'poview') return D.sel && poView(D.sel.oa.oaNo);
     if (a === 'oapo') return poView(t.dataset.no);
@@ -363,6 +369,7 @@
     if (a === 'ldel') { V.f.lines.splice(+t.dataset.i, 1); return render(); }
     if (a === 'pdf') return D.sel && printOa(D.sel.oa);
     if (a === 'revise') { var o = D.sel.oa; V.f = fromOa(o); V.reviseOf = o.oaNo; V.reviseRev = o.rev; V.reviseWo = o.woNo || null; V.draftId = null; return go('new'); }
+    if (a !== 'submit' && /^(cancelrev|draft|revise)$/.test(a)) V.after = null;
     if (a === 'cancelrev') { V.reviseOf = null; return go('log'); }
     if (a === 'draft') { toast('Opening draft…'); return api('oaDraftGet', { draftId: t.dataset.id }).then(function (r) { V.f = Object.assign(blankForm(), r.data || {}); if (!V.f.lines || !V.f.lines.length) V.f.lines = [blankLine()]; V.draftId = r.draftId; V.reviseOf = null; V.reviseWo = null; go('new'); }).catch(fail); }
     if (a === 'savedraft') { busy = true; return api('oaDraftSave', { draftId: V.draftId, data: V.f }).then(function (r) { busy = false; V.draftId = r.draftId; D.home = null; toast('Draft saved'); render(); }).catch(fail); }
@@ -405,7 +412,7 @@
       if (r.duplicate) return confirmBox('This client and PO already have ' + r.duplicate + '. Issue another OA anyway?', function () { submit(true); });
       D.meta = null; D.home = null; D.list = null; D.sel = null; V.reviseOf = null; V.draftId = null;
       toast((r.oa.oaNo) + ' issued' + (r.oa.woNo ? ' · WO ' + r.oa.woNo : ''));
-      V.sel = r.oa.oaNo; go('log');
+      V.sel = r.oa.oaNo; var af = V.after; V.after = null; if (af) af(r.oa.oaNo); go('log');
     }).catch(function (e) { fail(e); updateSide(); });
   }
   function onInput(e) {
@@ -414,7 +421,7 @@
       var k = t.dataset.f;
       if (k === 'terms' && t.value === '__add') return addTerm(t);
       V.f[k] = t.type === 'checkbox' ? t.checked : t.value;
-      if (k === 'svc') { var b = $('oa-b2b'); if (b) b.hidden = t.value !== 'T'; }
+      if (k === 'svc') { var b = $('oa-b2b'); if (b) b.hidden = t.value !== 'T'; if (t.tagName === 'SELECT') return render(); }
       if (k === 'company') { var ci = coInfo(t.value); V.f.lines.forEach(function (l) { if (!num(l.rate)) { l.cur = ci.cur; l.gst = ci.gst; } }); return render(); }
       return updateSide();
     }
@@ -461,6 +468,13 @@
       go(V.view || 'home');
     },
     hide: function () { document.body.classList.remove('oa-on'); closeModal(); var r = $('tab-orders'); if (r) r.hidden = true; },
+    /** From Inspection & NDT: a new OA filled from a form, a quotation or a visit. after(oaNo) runs once it is issued. */
+    newFrom: function (p, after) {
+      if (!sales()) return toast('Only Sales can issue an OA.'); var f = blankForm(), L = p.lines; Object.keys(p).forEach(function (k) { if (k !== 'lines' && p[k]) f[k] = p[k]; }); if (L && L.length) f.lines = L.map(function (l) { return Object.assign(blankLine(), l); });
+      V.f = f; V.reviseOf = null; V.reviseWo = null; V.draftId = null; V.view = 'new'; if (Q.tab() !== 'orders') Q.go('orders'); else go('new'); V.after = after || null;
+    },
+    /** Mine to do: opens the NDT requests. false = this person has no Orders tab. */
+    ndt: function () { var b = $('ordersTab'); if (!b || b.hidden) return false; V.view = 'ndt'; if (Q.tab() !== 'orders') Q.go('orders'); else go('ndt'); return true; },
     // for the accounts portal (Open Orders tab): render rows into an element
     openTable: function (el, data) { inject(); el.innerHTML = '<div class="oa">' + openTable(data.rows || []) + '</div>'; }
   };
