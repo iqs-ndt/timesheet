@@ -89,7 +89,7 @@
     else x = x.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     return (neg ? '−' : '') + x + (p[1] ? '.' + p[1] : '');
   }
-  function money(n, cur) { return (cur === 'INR' || !cur ? '₹ ' : cur + ' ') + amt(n, cur); }
+  function money(n, cur) { return (cur === 'INR' || !cur ? '₹' : window.QSym ? QSym(cur) : cur) + '\u00a0' + amt(n, cur); }
   function moneyObj(o) {
     var ks = Object.keys(o || {}).filter(function (k) { return r2(o[k]) !== 0; });
     if (!ks.length) return '₹ 0';

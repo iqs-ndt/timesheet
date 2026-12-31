@@ -74,7 +74,7 @@
   function amt(n, cur) { n = r2(n); var neg = n < 0; n = Math.abs(n); var s = n.toFixed(2).replace(/\.00$/, ''), p = s.split('.'), x = p[0];
     if (!cur || cur === 'INR') { var l = x.slice(-3), r = x.slice(0, -3); if (r) l = ',' + l; x = r.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + l; } else x = x.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     return (neg ? '−' : '') + x + (p[1] ? '.' + p[1] : ''); }
-  function money(n, cur) { return (cur || 'INR') + ' ' + amt(n, cur); }
+  function money(n, cur) { return (window.QSym ? QSym(cur || 'INR') : cur || 'INR') + '\u00a0' + amt(n, cur); }
   function moneyObj(o) { var ks = Object.keys(o || {}).filter(function (k) { return r2(o[k]) !== 0; }); return ks.length ? ks.map(function (k) { return money(o[k], k); }).join(' · ') : money(0, Object.keys(o || {})[0] || 'INR'); }
   function net(a, b) { var n = {}; Object.keys(a || {}).forEach(function (k) { n[k] = r2((n[k] || 0) + Number(a[k])); }); Object.keys(b || {}).forEach(function (k) { n[k] = r2((n[k] || 0) - Number(b[k])); }); return n; }
   function stCls(s) { return /pending/i.test(s) ? 'st-p' : /approved/i.test(s) ? 'st-a' : /reject/i.test(s) ? 'st-r' : 'st-d'; }

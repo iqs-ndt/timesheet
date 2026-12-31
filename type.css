@@ -11,6 +11,11 @@ body,body *:where(:not(svg,svg *,.vrf,.vrf *,
 
 /* headings: 14 bold (page and card titles, order numbers, key figures) */
 body :is(h1,h2,.ttl,.big,.oa-no,[class*=kpi] b,.kp b,.nums b,.qh-k b,.qan-t b,.histhead b):where(:not(.vrf *)){font-size:var(--f-head)!important;font-weight:700!important;line-height:1.25}
+/* a figure on a card always stays on one line; the card grows with it */
+body :is([class*=kpi] b,.kp b,.nums b,.qh-k b,.qan-t b,.histhead b,.act .big,.sd .big):where(:not(.vrf *)){white-space:nowrap!important}
+.kpis:not(#tab-certs *),.oa-k,.qan-k{display:flex!important;flex-wrap:wrap}
+.kpis:not(#tab-certs *)>*,.oa-k>*,.qan-k>*{flex:1 1 150px;max-width:340px}
+.kp{flex-wrap:wrap}
 /* subheadings: 12 bold */
 body :is(h3,h4,h5):where(:not(.vrf *)){font-size:var(--f-sub)!important;font-weight:700!important}
 /* phones: a box to type in stays at 12, because the iPhone zooms the page into anything smaller */

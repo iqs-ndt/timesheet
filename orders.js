@@ -63,7 +63,7 @@
   function pretty(d) { if (!d) return ''; try { return Q.pretty(String(d).slice(0, 10)); } catch (e) { return d; } }
   function load(msg) { return window.QScan ? QScan.html(msg || 'Loading…') : '<div class="oa-empty">' + esc(msg || 'Loading…') + '</div>'; }
   function num(v) { var n = Number(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) ? n : 0; }
-  function money(c, n) { return c + ' ' + Math.round(n).toLocaleString(c === 'INR' ? 'en-IN' : 'en-US'); }
+  function money(c, n) { return (window.QSym ? QSym(c) : c) + '\u00a0' + Math.round(n).toLocaleString(c === 'INR' ? 'en-IN' : 'en-US'); }
   function inrShort(n) { return n >= 1e7 ? '₹ ' + (n / 1e7).toFixed(2) + ' Cr' : n >= 1e5 ? '₹ ' + (n / 1e5).toFixed(1) + ' L' : '₹ ' + Math.round(n).toLocaleString('en-IN'); }
   function pill(o) {
     var s = o.status, k = s === 'Closed' ? 'pc' : s === 'Cancelled' ? 'pd' : o.rev ? 'pr' : o.woNo ? 'pw' : 'pn';
