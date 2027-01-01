@@ -5,13 +5,13 @@
   window.QHD = true;
   var API = (window.QTS_CONFIG || {}).API_URL || '';
   var PAGE = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
-  var GUESS = { index: 'QT', admin: 'QA', accounts: 'QC-4', leave: 'QL-2', review: 'QC', compoff: 'QL', modules: 'QX', leadership: 'LD', enrol: 'TR-3', trainer: 'TR-4', feedback: 'TR-5', verify: 'CE-2', 'c2-form': 'C2-1', 'c2-approve': 'C2-2', 'c2-pay': 'C2-3' };
+  var GUESS = { index: 'QT', admin: 'QA', accounts: 'QC-4', leave: 'QL-2', review: 'QC', compoff: 'QL', modules: 'QX', leadership: 'LD', enrol: 'TR-3', trainer: 'TR-4', feedback: 'TR-5', verify: 'CE-2', 'c2-form': 'C2-1', 'c2-approve': 'C2-2', 'c2-pay': 'C2-3', 'ndt-form': 'WO-2' };
   var MODS = [['Not sure', 'Not sure'], ['QT', 'Timesheet'], ['QT-1', 'Daily entry'], ['QT-2', 'Reminders & weekly summary'], ['QT-3', 'Holidays'],
     ['QL', 'Leave & comp-off'], ['QL-1', 'Apply for leave'], ['QL-2', 'Leave approvals'], ['QL-3', 'Leave balances'],
-    ['QC', 'Claims'], ['QC-1', 'Advances'], ['QC-2', 'Monthly conveyance & out-of-pocket'], ['QC-3', 'Outstation'], ['QC-4', 'Accounts portal'],
+    ['QC', 'Claims'], ['QC-1', 'Advances'], ['QC-2', 'Monthly conveyance & out-of-pocket'], ['QC-3', 'Outstation'], ['QC-4', 'Accounts portal (with invoice requests)'],
     ['QA', 'Admin / HR portal'], ['QA-1', 'Team members'], ['QA-2', 'Fill in a day'], ['QA-3', 'Reports'],
     ['QA-4', 'Holidays, certifications & designations'],
-    ['QN', 'Notifications / emails'], ['QX', 'Common (speed, look, links, icons)'],
+    ['QN', 'Notifications / emails'], ['QX', 'Common (Home page, speed, look, links, icons)'],
     ['HD', 'HelpDesk'], ['HD-1', 'Tickets, CRs & conversations'], ['HD-2', 'Logs & errors'], ['HD-3', 'Access management'], ['HD-4', 'Analytics & targets'], ['HD-5', 'Library & guide'],
     ['LD', 'Leadership dashboard'],
     ['OA', 'Orders (OA)'], ['OA-1', 'New OA & revisions'], ['OA-2', 'OA log, details & PDF'], ['OA-3', 'PO copies'], ['OA-4', 'Man-days & capacity'], ['OA-5', 'Open Orders (Accounts)'],
@@ -20,7 +20,10 @@
     ['CE', 'Certificates'], ['CE-1', 'Certificate templates'], ['CE-2', 'Certificates & QR verification'], ['CE-3', 'Renewals & past records'],
     ['CX', 'Consultancy (C I, C II, C III)'], ['CX-1', 'Dashboard, targets & occupancy'], ['CX-2', 'Work orders & activities'], ['CX-3', 'Templates & payment stages'], ['CX-4', 'Raise invoice & reminders'], ['CX-5', 'Manager rights (delegation)'],
     ['C2', 'Consultancy procedures (C II)'], ['C2-1', 'Customer form link'], ['C2-2', 'Drafts & customer approval'], ['C2-3', 'Payment & final documents'], ['C2-4', 'Procedures setup (methods, Word drafts)'],
-    ['WO', 'Work Orders, Inspection & NDT (planned)'], ['VR', 'Visit Register (planned)'], ['DR', 'NDT reports & delivery (planned)'], ['AN', 'Ops analytics (planned)']];
+    ['WO', 'Inspection & NDT orders'], ['WO-1', 'Orders & man-days used'], ['WO-2', 'Pre-requisite form & requests to Sales'], ['WO-3', 'Draft for customer PO'], ['WO-4', 'Delegation'],
+    ['VR', 'Visits'], ['VR-1', 'Assign visits & visit numbers'], ['VR-2', 'Visit requests from the team'], ['VR-3', 'My visits & team calendar'],
+    ['DR', 'NDT reports & invoicing'], ['DR-1', 'Report forms & uploads'], ['DR-2', 'Report approval & sending to customer'], ['DR-3', 'Log & claim held until the report is in'], ['DR-4', 'Registers (report numbers, instruments, chemicals)'], ['DR-5', 'Visit summary & invoice request'],
+    ['AN', 'Inspection & NDT dashboard'], ['AN-1', 'Orders, revenue & monthly targets'], ['AN-2', 'Allotted & consumed man-days'], ['AN-3', 'Team schedule & availability']];
   function ident() {
     var o = {};
     try { var s = JSON.parse(localStorage.getItem('qts.v1') || '{}'); if (s.token) o.token = s.token; } catch (e) {}
