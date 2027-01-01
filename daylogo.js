@@ -92,7 +92,7 @@
     if (shown(p.logo)) add(p.logo.getBoundingClientRect());
     if (p.row) {
       [].forEach.call(p.row.querySelectorAll('.ttl,.who'), function (e) { if (shown(e) && e.firstChild) { var g = document.createRange(); g.selectNodeContents(e); var q = g.getBoundingClientRect(), c = e.getBoundingClientRect(); add({ left: q.left, top: q.top, right: Math.min(q.right, c.right), bottom: q.bottom, width: q.width }); } });
-      var grow = p.row.querySelector('.grow'), n = grow && grow.nextElementSibling; while (n && !shown(n)) n = n.nextElementSibling;   // the sun and moon stop before the search box and buttons
+      var grow = p.row.querySelector('.grow'), n = grow && grow.nextElementSibling; while (n && (!shown(n) || n.getBoundingClientRect().top >= grow.getBoundingClientRect().bottom - 2)) n = n.nextElementSibling;   // the sun and moon stop before the search box and buttons
       if (n) { [].forEach.call(p.row.children, function (e) { if (grow.compareDocumentPosition(e) & 4 && shown(e) && e.getBoundingClientRect().left < n.getBoundingClientRect().left) n = e; }); o.end = Math.max(30, n.getBoundingClientRect().left - B.left - 20); }
     }
     if (nm) o.name = nm;

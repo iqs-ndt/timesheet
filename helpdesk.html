@@ -37,6 +37,8 @@ textarea{min-height:70px;resize:vertical}
 .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600;font-size:15px;color:var(--navy)}
 .btn:hover{background:var(--soft)}.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}.btn.sm{padding:3px 9px;font-size:14px}.btn.warn{color:var(--red);border-color:#e3b9b3}
 .btn:disabled{opacity:.5;cursor:default}
+.btn.home{display:inline-flex;align-items:center;gap:5px;text-decoration:none;white-space:nowrap}
+@media (max-width:600px){.hrow{flex-wrap:wrap;row-gap:7px;padding-bottom:9px}.hrow .grow{flex:1 1 calc(100% - 150px);min-width:0}.hrow .btn{white-space:nowrap}}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.row>*{flex:1;min-width:140px}.row>.fit{flex:none;min-width:0}
 .seg{display:flex;gap:4px;flex-wrap:wrap}
 .seg button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:15px;color:var(--navy)}
@@ -89,6 +91,8 @@ details.more{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}de
 <body>
 <header><i class="cb"></i>
   <div class="wrap hrow"><img class="brand" src="logo.png" alt="QInsight Consol Pvt Ltd"><div class="grow"><div class="ttl">HelpDesk</div><div class="who" id="who">Owner dashboard</div></div>
+    <a class="btn sm home hidden" id="home" href="./" title="Back to the app's home page"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9h5v-6h3.6v6h5v-9h2.7L12 3Z"/></svg>Home</a>
+      <script>try { if ((JSON.parse(localStorage.getItem('qts.v1') || '{}') || {}).token) document.getElementById('home').classList.remove('hidden'); } catch (e) {}</script>
     <button class="btn sm hidden" id="signout">Sign out</button></div>
   <nav class="wrap tabs hidden" id="tabs"></nav>
 </header>

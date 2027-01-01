@@ -46,6 +46,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(21,96,130,.25);bo
 .btn.warn{color:var(--red);border-color:#e3b9b3}
 .btn.sm{padding:3px 9px;font-size:14px}
 .btn:disabled{opacity:.5;cursor:default}
+.btn.home{display:inline-flex;align-items:center;gap:5px;text-decoration:none;white-space:nowrap}
+@media (max-width:600px){.hrow{flex-wrap:wrap;row-gap:7px;padding-bottom:9px}.hrow .grow{flex:1 1 calc(100% - 150px);min-width:0}.hrow .btn{white-space:nowrap}}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
 .row>*{flex:1;min-width:140px}
 .row>.fit{flex:none;min-width:0}
@@ -145,6 +147,8 @@ mark{background:#ffe3b8;color:inherit;border-radius:3px;padding:0 2px}
     <div class="hrow">
       <img class="brand" src="logo.png" alt="QInsight Consol Pvt Ltd">
       <div class="grow"><div class="ttl">Accounts</div><div class="who" id="who">Claim payments, client bills and reports</div></div>
+      <a class="btn sm home hidden" id="home" href="./" title="Back to the app's home page"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9h5v-6h3.6v6h5v-9h2.7L12 3Z"/></svg>Home</a>
+      <script>try { if ((JSON.parse(localStorage.getItem('qts.v1') || '{}') || {}).token) document.getElementById('home').classList.remove('hidden'); } catch (e) {}</script>
       <button class="btn sm hidden" id="signout">Sign out</button>
     </div>
     <nav class="tabs hidden" id="tabs">
