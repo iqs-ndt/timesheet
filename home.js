@@ -249,5 +249,5 @@
     new MutationObserver(function () { refresh(); }).observe(document.querySelector('.tabs'), { subtree: true, attributes: true, attributeFilter: ['hidden'] });   // a module showed or hid its menu
     setTimeout(function () { load(); }, 1200);
   }
-  window.QTSHome = { attach: attach, onTab: onTab, refresh: refresh, clean: clean, got: got, lead: lead, people: people, numbers: function () { return !full(); }, first: function () { return S().homeStart === 'log' && !noLog() ? 'log' : 'home'; } };
+  window.QTSHome = { attach: attach, onTab: onTab, refresh: refresh, clean: clean, got: got, lead: lead, people: people, numbers: function () { return !full(); }, first: function () { return !/\/leadership\.html/.test(document.referrer) && S().homeStart === 'log' && !noLog() ? 'log' : 'home'; } };
 })();
