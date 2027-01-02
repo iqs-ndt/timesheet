@@ -82,8 +82,8 @@
       .then(function (r) { return r.json(); })
       .then(function (j) { if (!j.ok) throw new Error(j.error || 'Something went wrong'); return j; });
   }
-  function split(co, paid, lwp) {
-    var p = []; if (co) p.push(dw(co) + ' comp-off'); if (paid) p.push(dw(paid) + ' from leave balance'); if (lwp) p.push('<span style="color:#8e2a1f">' + dw(lwp) + ' leave without pay</span>');
+  function split(co, paid, lwp, own, type) {
+    var p = []; if (own) p.push(dw(own) + ' from the ' + esc(type || 'leave type') + ' allowance'); if (co) p.push(dw(co) + ' comp-off'); if (paid) p.push(dw(paid) + ' from leave balance'); if (lwp) p.push('<span style="color:#8e2a1f">' + dw(lwp) + ' leave without pay</span>');
     return p.join(' + ') || '—';
   }
   function render(msg) {
@@ -92,26 +92,26 @@
     if (msg) h += '<div class="banner ' + msg[0] + '">' + msg[1] + '</div>';
     h += '<div class="card"><h2>' + esc(V.name) + '<span class="st ' + stCls(a.status) + '">' + esc(a.status) + '</span></h2>' +
       '<div class="muted">' + esc(V.dept) + ' · application ' + esc(a.no) + ' · sent ' + esc(String(a.applied).slice(0, 16)) + '</div>' +
-      '<table class="kv" style="margin-top:10px"><tr><td>Dates</td><td>' + esc(span(a)) + '</td></tr>' +
-      '<tr><td>Working days</td><td>' + esc(dw(a.days)) + (a.half ? ' <span class="muted">(' + esc(a.half) + ')</span>' : '') + '<div class="muted" style="font-weight:400">Sundays and holidays are not counted</div></td></tr>' +
+      '<table class="kv" style="margin-top:10px">' + (a.type ? '<tr><td>Leave type</td><td>' + esc(a.type) + '</td></tr>' : '') + '<tr><td>Dates</td><td>' + esc(span(a)) + '</td></tr>' +
+      '<tr><td>' + (a.cal ? 'Days' : 'Working days') + '</td><td>' + esc(dw(a.days)) + (a.half ? ' <span class="muted">(' + esc(a.half) + ')</span>' : '') + '<div class="muted" style="font-weight:400">Sundays and holidays are ' + (a.cal ? 'included' : 'not counted') + '</div></td></tr>' +
       '<tr><td>Reason</td><td>' + esc(a.reason || '—') + '</td></tr>' +
       '<tr><td>Leave balance today</td><td>' + esc(dw(V.balance)) + '</td></tr>' +
       '<tr><td>Comp-offs available</td><td>' + esc(dw(V.compOff)) + '</td></tr>' +
-      (V.est ? '<tr><td>If you approve</td><td>' + split(V.est.co, V.est.paid, V.est.lwp) + (V.est.logged ? '<div class="muted" style="font-weight:400">' + esc(dw(V.est.logged)) + ' already in the daily log</div>' : '') + '</td></tr>' : '') +
-      (a.status === 'Approved' ? '<tr><td>Counted as</td><td>' + split(a.coDays, a.paid, a.lwp) + '</td></tr>' : '') +
+      (V.est ? '<tr><td>If you approve</td><td>' + split(V.est.co, V.est.paid, V.est.lwp, V.est.own, a.type) + (V.est.logged ? '<div class="muted" style="font-weight:400">' + esc(dw(V.est.logged)) + ' already in the daily log</div>' : '') + '</td></tr>' : '') +
+      (a.status === 'Approved' ? '<tr><td>Counted as</td><td>' + split(a.coDays, a.paid, a.lwp, a.own, a.type) + '</td></tr>' : '') +
       '</table></div>';
     if (a.status === 'Withdrawn') h += '<div class="banner warn">' + first + ' withdrew this application. Nothing to decide.</div>';
     else if (a.status === 'Cancelled') h += '<div class="banner warn">' + first + ' cancelled this leave after it was approved.</div>';
     else if (a.status === 'Rejected') h += '<div class="banner err">Rejected on ' + esc(String(a.decided).slice(0, 10)) + (a.note ? ': “' + esc(a.note) + '”' : '') + '</div>';
     else if (a.status === 'Approved') h += '<div class="banner ok">Approved on ' + esc(String(a.decided).slice(0, 10)) + (a.note ? ': “' + esc(a.note) + '”' : '') + '.</div>';
     if (V.est && V.est.lwp) h += '<div class="banner warn">' + esc(dw(V.est.lwp)) + ' go beyond ' + first + '’s leave balance and comp-offs. If you approve, ' + (V.est.lwp === 1 ? 'it' : 'they') + ' will be leave without pay.</div>';
-    h += '<div class="card"><h3>Days</h3>' + (a.list || []).map(function (x) {
-      return '<div class="hl"><span>' + esc(pretty(x.d, true)) + '</span><span>' + (x.a === 1 ? 'Full day' : (x.h === 'First' ? 'First half' : 'Second half')) + (a.co && a.co[x.d] ? ' · comp-off ' + esc(a.co[x.d]) : '') + '</span></div>'; }).join('') + '</div>';
+    h += '<div class="card"><h3>Days</h3>' + (a.own && a.list.length > 31 ? '<div class="hl"><span>' + (a.cal ? 'Every day' : 'Every working day') + ', ' + esc(span(a)) + '</span><span>Full days</span></div>' : (a.list || []).map(function (x) {
+      return '<div class="hl"><span>' + esc(pretty(x.d, true)) + '</span><span>' + (x.a === 1 ? 'Full day' : (x.h === 'First' ? 'First half' : 'Second half')) + (a.co && a.co[x.d] ? ' · comp-off ' + esc(a.co[x.d]) : '') + '</span></div>'; }).join('')) + '</div>';
     h += '<div class="card"><h3>Others in your team away on these dates</h3>' + (V.away.length ? V.away.map(function (x) {
       return '<div class="hl"><span>' + esc(x.name) + ' · ' + esc(span(x)) + '</span><span><span class="st ' + stCls(x.status) + '">' + esc(x.status) + '</span></span></div>'; }).join('') : '<div class="muted">Nobody else has applied for these dates.</div>') + '</div>';
     var f = V.fy;
     h += '<div class="card"><h3>' + esc(V.name.split(' ')[0]) + '’s leave this year (FY ' + esc(f.fy) + ')</h3><table class="kv"><tr><td>Opening balance</td><td>' + esc(f.opening) + '</td></tr><tr><td>Credited so far</td><td>' + esc(f.credit) + ' <span class="muted">(' + V.policy.monthly + ' a month)</span></td></tr>' +
-      '<tr><td>Leave taken / planned</td><td>' + esc(f.leave) + '</td></tr><tr><td>Comp-off days</td><td>' + esc(f.comp) + '</td></tr><tr><td>Leave without pay</td><td>' + esc(f.lwp) + '</td></tr></table>' +
+      '<tr><td>Leave taken / planned</td><td>' + esc(f.leave) + '</td></tr>' + (f.own ? '<tr><td>Paid from a leave type’s own allowance</td><td>' + esc(f.own) + '</td></tr>' : '') + '<tr><td>Comp-off days</td><td>' + esc(f.comp) + '</td></tr><tr><td>Leave without pay</td><td>' + esc(f.lwp) + '</td></tr></table>' +
       (V.recent.length ? '<div class="muted" style="margin-top:8px">Recent approved leave: ' + V.recent.map(function (x) { return esc(span(x)) + ' (' + esc(dw(x.days)) + ')'; }).join(' · ') + '</div>' : '') + '</div>';
     if (a.status === 'Pending') h += '<div class="card act"><h3>Your decision</h3><label class="f"><span>Note to ' + first + ' (needed if you reject)</span><textarea id="note" maxlength="500"></textarea></label>' +
       '<div class="btns"><button type="button" class="approve" id="ap">Approve</button><button type="button" class="reject" id="rj">Reject</button></div>' +

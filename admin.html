@@ -141,6 +141,10 @@ canvas{max-width:100%}
 .pysteps button{flex:1 1 160px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--navy);font-weight:600}
 .pysteps button span{display:block;font-weight:400;color:var(--muted)}
 .pysteps button.on{background:var(--navy);border-color:var(--navy);color:#fff}.pysteps button.on span{color:#d5dfe9}.pysteps button:disabled{opacity:.55;cursor:default}
+.ltsw{border-left:5px solid #f59a35}.ltsw.live{border-left-color:#1f8a5b}
+.lth,.ltr{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(150px,1fr) minmax(150px,1fr) minmax(150px,1fr) minmax(150px,auto);gap:10px;align-items:center}.lth{padding:6px 0;color:var(--navy)}.ltr{border-top:1px solid var(--line);padding:8px 0}.ltr>div>label:not(.chk){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.ltr .w{grid-column:1/-1;margin:0}.lta{display:flex;gap:10px;align-items:center;justify-content:flex-end}.lta .chk{display:flex;gap:6px;align-items:center;margin:0}.lta input{width:18px;height:18px}
+select[data-ltre]{min-width:160px}
+@media(max-width:900px){.lth{display:none}.ltr{grid-template-columns:1fr 1fr;align-items:end}.ltr>div:first-child,.ltr .lta{grid-column:1/-1}.ltr>div>label:not(.chk){position:static;width:auto;height:auto;clip-path:none;display:block}.lta{justify-content:space-between}}
 .pyh{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pyh+.sub{margin-top:8px}.pyh h2{flex:1;min-width:200px;margin:0}
 #tab-pay .nmb{all:unset;cursor:pointer;font-weight:700;color:var(--navy);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#b9c6d3}#tab-pay .nmb:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .pyc{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:700;white-space:nowrap;background:#eef1f4;color:#33475b}
@@ -364,7 +368,7 @@ canvas{max-width:100%}
   <section id="tab-leave" class="hidden">
     <div class="card">
       <h2>Leave dashboard</h2>
-      <p class="sub">1.75 days are credited on the 1st of each month; on 31 March anything above 21 is paid out. Approved leave uses comp-offs first, then the balance; the rest is leave without pay (LWP). Opening balances (as on 1 Dec 2026) are entered by HR in the <b>Leave balances</b> tab of the timesheet sheet.</p>
+      <p class="sub">Leave types and their allowed days are set below the balances. 1.75 days are credited on the 1st of each month; on 31 March anything above 21 is paid out. Approved leave uses comp-offs first, then the balance; the rest is leave without pay (LWP). Opening balances (as on 1 Dec 2026) are entered by HR in the <b>Leave balances</b> tab of the timesheet sheet.</p>
       <div class="row">
         <div style="max-width:170px"><label>Financial year</label><select id="lFy"></select></div>
         <div><label>Department</label><select id="lDept"></select></div>
@@ -373,6 +377,7 @@ canvas{max-width:100%}
       <div class="row" style="margin-top:10px">
         <button class="btn pri fit" id="lRun">Show dashboard</button>
         <button class="btn fit" id="lXlsx" disabled>Download Excel</button>
+        <button class="btn fit" id="lTypes" disabled>Leave types</button>
       </div>
       <div id="lMsg"></div>
     </div>
@@ -1342,11 +1347,11 @@ canvas{max-width:100%}
   $('lDept').onchange = lMembers;
   function lN(x) { return Math.round((Number(x) || 0) * 100) / 100; }
   function lSpan(a) { return a.from === a.to ? a.from : a.from + ' → ' + a.to; }
-  function lSplit(a) { var p = []; if (a.coDays) p.push(lN(a.coDays) + ' comp-off'); if (a.paid) p.push(lN(a.paid) + ' leave'); if (a.lwp) p.push(lN(a.lwp) + ' LWP'); return p.join(' + '); }
+  function lSplit(a) { var p = []; if (a.own) p.push(lN(a.own) + ' own allowance'); if (a.coDays) p.push(lN(a.coDays) + ' comp-off'); if (a.paid) p.push(lN(a.paid) + ' leave'); if (a.lwp) p.push(lN(a.lwp) + ' LWP'); return p.join(' + '); }
   function runLeave() {
     $('lRun').disabled = true; msg('lMsg', 'info', 'Working out balances…');
     return call('edLeave', { args: { fy: $('lFy').value, dept: $('lDept').value, id: $('lMember').value } }).then(function (r) {
-      $('lRun').disabled = false; msg('lMsg'); LVD = r; $('lXlsx').disabled = false;
+      $('lRun').disabled = false; msg('lMsg'); LVD = r; $('lXlsx').disabled = $('lTypes').disabled = false;
       var cur = $('lFy').value; $('lFy').innerHTML = r.fys.slice().reverse().map(function (f) { return '<option>' + f + '</option>'; }).join(''); $('lFy').value = cur && r.fys.indexOf(cur) >= 0 ? cur : r.fy;
       renderLeave(r);
     }).catch(function (x) { $('lRun').disabled = false; msg('lMsg', 'err', esc(x.message)); });
@@ -1361,11 +1366,12 @@ canvas{max-width:100%}
       r.rows.map(function (x) {
         return '<tr><td><a href="#" data-lv="' + esc(x.id) + '">' + esc(x.name) + '</a>' + (x.active ? '' : ' <span class="muted small">(inactive)</span>') + '</td><td>' + esc(x.dept) + '</td><td class="n">' + lN(x.opening) + '</td><td class="n">' + lN(x.credit) + '</td><td class="n">' + lN(x.leave) + '</td><td class="n">' + lN(x.comp) + '</td>' +
           '<td class="n"' + (x.lwp ? ' style="color:var(--red);font-weight:700"' : '') + '>' + lN(x.lwp) + '</td><td class="n">' + lN(x.enc) + '</td><td class="n"><b>' + lN(x.balance) + '</b></td><td class="n">' + lN(x.upcoming) + '</td><td class="n">' + lN(x.compOff) + '</td><td class="n">' + (x.pending || '') + '</td></tr>';
-      }).join('') + '</tbody></table></div><p class="muted small">Generated ' + esc(r.generated) + '. "Paid out 31 Mar" shows the excess above 21 at the end of this financial year (projected until then). Click a name for the month-by-month statement.</p></div>';
-    if (r.pending.length) h += '<div class="card"><h3 style="margin-top:0">Waiting for the manager</h3><div class="tbl short"><table><thead><tr><th>No</th><th>Employee</th><th>Dates</th><th class="n">Days</th><th>Reason</th><th>Manager</th><th>Applied</th></tr></thead><tbody>' +
-      r.pending.map(function (a) { return '<tr><td>' + esc(a.no) + '</td><td>' + esc(a.name) + '</td><td>' + esc(lSpan(a)) + '</td><td class="n">' + lN(a.days) + '</td><td>' + esc(a.reason) + '</td><td>' + esc(a.mgr) + '</td><td>' + esc(String(a.applied).slice(0, 10)) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
-    if (r.approved && r.approved.length) h += '<div class="card"><h3 style="margin-top:0">Approved leave · last 30 days and upcoming</h3><p class="muted small">If a leave is not going ahead (or was approved by mistake), cancel it here. The employee gets an email with your reason, copied to their manager and HR.</p><div class="tbl"><table><thead><tr><th>No</th><th>Employee</th><th>Dates</th><th class="n">Days</th><th>Counted as</th><th>Reason</th><th></th></tr></thead><tbody>' +
-      r.approved.map(function (a) { return '<tr><td>' + esc(a.no) + '</td><td>' + esc(a.name) + '<div class="small muted">' + esc(a.dept) + '</div></td><td>' + esc(lSpan(a)) + (a.half ? '<div class="small muted">' + esc(a.half) + '</div>' : '') + '</td><td class="n">' + lN(a.days) + '</td><td>' + esc(lSplit(a)) + '</td><td>' + esc(a.reason) + '</td><td><button class="btn sm warn" data-lvc="' + esc(a.no) + '">Cancel…</button></td></tr>' + lvcForm(a, 7); }).join('') +
+      }).join('') + '</tbody></table></div><p class="muted small">Generated ' + esc(r.generated) + '. "Paid out 31 Mar" shows the excess above 21 at the end of this financial year (projected until then). Click a name for the month-by-month statement.' + (r.rows.some(function (x) { return x.own; }) ? ' Days paid from a type\'s own allowance, such as maternity leave, are not in these columns; see Days by leave type.' : '') + '</p></div>';
+    h += ltCard() + ltSince();
+    if (r.pending.length) h += '<div class="card"><h3 style="margin-top:0">Waiting for the manager</h3><div class="tbl short"><table><thead><tr><th>No</th><th>Employee</th><th>Dates</th><th class="n">Days</th><th>Leave type</th><th>Reason</th><th>Manager</th><th>Applied</th></tr></thead><tbody>' +
+      r.pending.map(function (a) { return '<tr><td>' + esc(a.no) + '</td><td>' + esc(a.name) + '</td><td>' + esc(lSpan(a)) + '</td><td class="n">' + lN(a.days) + '</td><td>' + esc(a.type || 'Leave') + '</td><td>' + esc(a.reason) + '</td><td>' + esc(a.mgr) + '</td><td>' + esc(String(a.applied).slice(0, 10)) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    if (r.approved && r.approved.length) h += '<div class="card"><h3 style="margin-top:0">Approved leave · last 30 days and upcoming</h3><p class="muted small">If a leave is not going ahead (or was approved by mistake), cancel it here. The employee gets an email with your reason, copied to their manager and HR.</p><div class="tbl"><table><thead><tr><th>No</th><th>Employee</th><th>Dates</th><th class="n">Days</th><th>Leave type</th><th>Counted as</th><th>Reason</th><th></th></tr></thead><tbody>' +
+      r.approved.map(function (a) { return '<tr><td>' + esc(a.no) + '</td><td>' + esc(a.name) + '<div class="small muted">' + esc(a.dept) + '</div></td><td>' + esc(lSpan(a)) + (a.half ? '<div class="small muted">' + esc(a.half) + '</div>' : '') + '</td><td class="n">' + lN(a.days) + '</td><td>' + esc(a.type || 'Leave') + '</td><td>' + esc(lSplit(a)) + '</td><td>' + esc(a.reason) + '</td><td><button class="btn sm warn" data-lvc="' + esc(a.no) + '">Cancel…</button></td></tr>' + lvcForm(a, 8); }).join('') +
       '</tbody></table></div></div>';
     if (r.detail) {
       var d = r.detail, x = r.rows[0];
@@ -1373,15 +1379,76 @@ canvas{max-width:100%}
         d.months.map(function (mo) { var p = mo.m.split('-'); return '<tr><td>' + MON[+p[1] - 1] + ' ' + p[0] + (mo.m > S.today.slice(0, 7) ? ' <span class="muted small">(planned)</span>' : '') + '</td><td class="n">' + lN(mo.open) + '</td><td class="n">' + lN(mo.credit) + '</td><td class="n">' + lN(mo.leave) + '</td><td class="n">' + lN(mo.comp) + '</td><td class="n">' + lN(mo.lwp) + '</td><td class="n">' + lN(mo.enc) + '</td><td class="n"><b>' + lN(mo.close) + '</b></td></tr>'; }).join('') +
         '</tbody></table></div>' +
         (d.att && d.att.length ? '<h3>Attendance deductions</h3>' + d.att.map(function (n) { var p = n.m.split('-'); return '<div class="pyr"><div class="w"><b>' + MON[+p[1] - 1] + ' ' + p[0] + ': ' + (n.ded ? lN(n.ded) + (n.ded === 1 ? ' day' : ' days') + ' deducted' : 'nothing deducted') + '</b>' + (n.lwp ? ' (' + lN(n.paid) + ' from the balance, ' + lN(n.lwp) + ' LWP)' : '') + n.lines.map(function (l) { return '<div class="muted">' + esc(l.t) + (l.v != null ? ' <b>' + l.v + '</b>' : '') + '</div>'; }).join('') + (n.ded !== n.calc ? '<div class="muted">Calculated ' + n.calc + ', changed by HR.</div>' : '') + (n.note ? '<div>Note: ' + esc(n.note) + '</div>' : '') + '</div></div>'; }).join('') : '') +
-        '<h3>Leave days</h3><div class="tbl short"><table><thead><tr><th>Date</th><th class="n">Leave</th><th class="n">Comp-off</th><th class="n">With pay</th><th class="n">LWP</th><th>From</th></tr></thead><tbody>' +
-        (d.days.length ? d.days.map(function (y) { return '<tr' + (y.future ? ' class="muted"' : '') + '><td>' + esc(y.d) + (y.future ? ' (planned)' : '') + '</td><td class="n">' + (y.leave || '') + '</td><td class="n">' + (y.comp || '') + '</td><td class="n">' + (y.paid || '') + '</td><td class="n"' + (y.lwp ? ' style="color:var(--red);font-weight:700"' : '') + '>' + (y.lwp || '') + '</td><td class="small">' + esc(y.src) + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="muted">No leave in this year.</td></tr>') + '</tbody></table></div>' +
-        '<h3>Applications</h3><div class="tbl short"><table><thead><tr><th>No</th><th>Dates</th><th class="n">Days</th><th>Status</th><th>Counted as</th><th>Reason</th><th>Decided</th></tr></thead><tbody>' +
-        (d.apps.length ? d.apps.map(function (a) { return '<tr><td>' + esc(a.no) + '</td><td>' + esc(lSpan(a)) + (a.half ? '<div class="small muted">' + esc(a.half) + '</div>' : '') + '</td><td class="n">' + lN(a.days) + '</td><td>' + esc(a.status) + (a.status === 'Approved' ? ' <button class="btn sm warn" data-lvc="' + esc(a.no) + '">Cancel…</button>' : '') + '</td><td>' + esc(a.status === 'Approved' ? lSplit(a) : '') + '</td><td>' + esc(a.reason) + (a.note ? '<div class="small muted">Manager: ' + esc(a.note) + '</div>' : '') + (a.cancel ? '<div class="small muted">Cancelled by ' + esc(a.cancel.by) + ': ' + esc(a.cancel.reason) + '</div>' : '') + '</td><td class="small">' + esc(String(a.decided).slice(0, 10)) + '</td></tr>' + lvcForm(a, 7); }).join('') : '<tr><td colspan="7" class="muted">No applications.</td></tr>') + '</tbody></table></div></div>';
+        '<h3>Leave days</h3><div class="tbl short"><table><thead><tr><th>Date</th><th class="n">Leave</th><th class="n">Comp-off</th><th class="n">Own allowance</th><th class="n">With pay</th><th class="n">LWP</th><th>From</th></tr></thead><tbody>' +
+        (d.days.length ? d.days.map(function (y) { return '<tr' + (y.future ? ' class="muted"' : '') + '><td>' + esc(y.d) + (y.future ? ' (planned)' : '') + '</td><td class="n">' + (y.leave || '') + '</td><td class="n">' + (y.comp || '') + '</td><td class="n">' + (y.own || '') + '</td><td class="n">' + (y.paid || '') + '</td><td class="n"' + (y.lwp ? ' style="color:var(--red);font-weight:700"' : '') + '>' + (y.lwp || '') + '</td><td class="small">' + esc(y.src) + '</td></tr>'; }).join('') : '<tr><td colspan="7" class="muted">No leave in this year.</td></tr>') + '</tbody></table></div>' +
+        '<h3>Applications</h3><div class="tbl short"><table><thead><tr><th>No</th><th>Dates</th><th class="n">Days</th><th>Leave type</th><th>Status</th><th>Counted as</th><th>Reason</th><th>Decided</th></tr></thead><tbody>' +
+        (d.apps.length ? d.apps.map(function (a) { return '<tr><td>' + esc(a.no) + '</td><td>' + esc(lSpan(a)) + (a.half ? '<div class="small muted">' + esc(a.half) + '</div>' : '') + '</td><td class="n">' + lN(a.days) + '</td><td>' + esc(a.type || 'Leave') + '</td><td>' + esc(a.status) + (a.status === 'Approved' ? ' <button class="btn sm warn" data-lvc="' + esc(a.no) + '">Cancel…</button>' : '') + '</td><td>' + esc(a.status === 'Approved' ? lSplit(a) : '') + '</td><td>' + esc(a.reason) + (a.note ? '<div class="small muted">Manager: ' + esc(a.note) + '</div>' : '') + (a.cancel ? '<div class="small muted">Cancelled by ' + esc(a.cancel.by) + ': ' + esc(a.cancel.reason) + '</div>' : '') + '</td><td class="small">' + esc(String(a.decided).slice(0, 10)) + '</td></tr>' + lvcForm(a, 8); }).join('') : '<tr><td colspan="8" class="muted">No applications.</td></tr>') + '</tbody></table></div></div>';
     }
     $('lOut').innerHTML = h;
     if (LVC && $('lvcWhy')) $('lvcWhy').focus();
     [].forEach.call($('lOut').querySelectorAll('[data-lv]'), function (a) { a.onclick = function (ev) { ev.preventDefault(); $('lDept').value = ''; lMembers(); $('lMember').value = a.dataset.lv; runLeave(); window.scrollTo(0, 0); }; });
   }
+  // ----- leave types (QL): settings, switch, and the type of leave already taken -----
+  var LTD = null, LTM = '', LTA = false, LTR = '';
+  function ltT() { return (LVD && LVD.types) || null; }
+  function ltCopy(x) { return JSON.parse(JSON.stringify(x)); }
+  function ltDirty() { var t = ltT(); return !!(t && LTD && JSON.stringify(LTD) !== JSON.stringify(t.types)); }
+  function ltDays(n) { return lN(n) + (lN(n) === 1 ? ' day' : ' days'); }
+  function ltMlLow() { var m = LTD.filter(function (t) { return t.id === 'ML'; })[0]; return m && m.on && (+m.days < 182 || !m.cal); }
+  function ltCount(x) { var p = []; if (x.own) p.push(ltDays(x.own) + ' from its own allowance'); if (x.coDays) p.push(lN(x.coDays) + ' comp-off'); if (x.paid) p.push(ltDays(x.paid) + ' from leave balance'); if (x.lwp) p.push(lN(x.lwp) + ' LWP'); return p.join(' + '); }
+  function ltCard() {
+    var t = ltT(); if (!t) return ''; if (!LTD) LTD = ltCopy(t.types);
+    var d = ltDirty(), own = t.types.filter(function (x) { return x.own && x.on; }), need = own.filter(function (x) { return !x.days; });
+    var h = '<div id="ltTop" class="card ltsw' + (t.live ? ' live' : '') + '"><div class="pyh"><h2>Leave types are ' + (t.live ? 'live' : 'switched off') + '</h2>' + (LTA ? '' : '<button class="btn' + (t.live ? '' : ' pri') + '" data-lt="ask"' + (d || (!t.live && need.length) ? ' disabled' : '') + '>' + (t.live ? 'Switch off' : 'Make live') + '</button>') + '</div>' +
+      '<p class="sub">' + (t.live ? 'They apply to leave from 1 January 2027. If you switch them off, applications already sent keep their type.' : 'Employees see the leave form as it was. Set the types below, save, then make them live when you are ready. They will apply from 1 January 2027.' + (need.length ? ' <b>First enter and save the allowed days for ' + need.map(function (x) { return esc(x.name); }).join(' and ') + '.</b>' : '')) + '</p>' +
+      (LTA ? '<div class="msg warn">' + (t.live ? '<b>Switch the leave types off?</b> New applications will have no type.' : '<b>Make the leave types live for all employees?</b> ' + own.map(function (x) { return esc(x.name) + ': ' + ltDays(x.days); }).join(', ') + '. Leave taken since 1 January 2027 is shown as Personal Leave, and you can change it below.') + '</div><div class="row"><button class="btn pri fit" data-lt="go">' + (t.live ? 'Yes, switch off' : 'Yes, make live') + '</button><button class="btn fit" data-lt="no">Not now</button></div>' : '') +
+      (t.log.length ? '<p class="muted small" style="margin:6px 0 0">Last change: ' + esc(t.log[0].what) + ' · ' + esc(t.log[0].by) + ' · ' + esc(t.log[0].on) + '</p>' : '') + '<div id="ltSwMsg"></div></div>';
+    h += '<div class="card"><h2>Leave types and allowed days</h2><div class="lth"><b>Leave type</b><b>Days come from</b><b>Days allowed in 12 months</b><b>Sundays and holidays</b><b></b></div>';
+    LTD.forEach(function (x, i) {
+      var fix = /^(PL|SL|ML|PT)$/.test(x.id), sel = function (f, on, a, b) { return '<select id="lt-' + f + i + '" data-ltf="' + f + '" data-i="' + i + '"><option value="1"' + (on ? ' selected' : '') + '>' + a + '</option><option value=""' + (on ? '' : ' selected') + '>' + b + '</option></select>'; };
+      h += '<div class="ltr"><div><label for="lt-name' + i + '">Leave type</label>' + (fix ? '<b id="lt-name' + i + '">' + esc(x.name) + '</b>' : '<input type="text" id="lt-name' + i + '" data-ltf="name" data-i="' + i + '" maxlength="40" value="' + esc(x.name) + '">') + '</div>' +
+        '<div><label for="lt-own' + i + '">Days come from</label>' + (fix || t.used[x.id] ? '<span>' + (x.own ? 'Its own allowance' : 'Leave balance') + '</span>' : sel('own', x.own, 'Its own allowance', 'Leave balance')) + '</div>' +
+        '<div><label for="lt-days' + i + '">Days allowed in 12 months</label>' + (x.own ? '<input type="number" id="lt-days' + i + '" data-ltf="days" data-i="' + i + '" min="1" max="365" step="1" value="' + esc(x.days || '') + '">' : '<span>As per balance</span>') + '</div>' +
+        '<div><label for="lt-cal' + i + '">Sundays and holidays</label>' + (x.own ? sel('cal', x.cal, 'Counted', 'Not counted') : '<span>Not counted</span>') + '</div>' +
+        '<div class="lta"><label class="chk"><input type="checkbox" data-ltf="on" data-i="' + i + '"' + (x.on ? ' checked' : '') + '> Offer</label>' + (fix || t.used[x.id] ? '' : '<button class="btn sm warn" data-ltrm="' + i + '">Remove</button>') + '</div>' +
+        (x.id === 'ML' ? '<div class="msg warn w' + (ltMlLow() ? '' : ' hidden') + '" id="ltMl">The law gives 26 weeks (182 days, Sundays included) for the first two children. Please check with your labour law adviser before allowing less.</div>' : '') + '</div>';
+    });
+    h += '<div id="ltMsg">' + LTM + '</div><div class="row" style="margin-top:10px"><button class="btn pri fit" id="ltSave" data-lt="save"' + (d ? '' : ' disabled') + '>Save</button><button class="btn fit" data-lt="add">+ Add a leave type</button></div><p class="muted small" style="margin:8px 0 0">A changed limit applies to new applications. Leave already approved stays as it is.</p></div>';
+    return h;
+  }
+  function ltSince() {
+    var t = ltT(); if (!t || !t.live) return '';
+    return '<div class="card"><h2>Leave since 1 January 2027</h2><p class="sub">Change the type here if it is not right. The balance is corrected at once and the employee gets an email. Days marked "daily log" were logged as leave without an application.</p><div id="ltRe">' + LTR + '</div>' + (t.since.length ? '<div class="tbl"><table><thead><tr><th>Employee</th><th>Dates</th><th class="n">Days</th><th>Leave type</th><th>Counted as</th></tr></thead><tbody>' +
+      t.since.map(function (a) { return '<tr><td>' + esc(a.name) + '<div class="small muted">' + (a.logged ? 'daily log' : esc(a.no)) + '</div></td><td>' + esc(lSpan(a)) + (a.half ? '<div class="small muted">' + esc(a.half) + '</div>' : '') + '</td><td class="n">' + lN(a.days) + '</td><td><select data-ltre="' + esc(a.no) + '" aria-label="Leave type of ' + esc(a.name + ', ' + lSpan(a)) + '">' + t.types.filter(function (x) { return x.on || x.id === a.type; }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === a.type ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></td><td>' + esc(ltCount(a)) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="muted">No approved or logged leave in this financial year yet.</p>') + '</div>' +
+      '<div class="card"><h2>Days by leave type</h2><div class="tbl"><table><thead><tr><th>Employee</th>' + t.types.map(function (x) { return '<th class="n">' + esc(x.name) + '</th>'; }).join('') + '</tr></thead><tbody>' + LVD.rows.map(function (r) { return '<tr><td>' + esc(r.name) + '</td>' + t.types.map(function (x) { return '<td class="n">' + lN((r.byType || {})[x.id]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div><p class="muted small">FY ' + esc(LVD.fy) + ', from 1 January 2027. Approved leave still to come is included, and days settled with a comp-off too.</p></div>';
+  }
+  function ltDraw() { renderLeave(LVD); }
+  $('lOut').addEventListener('input', function (ev) {
+    var x = ev.target, f = x.dataset.ltf; if (f !== 'name' && f !== 'days') return;
+    LTD[+x.dataset.i][f] = f === 'days' ? (x.value === '' ? 0 : +x.value) : x.value; LTA = false;
+    $('ltSave').disabled = !ltDirty(); $('ltMl').classList.toggle('hidden', !ltMlLow()); var b = $('lOut').querySelector('[data-lt="ask"]'); if (b) b.disabled = ltDirty();
+  });
+  $('lOut').addEventListener('change', function (ev) {
+    var x = ev.target, f = x.dataset.ltf;
+    if (f === 'own' || f === 'cal' || f === 'on') { LTD[+x.dataset.i][f] = x.type === 'checkbox' ? x.checked : !!x.value; LTM = ''; LTA = false; var id = x.id; ltDraw(); if (id && $(id)) $(id).focus(); return; }
+    if (!x.dataset.ltre) return;
+    var no = x.dataset.ltre, was = (ltT().since.filter(function (a) { return a.no === no; })[0] || {}).type; x.disabled = true; msg('ltRe', 'info', 'Changing…');
+    call('edLvType', { args: { no: no, type: x.value } }).then(function (r) {
+      LTR = r.same ? '' : '<div class="msg ok">' + esc(r.name) + ': ' + esc(r.was) + ' changed to ' + esc(r.now) + ' (' + ltDays(r.days) + '). Leave balance today: ' + lN(r.balance) + '. The employee has been emailed.' + (r.logged ? ' ' + ltDays(r.logged) + ' logged as comp-off in the timesheet stay as logged.' : '') + '</div>';
+      return runLeave();
+    }).catch(function (e) { x.disabled = false; x.value = was; msg('ltRe', 'err', esc(e.message)); });
+  });
+  $('lOut').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-lt],[data-ltrm]'); if (!b) return; var a = b.dataset.lt;
+    if (b.dataset.ltrm) { LTD.splice(+b.dataset.ltrm, 1); LTM = ''; return ltDraw(); }
+    if (a === 'ask' || a === 'no') { LTA = a === 'ask'; return ltDraw(); }
+    if (a === 'add') { LTD.push({ id: 'new' + Date.now(), name: '', own: true, days: 0, cal: false, on: true }); LTM = ''; LTA = false; ltDraw(); $('lt-name' + (LTD.length - 1)).focus(); return; }
+    b.disabled = true;
+    if (a === 'save') { msg('ltMsg', 'info', 'Saving…'); call('edLvTypes', { args: { types: LTD } }).then(function (r) { LTD = null; LTM = '<div class="msg ok">Saved.' + (r.live ? ' New applications follow these settings.' : ' Nothing changes for employees until you make the types live.') + '</div>'; return runLeave(); }).catch(function (e) { b.disabled = false; msg('ltMsg', 'err', esc(e.message)); }); }
+    if (a === 'go') call('edLvLive', { args: { on: !ltT().live } }).then(function () { LTA = false; LTM = LTR = ''; return runLeave(); }).catch(function (e) { b.disabled = false; msg('ltSwMsg', 'err', esc(e.message)); });
+  });
+  $('lTypes').onclick = function () { var c = $('ltTop'); if (c) { var hd = document.querySelector('header'); window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - (hd ? hd.offsetHeight : 0) - 60); } };
+
   function lvcForm(a, cols) {
     if (LVC !== a.no) return '';
     return '<tr class="pf"><td colspan="' + cols + '"><div class="lvc"><label for="lvcWhy">Why is ' + esc(a.no) + ' (' + esc(lSpan(a)) + ') being cancelled? The employee and their manager will see this.</label>' +
@@ -1409,11 +1476,15 @@ canvas{max-width:100%}
         ['Employee', 'Department', 'Opening', 'Credited', 'Leave taken', 'Comp-off days', 'LWP', 'Paid out 31 Mar', 'Closing / now', 'Balance today', 'Upcoming approved', 'Comp-offs left', 'Applications waiting']]
         .concat(r.rows.map(function (x) { return [x.name, x.dept, x.opening, x.credit, x.leave, x.comp, x.lwp, x.enc, x.close, x.balance, x.upcoming, x.compOff, x.pending]; })), [24, 18, 9, 9, 11, 13, 7, 14, 12, 13, 16, 14, 18]);
       add('Waiting', [['No', 'Employee', 'Department', 'From', 'To', 'Days', 'Reason', 'Manager', 'Applied']].concat(r.pending.map(function (a) { return [a.no, a.name, a.dept, a.from, a.to, a.days, a.reason, a.mgr, a.applied]; })), [10, 22, 16, 11, 11, 7, 30, 26, 16]);
+      if (r.types && r.types.live) {
+        add('By leave type', [['Employee', 'Department'].concat(r.types.types.map(function (t) { return t.name; }))].concat(r.rows.map(function (x) { return [x.name, x.dept].concat(r.types.types.map(function (t) { return lN((x.byType || {})[t.id]); })); })), [24, 18].concat(r.types.types.map(function () { return 16; })));
+        add('Leave since 1 Jan 2027', [['Employee', 'No', 'From', 'To', 'Days', 'Leave type', 'Counted as']].concat(r.types.since.map(function (a) { return [a.name, a.logged ? 'daily log' : a.no, a.from, a.to, a.days, (r.types.types.filter(function (t) { return t.id === a.type; })[0] || {}).name || '', ltCount(a)]; })), [24, 11, 11, 11, 7, 18, 40]);
+      }
       if (r.detail) {
         var d = r.detail;
         add('Statement', [['Month', 'Opening', 'Credited', 'Leave', 'Comp-off', 'LWP', 'Paid out', 'Closing']].concat(d.months.map(function (m) { return [m.m, m.open, m.credit, m.leave, m.comp, m.lwp, m.enc, m.close]; })), [10, 9, 9, 8, 9, 7, 9, 9]);
-        add('Leave days', [['Date', 'Leave', 'Comp-off', 'With pay', 'LWP', 'From', 'Planned']].concat(d.days.map(function (y) { return [y.d, y.leave, y.comp, y.paid, y.lwp, y.src, y.future ? 'Yes' : '']; })), [12, 7, 9, 9, 7, 30, 8]);
-        add('Applications', [['No', 'From', 'To', 'Days', 'Half days', 'Status', 'Comp-off', 'From balance', 'LWP', 'Reason', 'Manager note', 'Applied', 'Decided']].concat(d.apps.map(function (a) { return [a.no, a.from, a.to, a.days, a.half, a.status, a.coDays, a.paid, a.lwp, a.reason, a.note, a.applied, a.decided]; })), [10, 11, 11, 6, 24, 11, 9, 12, 6, 30, 24, 16, 16]);
+        add('Leave days', [['Date', 'Leave', 'Comp-off', 'Own allowance', 'With pay', 'LWP', 'From', 'Planned']].concat(d.days.map(function (y) { return [y.d, y.leave, y.comp, y.own || 0, y.paid, y.lwp, y.src, y.future ? 'Yes' : '']; })), [12, 7, 9, 13, 9, 7, 30, 8]);
+        add('Applications', [['No', 'Leave type', 'From', 'To', 'Days', 'Half days', 'Status', 'Comp-off', 'From balance', 'LWP', 'Reason', 'Manager note', 'Applied', 'Decided']].concat(d.apps.map(function (a) { return [a.no, a.type || 'Leave', a.from, a.to, a.days, a.half, a.status, a.coDays, a.paid, a.lwp, a.reason, a.note, a.applied, a.decided]; })), [10, 17, 11, 11, 6, 24, 11, 9, 12, 6, 30, 24, 16, 16]);
       }
       var out = X.write(wb, { bookType: 'xlsx', type: 'array' });
       saveBlob(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Leave FY ' + r.fy + (r.detail ? ' - ' + r.rows[0].name : '') + '.xlsx');

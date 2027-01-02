@@ -7,7 +7,7 @@
   var PAGE = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
   var GUESS = { index: 'QT', admin: 'QA', accounts: 'QC-4', leave: 'QL-2', review: 'QC', compoff: 'QL', modules: 'QX', leadership: 'LD', enrol: 'TR-3', trainer: 'TR-4', feedback: 'TR-5', verify: 'CE-2', 'c2-form': 'C2-1', 'c2-approve': 'C2-2', 'c2-pay': 'C2-3', 'ndt-form': 'WO-2' };
   var MODS = [['Not sure', 'Not sure'], ['QT', 'Timesheet'], ['QT-1', 'Daily entry'], ['QT-2', 'Reminders & weekly summary'], ['QT-3', 'Holidays'],
-    ['QL', 'Leave & comp-off'], ['QL-1', 'Apply for leave'], ['QL-2', 'Leave approvals'], ['QL-3', 'Leave balances'],
+    ['QL', 'Leave & comp-off'], ['QL-1', 'Apply for leave'], ['QL-2', 'Leave approvals'], ['QL-3', 'Leave balances'], ['QL-4', 'Leave types and allowed days'],
     ['QC', 'Claims'], ['QC-1', 'Advances'], ['QC-2', 'Monthly conveyance & out-of-pocket'], ['QC-3', 'Outstation'], ['QC-4', 'Accounts portal (with invoice requests)'],
     ['QA', 'Admin / HR portal'], ['QA-1', 'Team members'], ['QA-2', 'Fill in a day'], ['QA-3', 'Reports'],
     ['QA-4', 'Holidays, certifications & designations'], ['QA-5', 'Punch check and payroll'],
