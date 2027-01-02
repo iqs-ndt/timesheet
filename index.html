@@ -1547,6 +1547,14 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
           return '<tr' + (fut ? ' style="color:var(--muted)"' : '') + '><td>' + MON[+p[1] - 1] + ' ' + p[0].slice(2) + (fut ? ' (planned)' : '') + '</td><td>+' + fmtD(mo.credit) + '</td><td>' + (mo.leave ? '−' + fmtD(mo.leave) : '') + '</td><td>' + (mo.comp ? fmtD(mo.comp) : '') + '</td><td class="lwp">' + (mo.lwp ? fmtD(mo.lwp) : '') + '</td><td>' + fmtD(mo.close) + (mo.enc ? ' <small>(' + fmtD(mo.enc) + ' paid out)</small>' : '') + '</td></tr>';
         }).join('') +
         '<tr class="tot"><td>Total</td><td>+' + fmtD(t.credit) + '</td><td>' + (t.leave ? '−' + fmtD(t.leave) : '0') + '</td><td>' + fmtD(t.comp) + '</td><td class="lwp">' + fmtD(t.lwp) + '</td><td></td></tr></table></div>';
+      var atts = (V.att || []).filter(function (n) { return n.ded || n.calc || n.note || n.lines.length; });
+      if (atts.length) h += '<div class="co-sec">Attendance and leave</div><div class="card co-list">' + atts.map(function (n) {
+        var p = n.m.split('-');
+        return '<div class="co-row"><div class="s"><b>' + MON[+p[1] - 1] + ' ' + p[0] + ' · ' + (n.ded ? fmtD(n.ded) + ' day' + (n.ded === 1 ? '' : 's') + ' deducted' : 'nothing deducted') + '</b>' +
+          (n.ded ? fmtD(n.paid) + ' from your leave balance' + (n.lwp ? ', ' + fmtD(n.lwp) + ' leave without pay' : '') : '') +
+          n.lines.map(function (l) { return '<br>' + esc(l.t) + (l.v != null ? ' ' + fmtD(l.v) + ' day' + (l.v === 1 ? '' : 's') : ''); }).join('') +
+          (n.ded !== n.calc ? '<br>Calculated: ' + fmtD(n.calc) + '. Changed by HR to ' + fmtD(n.ded) + '.' : '') + (n.note ? '<br>Note from HR: ' + esc(n.note) : '') + '</div></div>';
+      }).join('') + '</div>';
     }
     return h;
   }

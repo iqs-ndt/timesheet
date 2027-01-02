@@ -136,6 +136,26 @@ canvas{max-width:100%}
   .qt td:empty{display:none}.qt .c1,.qt .c2,.qt .c3,.qt .c4,.qt .c5{grid-column:1}.qt .c6{grid-column:2;grid-row:2;text-align:right}.qt .c7{grid-column:2;grid-row:1;text-align:right}
   .qt .c4::before{content:'No. '}.qt .c5::before{content:'Issued '}.qt .c5,.qt .c4{color:var(--muted);font-size:13px}
 }
+/* punch check and payroll (QA-5) */
+.pysteps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pysteps button{flex:1 1 160px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--navy);font-weight:600}
+.pysteps button span{display:block;font-weight:400;color:var(--muted)}
+.pysteps button.on{background:var(--navy);border-color:var(--navy);color:#fff}.pysteps button.on span{color:#d5dfe9}.pysteps button:disabled{opacity:.55;cursor:default}
+.pyh{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pyh+.sub{margin-top:8px}.pyh h2{flex:1;min-width:200px;margin:0}
+#tab-pay .nmb{all:unset;cursor:pointer;font-weight:700;color:var(--navy);text-decoration:underline;text-underline-offset:3px;text-decoration-color:#b9c6d3}#tab-pay .nmb:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.pyc{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:700;white-space:nowrap;background:#eef1f4;color:#33475b}
+.pyc.ontime{background:#e2efda;color:#25522f}.pyc.late{background:#f8cbad;color:#5e2a0c}.pyc.quarter{background:#f4b183;color:#4f2206}.pyc.half{background:#ff9f9f;color:#5a1010}.pyc.missing{background:#d9cdf0;color:#3a2768}.pyc.lone{background:#b6d4ee;color:#123f63}.pyc.review_wo,.pyc.nodata,.pyc.nolog{background:#dbe7f3;color:#123f63}.pyc.con{background:#fff2cc;color:#5a4300}
+.pyr{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.pyr:last-child{border-bottom:0}.pyr .w{flex:1 1 300px;min-width:0}.pyr .a{display:flex;gap:6px;flex-wrap:wrap}
+.pyf{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:2px 10px;align-items:end}.pyf .wd{grid-column:span 2}
+.pyset summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:12pt!important}.pyset ol{margin:8px 0 4px;padding-left:22px}.pyset li{margin:3px 0}
+.pyv{position:fixed;inset:0;background:rgba(14,40,65,.45);z-index:20;display:flex;align-items:center;justify-content:center;padding:12px}
+.pyd{background:#fff;border-radius:12px;padding:14px 16px;width:min(900px,100%);max-height:92vh;overflow:auto}.pyd.s{width:min(560px,100%)}
+.pymail{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fbfcfd}.pymail ul{margin:6px 0;padding-left:20px}.pymail li{margin:3px 0;overflow-wrap:anywhere}
+.pyt td{vertical-align:middle}.pyt input{min-width:0}.pyt input[type=number]{width:84px;text-align:right}.pyt input[type=text]{width:220px}.pyt td.chg input[type=number]{background:#fff2cc;border-color:#d9a400}
+.pyt .big{font-weight:700;color:var(--navy)}
+.pydrop{border:2px dashed #b9c6d3;border-radius:12px;padding:22px 14px;text-align:center;background:#fbfcfd}.pydrop.over{border-color:var(--orange);background:#fff6ee}
+.lay.on.py #sideR,.lay.on.py #sideL{display:none}@media (min-width:1280px){.lay.on.py{display:block}}
+@media (max-width:600px){.pyf .wd{grid-column:auto}.pyr .a .btn{min-height:38px}}
 </style>
 <link rel="stylesheet" href="type.css">
 <script src="tables.js" defer></script>
@@ -158,6 +178,7 @@ canvas{max-width:100%}
       <button data-tab="upload">Bulk upload</button>
       <button data-tab="reports">Reports</button>
       <button data-tab="leave">Leave</button>
+      <button data-tab="pay">Punch check and payroll</button>
       <button data-tab="certs">Certifications</button>
       <button data-tab="hols">Holidays</button>
     </nav>
@@ -317,6 +338,13 @@ canvas{max-width:100%}
     </div>
   </section>
 
+  <!-- punch check and payroll (QA-5) -->
+  <section id="tab-pay" class="hidden">
+    <div class="pysteps" id="pySteps" role="group" aria-label="Steps"></div>
+    <div id="pyMsg"></div>
+    <div id="pyBody"></div>
+  </section>
+
   <section id="tab-hols" class="hidden">
     <div class="card">
       <h2>Holidays</h2>
@@ -360,7 +388,7 @@ canvas{max-width:100%}
 (function () {
   'use strict';
   var API = (window.QTS_CONFIG || {}).API_URL;
-  var LIBS = { xlsx: 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', docx: 'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js' };
+  var LIBS = { payroll: 'payroll.js', xlsx: 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js', docx: 'https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js' };
   var S = { session: null, email: '', cfg: null, team: [], today: '', report: null };
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -399,7 +427,7 @@ canvas{max-width:100%}
   function signOut(why) {
     if (S.session) call('edLogout').catch(function () {});
     S.session = null; try { localStorage.removeItem('qiAdmin'); } catch (e) {}
-    show('tabs', false); show('signout', false); $('lay').classList.remove('on'); document.body.classList.remove('wide'); $('sideL').innerHTML = $('sideR').innerHTML = ''; ['team', 'fill', 'upload', 'reports', 'leave', 'certs', 'hols'].forEach(function (t) { show('tab-' + t, false); });
+    show('tabs', false); show('signout', false); $('lay').classList.remove('on'); document.body.classList.remove('wide'); $('sideL').innerHTML = $('sideR').innerHTML = ''; ['team', 'fill', 'upload', 'reports', 'leave', 'pay', 'certs', 'hols'].forEach(function (t) { show('tab-' + t, false); });
     $('who').textContent = 'Editors of the master sheet';
     show('login', true); show('stepEmail', true); show('stepCode', false);
     msg('loginMsg', why ? 'info' : '', why ? esc(why) : '');
@@ -441,12 +469,12 @@ canvas{max-width:100%}
     }).catch(function (x) { if (S.session) msg('teamMsg', 'err', esc(x.message)); });
   }
   function tab(t) {
-    if (['team', 'fill', 'upload', 'reports', 'leave', 'certs', 'hols'].indexOf(t) < 0) t = 'team';
+    if (['team', 'fill', 'upload', 'reports', 'leave', 'pay', 'certs', 'hols'].indexOf(t) < 0) t = 'team';
     if (t === 'hols' && S.cfg && !HOL) setTimeout(loadHols, 0);
     if (t === 'leave' && S.cfg && !LVD) setTimeout(runLeave, 0);
     [].forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === t); if (b.dataset.tab === t) b.parentNode.scrollLeft = b.offsetLeft - b.parentNode.offsetLeft - 60; });
-    ['team', 'fill', 'upload', 'reports', 'leave', 'certs', 'hols'].forEach(function (x) { show('tab-' + x, x === t); });
-    $('lay').classList.toggle('cx', t === 'certs');
+    ['team', 'fill', 'upload', 'reports', 'leave', 'pay', 'certs', 'hols'].forEach(function (x) { show('tab-' + x, x === t); });
+    $('lay').classList.toggle('cx', t === 'certs'); $('lay').classList.toggle('py', t === 'pay'); if (t === 'pay' && !$('pyBody').innerHTML) pyOpen();
     if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
   }
   $('tabs').onclick = function (ev) { var b = ev.target.closest('button'); if (b) tab(b.dataset.tab); };
@@ -659,6 +687,228 @@ canvas{max-width:100%}
     var c = r && SIDE.certs.filter(function (x) { return String(x.row) === r.dataset.row; })[0]; if (c) { c = JSON.parse(JSON.stringify(c)); c.origId = c.id; qOpen(c); }
   };
 
+  // ---------------- punch check and payroll (QA-5) ----------------
+  var PY = null, PYS = { step: 1, q: '', f: 'all', edit: null };
+  var PYT = null, hm = function (m) { return PayRules.hm(m); }, t2m = function (v) { var m = /^(\d{1,2}):(\d{2})/.exec(v || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  var PYN = function (v) { return v ? String(v) : window.innerWidth <= 600 ? '' : '<span class="muted">–</span>'; }, pyDays = function (v) { return v + (v === 1 ? ' day' : ' days'); };
+  function pyRules(c) {
+    return ['Only days that the timesheet calls Office are checked. Site, WFH, Travel, Leave and Comp-off days are not.',
+      'In up to ' + hm(c.lateFrom - 1) + ' is on time. In from ' + hm(c.lateFrom) + ' to ' + hm(c.lateTo) + ' is a late mark. Every ' + c.lateBlockSize + ' late marks in the month = ' + c.lateBlockLeave + ' day of leave.',
+      'In after ' + hm(c.lateTo) + ' and up to ' + hm(c.halfAfter) + ' = 0.25 day of leave.', 'In after ' + hm(c.halfAfter) + ' = half a day of leave. In after ' + hm(c.lateAfterHalf) + ' is also a late mark.',
+      'Every ' + c.blockSize + ' Office days with no in-punch in the month = ' + c.blockLeave + ' day of leave.' + (c.countLone ? ' A single punch at or after ' + hm(c.loneFrom) + ' with no out-punch counts as no in-punch and is shown for review.' : ''),
+      'First half on leave: in by ' + hm(c.secondHalfIn) + ' is on time, later is a late mark. The half day is not deducted a second time.', 'Second half on leave: the normal in-times apply, and out is expected at ' + hm(c.firstHalfOut) + '.',
+      'Out before ' + hm(c.outBy) + ' is shown as an early out, and under ' + Math.floor(c.shortMin / 60) + ' h ' + c.shortMin % 60 + ' min between in and out as short hours. Both are for information only; they deduct nothing.',
+      'Late marks and missing punches that do not complete a block are not carried to the next month.', 'Deductions come from the leave balance first. Anything beyond the balance becomes leave without pay (LWP).'];
+  }
+  function pyRun() {
+    PY.res = PayRules.compute({ wdr: PY.wdr, people: PY.people, entries: PY.entries, holidays: PY.holidays, cfg: PY.cfg, map: PY.map, fixes: PY.fixes, accepted: PY.ok, cons: PY.cons, over: PY.over });
+    PY.rows = PY.res.sum.map(function (s) { var d = PY.dec[s.id] || {}; return { s: s, x: PayRules.split(s, d.ded == null ? s.total : d.ded), note: d.note || '', lines: PayRules.explain(s, PY.cfg) }; });
+  }
+  // HR's work is kept on the server while the month is open, so closing the page loses nothing
+  function pyKeep() {
+    if (!PY || PY.done) return; clearTimeout(PYT); PY.dirty = true; pyState('Saving…');
+    PYT = setTimeout(function () {
+      var P = PY; PYT = null; if (!P || P.done) return; P.dirty = false;
+      call('edPySave', { args: { month: P.res.ym, work: pyWork(), map: P.map } }).then(function () { if (P === PY && !P.dirty) pyState('Your work is saved'); })
+        .catch(function (x) { if (P !== PY || P.done) return; P.dirty = true; pyState('Not saved'); msg('pyMsg', 'err', 'Your last change could not be saved: ' + esc(x.message)); });
+    }, 1200);
+  }
+  function pyState(t) { PYS.state = t; var e = $('pySaved'); if (e) e.textContent = t; }
+  function pyWork() { return { fixes: PY.fixes, ok: PY.ok, cons: PY.cons, dec: PY.dec, cfg: PY.cfg }; }
+  window.addEventListener('beforeunload', function (e) { if (PY && PY.dirty && !PY.done) { e.preventDefault(); e.returnValue = ''; } });
+  function pyOpen() { $('pyBody').innerHTML = '<p class="muted">Loading…</p>'; lib('payroll').then(pyDraw).catch(function (x) { $('pyBody').innerHTML = ''; msg('pyMsg', 'err', esc(x.message)); }); }
+  var pyRow = function (id) { return PY.rows.filter(function (r) { return r.s.id === id; })[0]; };
+  var pyBlock = function () { var a = []; if (PY.res.unmapped.length) a.push(PY.res.unmapped.length + ' to match'); if (PY.res.open.length) a.push(PY.res.open.length + ' to review'); return a.join(', '); };
+  function pyLoad(grid, merges, name) {
+    var w = PunchTool.parseWDR(grid);
+    if (w.month == null) w.errors.push('The month was not found in the punch report.');
+    if (w.errors.length) { msg('pyMsg', 'err', esc(w.errors.join(' '))); return; }
+    msg('pyMsg', 'info', 'Fetching the timesheet, leave and holidays for ' + esc(MON[w.month]) + ' ' + w.year + '…');
+    return call('edPyMonth', { args: { month: w.year + '-' + ('0' + (w.month + 1)).slice(-2) } }).then(function (r) {
+      msg('pyMsg'); PY = { wdr: w, grid: grid, merges: merges || [], file: name, label: MON[w.month] + ' ' + w.year, people: r.people, entries: r.entries, holidays: r.holidays, cfg: Object.assign({}, PayRules.DEF, r.cfg), map: r.map || {}, fixes: r.fixes || {}, ok: r.seen || {}, cons: r.cons || [], dec: r.dec || {}, over: {}, done: r.done || null, dirty: false };
+      PYS.step = 2; PYS.q = ''; PYS.f = 'all'; PYS.state = Object.keys(PY.fixes).length + PY.cons.length + Object.keys(PY.ok).length + Object.keys(PY.dec).length && !PY.done ? 'Your earlier work on this month is loaded' : ''; pyRun(); pyDraw();
+    }).catch(function (x) { msg('pyMsg', 'err', esc(x.message)); });
+  }
+  function pyFile(f) {
+    if (!f) return; msg('pyMsg', 'info', 'Reading ' + esc(f.name) + '…');
+    lib('xlsx').then(function () { return f.arrayBuffer(); }).then(function (b) {
+      var X = window.XLSX, wb = X.read(b, { type: 'array' }), ws = wb.Sheets[wb.SheetNames[0]]; return pyLoad(X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }), ws['!merges'], f.name);
+    }).catch(function (x) { msg('pyMsg', 'err', 'This file could not be read. Please choose the monthly Work Duration Report from the eSSL software. ' + esc(x.message)); });
+  }
+
+  function pyDraw() {
+    var b = PY ? pyBlock() : '', st = [['Punch file', PY ? PY.label + ' loaded' : 'Upload the eSSL report'], ['Late punch checker', !PY ? 'Review, correct, concessions' : b || 'Everything reviewed'], ['Final payroll data', !PY ? 'Review, change, submit' : PY.done ? 'Submitted' : b ? 'Opens after the review' : 'Ready to review']];
+    $('pySteps').innerHTML = st.map(function (s, i) { var n = i + 1; return '<button data-n="' + n + '" class="' + (PYS.step === n ? 'on' : '') + '"' + (PYS.step === n ? ' aria-current="step"' : '') + (n > 1 && !PY || n === 3 && b ? ' disabled' : '') + '>' + n + '. ' + s[0] + '<span>' + esc(s[1]) + '</span></button>'; }).join('') + '<div class="small muted" id="pySaved" role="status" style="flex-basis:100%">' + esc(PYS.state || '') + '</div>';
+    $('pyBody').innerHTML = PYS.step === 1 ? pyStep1() : PYS.step === 2 ? pyStep2() : pyStep3();
+    if (PYS.step === 1) { var z = $('pyDrop'); z.ondragover = function (e) { e.preventDefault(); z.classList.add('over'); }; z.ondragleave = function () { z.classList.remove('over'); }; z.ondrop = function (e) { e.preventDefault(); z.classList.remove('over'); pyFile(e.dataTransfer.files[0]); }; $('pyIn').onchange = function () { pyFile(this.files[0]); }; }
+  }
+  function pyStep1() {
+    return '<div class="card"><div class="pyh"><h2 data-ck="Step 1: upload">Upload the punch report</h2></div><p class="sub">The monthly Work Duration Report from the eSSL software (.xls or .xlsx). The month is read from the file. Timesheet, leave, comp-off and holidays come from the app, so there is no second file to upload.</p>' +
+      '<div class="pydrop" id="pyDrop"><input type="file" id="pyIn" accept=".xls,.xlsx" class="hidden"><button class="btn pri" data-a="pick">Choose the file</button><div class="small muted" style="margin-top:8px">or drop it here</div><div id="pySample"></div></div>' +
+      (PY ? '<div class="msg info">' + esc(PY.file) + ' is loaded. Your corrections and concessions are kept with the month.</div>' : '') +
+      '<p class="small muted" style="margin:10px 0 0">The punch file itself is read in the browser and not kept. The app keeps the submitted figures, the corrections, the concessions and the note sent to each person.</p></div>';
+  }
+
+  var PYK = [['late', 'Late marks', 'late'], ['quarter', '0.25 day', 'q'], ['half', 'Half day', 'half'], ['missing', 'No in-punch'], ['lone', 'Single late punch'], ['waived', 'Concessions used'], ['early', 'Early out'], ['short', 'Short hours'], ['nolog', 'Nothing logged']];
+  function pyStep2() {
+    var R = PY.res, sum = function (k) { return PayRules.r2(R.sum.reduce(function (a, s) { return a + s[k]; }, 0)); }, lock = !!PY.done, h = '';
+    h += '<div class="card"><div class="pyh"><h2 data-ck="Step 2: late punch checker">Late punch checker, ' + esc(PY.label) + '</h2><button class="btn" data-a="x1" data-ck="Excel 1: late punch checker">Download late punch checker (Excel)</button><button class="btn pri" data-a="go3"' + (pyBlock() ? ' disabled' : '') + '>Go to final payroll</button></div>' +
+      '<div class="kpis">' + [[R.sum.length, 'People checked'], [sum('late'), 'Late marks'], [sum('waived'), 'Punches excused by a concession'], [sum('total'), 'Days of leave deductible'], [R.open.length, 'Days still to review']].map(function (k) { return '<div class="kpi"><b>' + k[0] + '</b><span>' + k[1] + '</span></div>'; }).join('') + '</div></div>';
+    if (R.unmapped.length) h += '<div class="card"><h2 data-ck="Matching people to the machine">Match ' + R.unmapped.length + (R.unmapped.length === 1 ? ' person' : ' people') + ' to the machine</h2><p class="sub">These people have no Biometric ID that is in the punch file. Your choice is saved in their team details, so this is asked only once.</p>' + R.unmapped.map(function (m) {
+      return '<div class="pyr"><div class="w"><b>' + esc(m.name) + '</b> <span class="muted">' + esc(m.id) + '</span></div><select id="pym-' + esc(m.id) + '" style="max-width:320px" aria-label="Machine name for ' + esc(m.name) + '"><option value="">Choose…</option>' + R.spare.map(function (e) { return '<option value="' + esc(e.code) + '"' + (e.code === m.suggest ? ' selected' : '') + '>' + esc(e.code + ' : ' + e.name) + '</option>'; }).join('') + '<option value="none">No machine: count from the timesheet</option></select><button class="btn" data-a="map" data-id="' + esc(m.id) + '">Save match</button></div>'; }).join('') + '</div>';
+    var flagged = R.days.filter(function (d) { return d.review; });
+    if (flagged.length) h += '<div class="card"><h2 data-ck="Days to review">Days to review (' + R.open.length + ' open)</h2><p class="sub">Accept the day as it is, or correct it. Final payroll opens when nothing is left here.</p>' + flagged.sort(function (a, b) { return a.done - b.done; }).map(function (d) {
+      return '<div class="pyr"><div class="w"><b>' + esc(d.name) + '</b>, ' + d.dow + ' ' + esc(PayRules.dm(d.date)) + ' <span class="pyc ' + d.cat + '">' + PayRules.LABEL[d.cat] + '</span><div class="muted">' + esc(d.note) + '</div></div><div class="a">' + (d.done ? '<span class="chip new">Accepted</span>' + (lock ? '' : '<button class="btn sm" data-a="unok" data-k="' + esc(d.key) + '">Undo</button>') : '<button class="btn sm" data-a="ok" data-k="' + esc(d.key) + '">Accept as it is</button><button class="btn sm" data-a="fix" data-k="' + esc(d.key) + '">Correct</button>') + '</div></div>'; }).join('') + '</div>';
+    h += '<div class="card"><div class="pyh"><h2 data-ck="Employee table">Employees</h2><input type="text" id="pyQ" placeholder="Search a name" aria-label="Search a name" style="max-width:240px" value="' + esc(PYS.q) + '"></div><div class="seg" id="pyF" style="margin:8px 0">' + [['all', 'Everyone'], ['late', 'With late marks'], ['leave', 'With a deduction'], ['con', 'With a concession']].map(function (f) { return '<button data-v="' + f[0] + '" class="' + (PYS.f === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div><p class="sub">Tap a name to see each day, correct a time or add a concession.</p><div id="pyTab">' + pyTab() + '</div></div>';
+    h += pyConCard(lock) + pySetCard(lock);
+    return h;
+  }
+  function pyTab() {
+    var q = PYS.q.trim().toLowerCase(), f = PYS.f, L = PY.res.sum.filter(function (s) { return (!q || s.name.toLowerCase().indexOf(q) >= 0) && (f === 'all' || (f === 'late' ? s.late : f === 'leave' ? s.total : s.cons.length)); });
+    if (!L.length) return '<p class="muted">No one matches.</p>';
+    return '<div class="tbl"><table class="pytab"><thead><tr><th>Employee</th><th class="n">Office days</th>' + PYK.map(function (k) { return '<th class="n">' + k[1] + '</th>'; }).join('') + '<th class="n">Deductible</th></tr></thead><tbody>' + L.map(function (s) {
+      return '<tr><td><button class="nmb" data-a="who" data-id="' + esc(s.id) + '">' + esc(s.name) + '</button>' + (s.noMachine ? ' <span class="pyc">no machine</span>' : '') + (s.open ? ' <span class="pyc lone">' + s.open + ' to review</span>' : '') + '</td><td class="n">' + PYN(s.Office) + '</td>' + PYK.map(function (k) { return '<td class="n">' + PYN(s[k[0]]) + '</td>'; }).join('') + '<td class="n"><b>' + s.total + '</b></td></tr>'; }).join('') + '</tbody></table></div>';
+  }
+  function pyConForm(id) {   // ids start with k on the page and with w in the box of one person
+    var P = id ? 'w' : 'k';
+    var who = id ? '' : '<div class="wd"><label for="' + P + 'Who\">Employee</label><select id="' + P + 'Who\"><option value="">Choose…</option>' + PY.res.sum.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; }).join('') + '</select></div>';
+    return '<div class="pyf">' + who + '<div><label for="' + P + 'Type\">Concession</label><select id="' + P + 'Type\"><option value="late">Allowed late punch</option><option value="wfh">WFH (additional)</option><option value="early">Early punch out</option></select></div>' +
+      '<div id="' + P + 'TimeB\"><label for="' + P + 'Time\" id="' + P + 'TimeL\">Late up to</label><input type="time" id="' + P + 'Time\"></div><div><label for="' + P + 'N\" id="' + P + 'NL\">Number of times</label><input type="number" id="' + P + 'N\" min="1" max="31" step="1" placeholder="All month"></div>' +
+      '<div class="wd"><label for="' + P + 'Why\">Reason</label><input type="text" id="' + P + 'Why\" maxlength="160"></div><div><button class="btn pri" data-a="kadd" data-id="' + esc(id || '') + '">Add concession</button></div></div><div class="small muted" id="' + P + 'Help\" style="margin-top:6px">' + PYH.late + '</div><div id="' + P + 'Msg\"></div>';
+  }
+  var PYH = { late: 'Enter a time, a number of times, or both. Number only: the earliest late arrivals of the month are excused (late marks and 0.25-day arrivals, not half days). Time only: every arrival up to that time is excused.',
+    wfh: 'Enter the number of days. That many Office days with no in-punch are treated as work from home, earliest first.', early: 'Enter a time, a number of times, or both. The early out is no longer flagged.' };
+  function pyConList(L, lock) { return L.map(function (k) { return '<div class="pyr"><div class="w"><b>' + esc(k.n) + '</b>, ' + esc(PayRules.conText(k.c)) + '<div class="muted">' + esc(k.c.reason) + (k.used.length ? ' · used on ' + esc(k.used.map(PayRules.dm).join(', ')) : ' · not used') + '</div></div>' + (lock ? '' : '<div class="a"><button class="btn sm" data-a="kdel" data-k="' + k.c.no + '">Remove</button></div>') + '</div>'; }).join(''); }
+  function pyConOf(s) { return s.cons.map(function (k) { return { n: s.name, c: k.c, used: k.used }; }); }
+  function pyConCard(lock) {
+    var L = []; PY.res.sum.forEach(function (s) { L = L.concat(pyConOf(s)); });
+    return '<div class="card"><h2 data-ck="Concessions">Concessions (' + L.length + ')</h2><p class="sub">For this month and this person only. Each one is listed in the Excel files and in the employee\'s note.</p>' + pyConList(L, lock) + (lock ? '' : '<div style="margin-top:8px">' + pyConForm('') + '</div>') + '</div>';
+  }
+  function pySetCard(lock) {
+    var c = PY.cfg, t = function (id, l, v) { return '<div><label for="' + id + '">' + l + '</label><input type="time" id="' + id + '" value="' + hm(v) + '"></div>'; }, n = function (id, l, v, s) { return '<div><label for="' + id + '">' + l + '</label><input type="number" id="' + id + '" min="0" step="' + s + '" value="' + v + '"></div>'; };
+    return '<div class="card pyset"><details' + (PYS.set ? ' open' : '') + ' id="pySet"><summary data-ck="Rules and settings">Rules and settings</summary><ol>' + pyRules(c).map(function (r) { return '<li>' + r + '</li>'; }).join('') + '</ol>' + (lock ? '' : '<div class="pyf">' +
+      t('r_lateFrom', 'Late mark starts', c.lateFrom) + t('r_lateTo', 'Late mark ends (inclusive)', c.lateTo) + t('r_halfAfter', 'Half day after', c.halfAfter) + t('r_lateAfterHalf', 'Also late mark after', c.lateAfterHalf) + t('r_loneFrom', 'Single punch from (no out-time)', c.loneFrom) + n('r_blockSize', 'Missing in-times per block', c.blockSize, 1) + n('r_blockLeave', 'Leave per block (days)', c.blockLeave, 0.25) + n('r_lateBlockSize', 'Late marks per block', c.lateBlockSize, 1) + n('r_lateBlockLeave', 'Leave per late-mark block (days)', c.lateBlockLeave, 0.25) + t('r_secondHalfIn', 'First half on leave: in by', c.secondHalfIn) + t('r_outBy', 'Early out before', c.outBy) + '</div>' +
+      '<label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="r_countLone"' + (c.countLone ? ' checked' : '') + '> Count single late punches as missing in-time</label><label for="r_excluded">Not reported (one name per line)</label><textarea id="r_excluded" rows="3">' + esc(c.excluded.join('\n')) + '</textarea><div id="rMsg2"></div><div class="a" style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" data-a="rsave">Apply</button><button class="btn" data-a="rreset">Reset to defaults</button></div>') + '</details></div>';
+  }
+
+  // one person: every day, corrections and concessions
+  function pyBox(html, small) { pyShut(true); var o = document.createElement('div'); o.className = 'pyv'; o.id = 'pyV'; o.innerHTML = '<div class="pyd' + (small ? ' s' : '') + '" role="dialog" aria-modal="true" tabindex="-1">' + html + '</div>'; $('tab-pay').appendChild(o); o.firstChild.focus(); }
+  function pyShut(keep) { var o = $('pyV'); if (o) o.remove(); if (!keep) { PYS.who = null; PYS.edit = null; } }
+  function pyWho() {
+    var s = pyRow(PYS.who).s, lock = !!PY.done, old = $('pyV'), top = old ? old.firstChild.scrollTop : 0, L = s.days.filter(function (d) { return d.cat !== 'other' && (PYS.all || d.cat !== 'ontime' && d.cat !== 'nomachine' || d.waived || d.early || d.short || d.fixed || d.key === PYS.edit); });
+    var ex = PayRules.explain(s, PY.cfg);
+    pyBox('<div class="pyh"><h2 data-ck="One employee: days and corrections">' + esc(s.name) + ', ' + esc(PY.label) + '</h2><button class="btn" data-a="shut">Close</button></div>' +
+      '<div class="msg info"><b>Deductible: ' + pyDays(s.total) + '</b>' + ex.map(function (l) { return '<div>' + esc(l.t) + (l.v != null ? ' <b>' + pyDays(l.v) + '</b>' : '') + '</div>'; }).join('') + '</div>' +
+      '<label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="pyAll"' + (PYS.all ? ' checked' : '') + '> Show every Office day, also the ones on time</label>' +
+      L.map(function (d) { return d.key === PYS.edit ? pyFixForm(d) : '<div class="pyr"><div class="w"><b>' + d.dow + ' ' + esc(PayRules.dm(d.date)) + '</b> <span class="pyc ' + d.cat + '">' + PayRules.LABEL[d.cat] + (d.cat === 'half' && d.late ? ' + late mark' : '') + '</span>' + (d.waived ? ' <span class="pyc con">' + esc(d.waived) + '</span>' : '') + (d.early ? ' <span class="pyc">Early out</span>' : '') + (d.short ? ' <span class="pyc">Short hours</span>' : '') + (d.done ? ' <span class="chip new">Accepted</span>' : '') +
+        '<div class="muted">In ' + (hm(d.inT) || 'none') + ' · out ' + (hm(d.outT) || 'none') + (d.type && d.type !== 'Office' ? ' · ' + esc(d.type) : '') + (d.note ? ' · ' + esc(d.note) : '') + '</div>' + (d.fixed ? '<div class="muted">Corrected: ' + esc(d.reason) + ' (machine: in ' + (hm(d.origIn) || 'none') + ', out ' + (hm(d.origOut) || 'none') + (d.origType !== d.type ? '; timesheet: ' + esc(d.origType || 'empty') : '') + ')</div>' : '') + '</div>' + (lock ? '' : '<div class="a">' + (d.review && !d.done ? '<button class="btn sm" data-a="ok" data-k="' + esc(d.key) + '">Accept</button>' : '') + '<button class="btn sm" data-a="fix" data-k="' + esc(d.key) + '">Correct</button>' + (d.fixed ? '<button class="btn sm" data-a="unfix" data-k="' + esc(d.key) + '">Undo</button>' : '') + '</div>') + '</div>'; }).join('') + (L.length ? '' : '<p class="muted">Nothing to show: every Office day is on time.</p>') +
+      '<h3>Concessions</h3>' + (pyConList(pyConOf(s), lock) || '<p class="muted">None.</p>') + (lock ? '' : pyConForm(s.id)));
+    $('pyV').firstChild.scrollTop = top; $('pyAll').onchange = function () { PYS.all = this.checked; pyWho(); };
+    if (PYS.edit && $('eIn')) { $('eIn').focus(); }
+  }
+  function pyFixForm(d) {
+    return '<div class="cform"><b>' + d.dow + ' ' + esc(PayRules.dm(d.date)) + '</b><div class="pyf"><div><label for="eIn">In</label><input type="time" id="eIn" value="' + hm(d.inT) + '"></div><div><label for="eOut">Out</label><input type="time" id="eOut" value="' + hm(d.outT) + '"></div><div><label for="eType">Day type in the timesheet</label><select id="eType">' + (d.origType ? '' : '<option value="">Nothing logged</option>') + ['Office', 'Site', 'WFH', 'Travel', 'Leave'].map(function (t) { return '<option' + (t === d.type ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></div><div class="wd"><label for="eWhy">Reason *</label><input type="text" id="eWhy" maxlength="160" value="' + esc(d.reason) + '"></div></div><div id="eMsg"></div><div class="small muted">A new day type also changes the timesheet. Corrected times change this report only.</div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" data-a="fsave" data-k="' + esc(d.key) + '">Save correction</button><button class="btn" data-a="fx">Cancel</button></div></div>';
+  }
+
+  // step 3
+  function pyStep3() {
+    var lock = !!PY.done, h = '<div class="card"><div class="pyh"><h2 data-ck="Step 3: final payroll data">Final payroll data, ' + esc(PY.label) + '</h2><button class="btn" data-a="x2" data-ck="Excel 2: final payroll data">Download final payroll data (Excel)</button>' + (lock ? '<button class="btn warn" data-a="reopen" data-ck="Reopen the month">Reopen the month</button>' : '<button class="btn pri" data-a="sub" data-ck="Submit">Submit and update leave</button>') + '</div>' +
+      (lock ? '<div class="msg ok"><b>Submitted by ' + esc(PY.done.by) + '.</b> ' + PY.done.changed + (PY.done.changed === 1 ? ' leave record' : ' leave records') + ' updated and ' + PY.done.mails + (PY.done.mails === 1 ? ' note' : ' notes') + ' sent.' + (PY.done.failed && PY.done.failed.length ? ' <b>No email could be sent to ' + esc(PY.done.failed.join(', ')) + '.</b> They can see the note in the app.' : '') + ' To change anything, reopen the month: that gives the leave back first.</div>' : '<p class="sub">Check the days to deduct. Change a number where needed and write why; the employee sees that note. Nothing reaches the leave record until you submit.</p>') + '<div id="pyTot">' + pyTot() + '</div></div>';
+    h += '<div class="card"><h2 data-ck="Payroll table">Deductions and payable days</h2><p class="sub">Payable days = days in the month less leave without pay. Open "Note" to read exactly what the employee gets.</p><div class="tbl" style="max-height:none"><table class="pyt"><thead><tr><th>Employee</th><th class="n">Calculated</th><th class="n">Deduct (days)</th><th>Note to the employee</th><th class="n">From balance</th><th class="n">As LWP</th><th class="n">Balance before</th><th class="n">Balance after</th><th class="n">LWP total</th><th class="n">Payable days</th><th></th></tr></thead><tbody>' + PY.rows.map(function (r) { return '<tr data-id="' + esc(r.s.id) + '">' + pyCells(r, lock) + '</tr>'; }).join('') + '</tbody></table></div></div>';
+    return h;
+  }
+  function pyCells(r, lock) {
+    var s = r.s, x = r.x;
+    return '<td><button class="nmb" data-a="who" data-id="' + esc(s.id) + '">' + esc(s.name) + '</button></td><td class="n">' + s.total + '</td><td class="n' + (x.ded !== s.total ? ' chg' : '') + '">' + (lock ? '<b>' + x.ded + '</b>' : '<input type="number" min="0" max="31" step="0.25" class="dD" value="' + x.ded + '" aria-label="Days to deduct for ' + esc(s.name) + '">') + '</td><td>' + (lock ? esc(r.note) : '<input type="text" class="dN" maxlength="300" value="' + esc(r.note) + '" placeholder="' + (x.ded !== s.total ? 'Why was it changed?' : 'Optional') + '" aria-label="Note to ' + esc(s.name) + '">') + '</td>' + pyNums(r);
+  }
+  function pyNums(r) { var s = r.s, x = r.x; return '<td class="n">' + PYN(x.paid) + '</td><td class="n">' + PYN(x.lwp) + '</td><td class="n">' + s.bal + '</td><td class="n">' + x.after + '</td><td class="n">' + PYN(x.lwpAll) + '</td><td class="n big">' + x.payable + '</td><td><button class="btn sm" data-a="note" data-id="' + esc(s.id) + '">Note</button></td>'; }
+  function pyTot() {
+    var t = function (f) { return PayRules.r2(PY.rows.reduce(function (a, r) { return a + f(r); }, 0)); };
+    return '<div class="kpis">' + [[t(function (r) { return r.x.ded; }), 'Days deducted'], [t(function (r) { return r.x.paid; }), 'From leave balance'], [t(function (r) { return r.x.lwp; }), 'As leave without pay'], [PY.rows.filter(pyMail).length, 'Employees who get a note'], [PY.rows.filter(function (r) { return r.x.ded !== r.s.total; }).length, 'Changed by HR']].map(function (k) { return '<div class="kpi"><b>' + k[0] + '</b><span>' + k[1] + '</span></div>'; }).join('') + '</div>';
+  }
+  function pyMail(r) { return r.x.ded > 0 || r.s.total > 0 || !!r.note || r.s.days.some(function (d) { return d.typeFix; }); }
+  function pyNoteHtml(r) {
+    var s = r.s, x = r.x, ch = x.ded !== s.total;
+    return '<p>Dear ' + esc(s.name.split(' ')[0]) + ',</p><p>Your attendance for ' + esc(PY.label) + ' has been checked. ' + (x.ded ? '<b>' + pyDays(x.ded) + ' of leave ' + (x.ded <= 1 ? 'is' : 'are') + ' deducted.</b>' : '<b>No leave is deducted.</b>') + '</p>' + (r.lines.length ? '<ul>' + r.lines.map(function (l) { return '<li>' + esc(l.t) + (l.v != null ? ' <b>' + pyDays(l.v) + '</b>' : '') + '</li>'; }).join('') + '</ul>' : '') +
+      (ch ? '<p>Calculated: ' + pyDays(s.total) + '. Changed by HR to ' + pyDays(x.ded) + '.</p>' : '') + (r.note ? '<p>Note from HR: ' + esc(r.note) + '</p>' : '') +
+      (x.ded ? '<p>From your leave balance: ' + pyDays(x.paid) + ' (' + s.bal + ' before, ' + x.after + ' after).' + (x.lwp ? ' Leave without pay: ' + pyDays(x.lwp) + ', because the balance is used up.' : '') + '</p>' : '') + '<p>You can also see this in the app under Leave. If something is not right, please reply to this email.</p><p>Team QInsight</p>';
+  }
+  function pyNote(id) {
+    var r = pyRow(id), x = r.x;
+    pyBox('<div class="pyh"><h2 data-ck="Note to the employee">Note to ' + esc(r.s.name) + '</h2><button class="btn" data-a="shut">Close</button></div>' + (pyMail(r) ? '<p class="sub">Sent by email when you submit, and shown in the app under Leave.</p><div class="pymail">' + pyNoteHtml(r) + '</div>' : '<p>Nothing is deducted and there is no note, so no email is sent.</p>') +
+      (x.ded ? '<h3 data-ck="Leave record entry">New line in the leave record</h3><div class="tbl"><table class="no-tt"><thead><tr><th>Date</th><th>Entry</th><th class="n">From balance</th><th class="n">LWP</th><th class="n">Balance</th></tr></thead><tbody><tr><td>' + PY.res.last + ' ' + esc(PY.label) + '</td><td>Attendance deduction</td><td class="n">' + x.paid + '</td><td class="n">' + x.lwp + '</td><td class="n">' + x.after + '</td></tr></tbody></table></div>' : ''), true);
+  }
+  function pySubmit() {
+    var bad = PY.rows.filter(function (r) { return r.x.ded !== r.s.total && !r.note; });
+    if (bad.length) { msg('pyMsg', 'err', 'Please write a note for the changed deduction of ' + esc(bad.map(function (r) { return r.s.name; }).join(', ')) + '.'); $('pyMsg').scrollIntoView({ block: 'center' }); return; }
+    msg('pyMsg'); var n = PY.rows.filter(function (r) { return r.x.ded > 0; }).length, m = PY.rows.filter(pyMail).length, t = function (k) { return PayRules.r2(PY.rows.reduce(function (a, r) { return a + r.x[k]; }, 0)); };
+    pyBox('<h2>Submit ' + esc(PY.label) + '?</h2><p>This will:</p><ul><li>take ' + pyDays(t('paid')) + ' from leave balances and add ' + pyDays(t('lwp')) + ' of leave without pay, for ' + n + (n === 1 ? ' person' : ' people') + '</li><li>email ' + m + (m === 1 ? ' employee' : ' employees') + ' the calculation</li><li>lock the month</li></ul><div id="sMsg"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-a="subgo">Submit</button><button class="btn" data-a="x2">Download the Excel first</button><button class="btn" data-a="shut">Go back</button></div>', true);
+  }
+
+  // actions
+  function pyExcel(kind) {
+    var P = { res: PY.res, rows: PY.rows, cfg: PY.cfg, label: PY.label, grid: PY.grid, merges: PY.merges, wdr: PY.wdr, rules: pyRules(PY.cfg), submitted: !!PY.done };
+    try { Promise.resolve(saveBlob(kind === 1 ? PayXlsx.checker(P) : PayXlsx.payroll(P), (kind === 1 ? 'Late punch checker ' : 'Final payroll data ') + PY.label + '.xlsx')).catch(function (x) { msg('pyMsg', 'err', esc(x.message)); }); } catch (x) { msg('pyMsg', 'err', esc(x.message)); }
+  }
+  function pyAgain() { pyKeep(); pyRun(); var y = window.scrollY; pyDraw(); window.scrollTo(0, y); if (PYS.who) pyWho(); }
+  function pyAct(b) {
+    var a = b.dataset.a, k = b.dataset.k, id = b.dataset.id;
+    if (a === 'pick') $('pyIn').click();
+    else if (a === 'go3') { PYS.step = 3; pyDraw(); window.scrollTo(0, 0); }
+    else if (a === 'x1') pyExcel(1); else if (a === 'x2') pyExcel(2);
+    else if (a === 'map') { var v = $('pym-' + id).value; if (!v) return; PY.map[id] = v; pyAgain(); }
+    else if (a === 'ok') { PY.ok[k] = 1; pyAgain(); } else if (a === 'unok') { delete PY.ok[k]; pyAgain(); }
+    else if (a === 'who') { PYS.who = id; PYS.edit = null; pyWho(); } else if (a === 'shut') pyShut();
+    else if (a === 'fix') { PYS.who = k.split('|')[0]; PYS.edit = k; pyWho(); var c = $('eIn'); if (c) c.scrollIntoView({ block: 'center' }); } else if (a === 'fx') { PYS.edit = null; pyWho(); }
+    else if (a === 'unfix') { PY.over = {}; delete PY.fixes[k]; delete PY.ok[k]; PYS.edit = null; pyAgain(); }
+    else if (a === 'fsave') {
+      var i = t2m($('eIn').value), o = t2m($('eOut').value), why = $('eWhy').value.trim(), ty = $('eType').value;
+      if (!why) return msg('eMsg', 'err', 'Please write the reason.'); if (i != null && o != null && o <= i) return msg('eMsg', 'err', 'The out-time must be after the in-time.');
+      PY.over = {}; PY.fixes[k] = { inT: i, outT: o, type: ty, reason: why }; delete PY.ok[k]; PYS.edit = null; pyAgain();
+    }
+    else if (a === 'kadd') {
+      var F = id ? 'w' : 'k', w = id || $('kWho').value, type = $(F + 'Type').value, tm = type === 'wfh' ? null : t2m($(F + 'Time').value), nn = $(F + 'N').value === '' ? 0 : Number($(F + 'N').value), rs = $(F + 'Why').value.trim();
+      var e = !w ? 'Please choose the employee.' : nn % 1 || nn < 0 || nn > 31 ? 'The number must be a whole number from 1 to 31.' : type === 'wfh' && !nn ? 'Please enter the number of days.' : type !== 'wfh' && tm == null && !nn ? 'Please enter a time or a number of times.' : !rs ? 'Please write the reason.' : '';
+      if (e) return msg(F + 'Msg', 'err', e); PY.cons.push({ no: Date.now().toString(36) + PY.cons.length, id: w, type: type, time: tm, times: nn, reason: rs }); pyAgain();
+    }
+    else if (a === 'kdel') { PY.cons = PY.cons.filter(function (c) { return String(c.no) !== k; }); pyAgain(); }
+    else if (a === 'rsave') {
+      var c2 = Object.assign({}, PY.cfg); ['lateFrom', 'lateTo', 'halfAfter', 'lateAfterHalf', 'loneFrom', 'secondHalfIn', 'outBy'].forEach(function (f) { c2[f] = t2m($('r_' + f).value); }); ['blockSize', 'blockLeave', 'lateBlockSize', 'lateBlockLeave'].forEach(function (f) { c2[f] = $('r_' + f).value === '' ? NaN : Number($('r_' + f).value); });
+      c2.countLone = $('r_countLone').checked; c2.excluded = $('r_excluded').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+      var er = ['lateFrom', 'lateTo', 'halfAfter', 'lateAfterHalf', 'loneFrom', 'secondHalfIn', 'outBy'].some(function (f) { return c2[f] == null; }) ? 'Please fill in every time.' : PayRules.checkCfg(c2); if (er) return msg('rMsg2', 'err', er);
+      PY.cfg = c2; PYS.set = true; pyAgain(); msg('rMsg2', 'ok', 'Applied. The figures above are recalculated.');
+    }
+    else if (a === 'rreset') { PY.cfg = Object.assign({}, PayRules.DEF, { excluded: PY.cfg.excluded }); PYS.set = true; pyAgain(); }
+    else if (a === 'note') pyNote(id); else if (a === 'sub') pySubmit();
+    else if (a === 'subgo') {
+      b.disabled = true; clearTimeout(PYT); msg('sMsg', 'info', 'Submitting. Please keep this page open; sending the notes can take a minute.');
+      call('edPySubmit', { args: { month: PY.res.ym, rows: PY.rows.map(function (r) { return { id: r.s.id, calc: r.s.total, ded: r.x.ded, bal: r.s.bal, lwpLeave: r.s.lwpLeave, note: r.note, lines: r.lines, mail: pyMail(r) }; }), work: pyWork(), map: PY.map } }).then(function (r) {
+        if (r.stale) { var nm = []; Object.keys(r.stale).forEach(function (i) { PY.over[i] = r.stale[i]; nm.push(r.stale[i].name); }); pyShut(); pyRun(); pyDraw(); msg('pyMsg', 'err', 'Nothing is submitted yet. The leave record has changed for ' + esc(nm.join(', ')) + '. The table now shows the new balances. Please check it and submit again.'); window.scrollTo(0, 0); return; }
+        PY.done = r.done; PY.dirty = false; PYS.state = ''; pyShut(); pyDraw(); window.scrollTo(0, 0);
+      }).catch(function (x) { b.disabled = false; msg('sMsg', 'err', esc(x.message)); });
+    }
+    else if (a === 'reopen') call('edPyReopen', { args: { month: PY.res.ym } }).then(function () { PY.done = null; pyDraw(); msg('pyMsg', 'info', 'The month is open again and the leave has been given back.'); }).catch(function (x) { msg('pyMsg', 'err', esc(x.message)); });
+  }
+  $('tab-pay').onclick = function (ev) {
+    var b = ev.target.closest('button'); if (ev.target.id === 'pyV') return pyShut(); if (!b) return;
+    if (b.parentNode.id === 'pySteps') { PYS.step = +b.dataset.n; msg('pyMsg'); pyDraw(); return; }
+    if (b.parentNode.id === 'pyF') { PYS.f = b.dataset.v; [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); }); $('pyTab').innerHTML = pyTab(); return; }
+    if (b.dataset.a) pyAct(b);
+  };
+  $('tab-pay').addEventListener('input', function (ev) { if (ev.target.id === 'pyQ') { PYS.q = ev.target.value; $('pyTab').innerHTML = pyTab(); } });
+  $('tab-pay').addEventListener('change', function (ev) {
+    var t = ev.target, tr;
+    if (t.id === 'kType' || t.id === 'wType') { var F = t.id.charAt(0), wf = t.value === 'wfh'; show(F + 'TimeB', !wf); $(F + 'TimeL').textContent = t.value === 'early' ? 'Out from' : 'Late up to'; $(F + 'NL').textContent = wf ? 'Number of days' : 'Number of times'; $(F + 'N').placeholder = wf ? '' : 'All month'; $(F + 'Help').textContent = PYH[t.value]; }
+    if (t.classList.contains('dD') || t.classList.contains('dN')) {
+      tr = t.closest('tr'); var id = tr.dataset.id, r = pyRow(id), d = PY.dec[id] = PY.dec[id] || {};
+      if (t.classList.contains('dN')) { d.note = t.value.trim(); r.note = d.note; pyKeep(); $('pyTot').innerHTML = pyTot(); return; }
+      var v = Number(t.value); if (t.value === '' || !(v >= 0) || v > 31 || v * 4 % 1) { msg('pyMsg', 'err', 'Please enter days in steps of 0.25.'); t.value = r.x.ded; return; }
+      msg('pyMsg'); if (v === r.s.total) delete d.ded; else d.ded = v; r.x = PayRules.split(r.s, v); pyKeep();
+      t.parentNode.classList.toggle('chg', v !== r.s.total); tr.querySelector('.dN').placeholder = v !== r.s.total ? 'Why was it changed?' : 'Optional';
+      while (tr.cells.length > 4) tr.deleteCell(4); tr.insertAdjacentHTML('beforeend', pyNums(r)); $('pyTot').innerHTML = pyTot();
+    }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('pyV') && !$('ov')) pyShut(); });
   // ---------------- team ----------------
   function loadTeam() {
     return Promise.all([call('edTeam'), call('tkDesig').catch(function () { return { desig: {} }; })]).then(function (x) { var r = x[0]; S.desig = x[1].desig || {}; S.team = r.team; renderTeam(); fillMemberSelects(); lMembers(); }).catch(function (x) { msg('teamMsg', 'err', esc(x.message)); });
@@ -1083,6 +1333,7 @@ canvas{max-width:100%}
       h += '<div class="card"><h3 style="margin-top:0">' + esc(x.name) + ' · FY ' + esc(r.fy) + ' statement</h3><div class="tbl short"><table><thead><tr><th>Month</th><th class="n">Opening</th><th class="n">Credited</th><th class="n">Leave</th><th class="n">Comp-off</th><th class="n">LWP</th><th class="n">Paid out</th><th class="n">Closing</th></tr></thead><tbody>' +
         d.months.map(function (mo) { var p = mo.m.split('-'); return '<tr><td>' + MON[+p[1] - 1] + ' ' + p[0] + (mo.m > S.today.slice(0, 7) ? ' <span class="muted small">(planned)</span>' : '') + '</td><td class="n">' + lN(mo.open) + '</td><td class="n">' + lN(mo.credit) + '</td><td class="n">' + lN(mo.leave) + '</td><td class="n">' + lN(mo.comp) + '</td><td class="n">' + lN(mo.lwp) + '</td><td class="n">' + lN(mo.enc) + '</td><td class="n"><b>' + lN(mo.close) + '</b></td></tr>'; }).join('') +
         '</tbody></table></div>' +
+        (d.att && d.att.length ? '<h3>Attendance deductions</h3>' + d.att.map(function (n) { var p = n.m.split('-'); return '<div class="pyr"><div class="w"><b>' + MON[+p[1] - 1] + ' ' + p[0] + ': ' + (n.ded ? lN(n.ded) + (n.ded === 1 ? ' day' : ' days') + ' deducted' : 'nothing deducted') + '</b>' + (n.lwp ? ' (' + lN(n.paid) + ' from the balance, ' + lN(n.lwp) + ' LWP)' : '') + n.lines.map(function (l) { return '<div class="muted">' + esc(l.t) + (l.v != null ? ' <b>' + l.v + '</b>' : '') + '</div>'; }).join('') + (n.ded !== n.calc ? '<div class="muted">Calculated ' + n.calc + ', changed by HR.</div>' : '') + (n.note ? '<div>Note: ' + esc(n.note) + '</div>' : '') + '</div></div>'; }).join('') : '') +
         '<h3>Leave days</h3><div class="tbl short"><table><thead><tr><th>Date</th><th class="n">Leave</th><th class="n">Comp-off</th><th class="n">With pay</th><th class="n">LWP</th><th>From</th></tr></thead><tbody>' +
         (d.days.length ? d.days.map(function (y) { return '<tr' + (y.future ? ' class="muted"' : '') + '><td>' + esc(y.d) + (y.future ? ' (planned)' : '') + '</td><td class="n">' + (y.leave || '') + '</td><td class="n">' + (y.comp || '') + '</td><td class="n">' + (y.paid || '') + '</td><td class="n"' + (y.lwp ? ' style="color:var(--red);font-weight:700"' : '') + '>' + (y.lwp || '') + '</td><td class="small">' + esc(y.src) + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="muted">No leave in this year.</td></tr>') + '</tbody></table></div>' +
         '<h3>Applications</h3><div class="tbl short"><table><thead><tr><th>No</th><th>Dates</th><th class="n">Days</th><th>Status</th><th>Counted as</th><th>Reason</th><th>Decided</th></tr></thead><tbody>' +

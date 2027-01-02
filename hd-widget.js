@@ -10,7 +10,7 @@
     ['QL', 'Leave & comp-off'], ['QL-1', 'Apply for leave'], ['QL-2', 'Leave approvals'], ['QL-3', 'Leave balances'],
     ['QC', 'Claims'], ['QC-1', 'Advances'], ['QC-2', 'Monthly conveyance & out-of-pocket'], ['QC-3', 'Outstation'], ['QC-4', 'Accounts portal (with invoice requests)'],
     ['QA', 'Admin / HR portal'], ['QA-1', 'Team members'], ['QA-2', 'Fill in a day'], ['QA-3', 'Reports'],
-    ['QA-4', 'Holidays, certifications & designations'],
+    ['QA-4', 'Holidays, certifications & designations'], ['QA-5', 'Punch check and payroll'],
     ['QN', 'Notifications / emails'], ['QX', 'Common (Home page, speed, look, links, icons)'],
     ['HD', 'HelpDesk'], ['HD-1', 'Tickets, CRs & conversations'], ['HD-2', 'Logs & errors'], ['HD-3', 'Access management'], ['HD-4', 'Analytics & targets'], ['HD-5', 'Library & guide'],
     ['LD', 'Leadership dashboard'],
