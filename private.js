@@ -26,11 +26,11 @@ window.QTSPrivate = (function () {
   /** label ties a locked text to its person and day, so that rows cannot be swapped. */
   function seal(key, label, obj) {
     var iv = crypto.getRandomValues(new Uint8Array(12));
-    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, additionalData: enc(label) }, key, enc(JSON.stringify(obj))).then(function (c) { return b64(iv) + '.' + b64(c); });
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, additionalData: enc(label) }, key, enc(JSON.stringify(obj))).then(function (c) { return 'v1.' + b64(iv) + '.' + b64(c); });
   }
   function open(key, label, box) {
     var p = String(box).split('.');
-    return Promise.resolve().then(function () { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(p[0]), additionalData: enc(label) }, key, un(p[1])); }).then(function (b) { return JSON.parse(new TextDecoder().decode(b)); });
+    return Promise.resolve().then(function () { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(p[1]), additionalData: enc(label) }, key, un(p[2])); }).then(function (b) { return JSON.parse(new TextDecoder().decode(b)); });
   }
 
   // ---------- the key on this device ----------
