@@ -72,6 +72,7 @@
   var DN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function pretty(s, short) { if (!s) return ''; var p = s.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); return (short ? DN[d.getUTCDay()].slice(0, 3) : DN[d.getUTCDay()]) + ', ' + (+p[2]) + ' ' + MN[+p[1] - 1] + ' ' + p[0]; }
+  function co(n) { return n + ' comp-off' + (n === 1 ? '' : 's'); }
   function stCls(s) { return /pending/i.test(s) ? 'st-p' : /approved|used/i.test(s) ? 'st-d' : /reject/i.test(s) ? 'st-r' : 'st-a'; }
   function api(action, extra) {
     if (!API) return Promise.reject(new Error('This page is not configured (config.js).'));
@@ -88,11 +89,11 @@
       '<div class="muted">' + esc(V.dept) + ' · request ' + esc(q.no) + ' · sent ' + esc(String(q.requested).slice(0, 16)) + '</div>' +
       '<table class="kv" style="margin-top:10px"><tr><td>Day worked</td><td>' + esc(pretty(q.worked)) + '</td></tr><tr><td>Why it qualifies</td><td>' + esc(q.reason) + '</td></tr>' +
       '<tr><td>Hours logged that day</td><td>' + esc(d ? d.hours : q.hours) + ' h <span class="muted">(' + V.minHours + ' h or more needed)</span></td></tr>' +
-      '<tr><td>If approved</td><td>1 comp-off day, usable until ' + esc(pretty(addDays(q.worked, V.expiryDays))) + '</td></tr>' +
+      '<tr><td>If approved</td><td>' + co(q.days || 1) + ', usable until ' + esc(pretty(addDays(q.worked, V.expiryDays))) + '</td></tr>' +
       '<tr><td>Current comp-off balance</td><td>' + esc(V.balance) + ' day' + (V.balance === 1 ? '' : 's') + '</td></tr></table></div>';
     if (q.status === 'Withdrawn') h += '<div class="banner warn">' + esc(V.name.split(' ')[0]) + ' withdrew this request. Nothing to decide.</div>';
     else if (q.status === 'Rejected') h += '<div class="banner err">Rejected on ' + esc(String(q.decided).slice(0, 10)) + (q.note ? ': “' + esc(q.note) + '”' : '') + '</div>';
-    else if (q.status !== 'Pending') h += '<div class="banner ok">Approved on ' + esc(String(q.decided).slice(0, 10)) + (q.note ? ': “' + esc(q.note) + '”' : '') + '. Usable until ' + esc(pretty(q.expires)) + '.</div>';
+    else if (q.status !== 'Pending') h += '<div class="banner ok">Approved on ' + esc(String(q.decided).slice(0, 10)) + (q.note ? ': “' + esc(q.note) + '”' : '') + '. ' + (q.days > 1 ? co(q.days) + ', usable until ' : 'Usable until ') + esc(pretty(q.expires)) + '.</div>';
     if (d) {
       h += '<div class="card"><h3>What was logged on ' + esc(pretty(q.worked, true)) + '</h3><div class="muted">' + esc(d.half ? d.workType + ' + half ' + d.type.toLowerCase() : d.type) + (d.invoiceable ? ' · invoiceable: ' + esc(d.invoiceable) : '') + '</div>' +
         '<ul class="units">' + (d.units || []).map(function (u) { return '<li><span class="tm">' + esc(u.start) + '–' + esc(u.end) + '</span> ' + esc(u.text).replace(/\n/g, '<br>') + '</li>'; }).join('') + '</ul>' +
@@ -103,7 +104,7 @@
     if (V.history && V.history.length) h += '<div class="card"><h3>Recent comp-offs</h3>' + V.history.map(function (x) {
       return '<div class="hl"><span>' + esc(pretty(x.worked, true)) + ' · ' + esc(x.reason) + '</span><span><span class="st ' + stCls(x.status) + '">' + esc(x.status) + '</span></span></div>'; }).join('') + '</div>';
     if (q.status === 'Pending') h += '<div class="card act"><h3>Your decision</h3><label class="f"><span>Note to ' + esc(V.name.split(' ')[0]) + ' (needed if you reject)</span><textarea id="note" maxlength="500"></textarea></label>' +
-      '<div class="btns"><button type="button" class="approve" id="ap">Approve</button><button type="button" class="reject" id="rj">Reject</button></div>' +
+      '<div class="btns"><button type="button" class="approve" id="ap">Approve' + (q.days > 1 ? ' ' + co(q.days) : '') + '</button><button type="button" class="reject" id="rj">Reject</button></div>' +
       '<p class="muted" style="margin:10px 0 0">' + esc(V.name.split(' ')[0]) + ' and HR get an email with your decision.</p></div>';
     main.innerHTML = h;
     var ap = document.getElementById('ap'), rj = document.getElementById('rj');

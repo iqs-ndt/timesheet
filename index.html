@@ -1427,6 +1427,13 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
   function coLegacy(d) { return d < coCfg().start; }   // before the comp-off go-live: picking a comp-off is optional
   function coData() { return S.co || { items: [], balance: 0, pending: 0 }; }
   function coReason(d) { var hol = cfg().holidays || {}; return hol[d] ? 'Holiday: ' + hol[d] : (wday(d) === 0 ? 'Sunday' : ''); }
+  // what a day earns (same rule as coEarn_ on the server): Sunday / holiday 8+ h = 1, 16+ h = 2; normal working day 16+ h = 1
+  function coLong() { return coCfg().longHours || 16; }
+  function coEarn(d, hrs) { return hrs == null ? 0 : coReason(d) ? (hrs >= coLong() ? 2 : hrs >= coCfg().minHours ? 1 : 0) : hrs >= coLong() ? 1 : 0; }
+  // comp-offs of that day not claimed yet (a day claimed as 1 before the 16 h rule can claim the second one)
+  function coRest(d, n) { coData().items.forEach(function (x) { if (x.worked === d && x.status !== 'Withdrawn') n = x.status === 'Rejected' ? -99 : n - (x.days || 1); }); return Math.max(0, n); }
+  function coLateFor(d) { return (coData().late || []).filter(function (x) { return x.d === d; })[0] || null; }
+  function coWord(n) { return n + ' comp-off' + (n === 1 ? '' : 's'); }
   function coItemFor(d) { return coData().items.filter(function (x) { return x.worked === d && x.status !== 'Withdrawn'; })[0] || null; }
   function coNeeded(e) { return normType(e.type) === 'Comp Off' && cur >= (coCfg().open || coCfg().start); }
   function coAvail(d, units) {
@@ -1460,8 +1467,8 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
       '</select><small>You have <b>' + dayWord(D.balance) + '</b> of comp-off. This ' + (units === 1 ? 'full day' : 'half day') + ' is settled as soon as you submit; your manager and HR get an FYI email.</small></div>';
   }
   function coStatusLine(x) {
-    if (x.status === 'Pending') return 'Waiting for your manager';
-    if (x.status === 'Approved') return (x.usedDays ? 'Used ' + dayWord(x.usedDays) + ' · ' : '') + dayWord(x.left) + ' left · use by ' + pretty(x.expires, true);
+    if (x.status === 'Pending') return (x.days > 1 ? coWord(x.days) + ' · ' : '') + 'Waiting for your manager';
+    if (x.status === 'Approved') return (x.days > 1 ? 'Earned ' + dayWord(x.days) + ' · ' : '') + (x.usedDays ? 'Used ' + dayWord(x.usedDays) + ' · ' : '') + dayWord(x.left) + ' left · use by ' + pretty(x.expires, true);
     if (x.status === 'Used') return 'Fully used' + coUsedDays(x);
     if (x.status === 'Expired') return 'Expired on ' + pretty(x.expires, true) + (x.usedDays ? ' · used ' + dayWord(x.usedDays) : '');
     if (x.status === 'Rejected') return 'Not approved' + (x.note ? ': ' + x.note : '');
@@ -1472,7 +1479,7 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
   function coClaim(d) {
     if (!navigator.onLine) return toast('You are offline. Claim the comp-off when you are connected.');
     if (coBusy) return; coBusy = true; renderCoCard(); if (tab === 'co') renderCo();
-    api('coClaim', { date: d }).then(function (r) { S.co = r.compOff; persist(); toast('Comp-off request ' + r.no + ' sent to your manager.'); })
+    api('coClaim', { date: d }).then(function (r) { S.co = r.compOff; persist(); toast('Comp-off request ' + r.no + (r.days > 1 ? ' for ' + coWord(r.days) : '') + ' sent to your manager.'); })
       .catch(function (e) { toast(e.network ? 'Could not reach the server. Try again.' : e.message); })
       .then(function () { coBusy = false; if (tab === 'co') renderCo(); else renderCoCard(); });
   }
@@ -1493,17 +1500,19 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
   }
   function renderCoCard() {
     var el = $('coCard'); if (!el) return;
-    var d = cur, why = coReason(d), it = coItemFor(d), min = coCfg().minHours, e = entry(d);
-    if (!why || (S.profile && S.profile.priv) || (!it && e && isOff(e.type) && !e.half)) { el.hidden = true; return; }
-    var hrs = dayHours(d), h;
+    var d = cur, why = coReason(d), it = coItemFor(d), min = coCfg().minHours, e = entry(d), hrs = dayHours(d), n = coRest(d, coEarn(d, hrs)), open = d >= addDays(today(), -cfg().editWindowDays) || !!coLateFor(d);
+    if ((!why && !it && !n) || (S.profile && S.profile.priv) || (!it && e && isOff(e.type) && !e.half)) { el.hidden = true; return; }
+    var h;
     if (it) {
       h = '<div class="t">🔁 <b>Comp-off ' + esc(it.no) + '</b> ' + coBadge(it) + '<small>' + esc(coStatusLine(it)) + '</small></div>' +
-        (it.status === 'Pending' ? '<button type="button" class="cobtn alt" data-cow="' + esc(it.no) + '"' + (coBusy ? ' disabled' : '') + '>Withdraw</button>' : '');
-    } else if (hrs != null && hrs >= min && d >= addDays(today(), -cfg().editWindowDays)) {
-      h = '<div class="t">🔁 <b>' + esc(why) + ' · ' + (Math.round(hrs * 100) / 100) + ' h worked</b><small>This day earns 1 comp-off. Claim it and your manager gets an approval request.</small></div>' +
-        '<button type="button" class="cobtn" data-coc="' + d + '"' + (coBusy ? ' disabled' : '') + '>' + (coBusy ? 'Sending…' : 'Claim comp-off') + '</button>';
+        (it.status === 'Pending' ? '<button type="button" class="cobtn alt" data-cow="' + esc(it.no) + '"' + (coBusy ? ' disabled' : '') + '>Withdraw</button>' : '') +
+        (n && open ? '<button type="button" class="cobtn" data-coc="' + d + '"' + (coBusy ? ' disabled' : '') + '>' + (coBusy ? 'Sending…' : 'Claim ' + n + ' more') + '</button><small style="flex-basis:100%">You worked ' + coLong() + ' hours or more, so this day earns 2.</small>' : '');
+    } else if (n && open) {
+      h = '<div class="t">🔁 <b>' + esc(why || 'Normal working day') + ' · ' + (Math.round(hrs * 100) / 100) + ' h worked</b><small>' + (n > 1 ? 'You worked ' + coLong() + ' hours or more, so this day earns ' + coWord(n) + '. Claim them' : (why ? '' : 'You worked ' + coLong() + ' hours or more, so this day earns 1 comp-off. ') + (why ? 'This day earns 1 comp-off. ' : '') + 'Claim it') + ' and your manager gets an approval request.</small></div>' +
+        '<button type="button" class="cobtn" data-coc="' + d + '"' + (coBusy ? ' disabled' : '') + '>' + (coBusy ? 'Sending…' : n > 1 ? 'Claim ' + coWord(n) : 'Claim comp-off') + '</button>';
+    } else if (!why) { el.hidden = true; return;
     } else {
-      h = '<div class="t">🔁 <b>' + esc(why) + '</b><small>' + (hrs != null ? 'You logged ' + (Math.round(hrs * 100) / 100) + ' h. A comp-off needs ' + min + ' h or more on this day.' : 'Log ' + min + ' h or more and submit, then you can claim a comp-off for this day.') + '</small></div>';
+      h = '<div class="t">🔁 <b>' + esc(why) + '</b><small>' + (hrs != null ? 'You logged ' + (Math.round(hrs * 100) / 100) + ' h. A comp-off needs ' + min + ' h or more on this day; ' + coLong() + ' h or more earns 2.' : 'Log ' + min + ' h or more and submit, then you can claim a comp-off for this day.') + '</small></div>';
     }
     el.innerHTML = h; el.hidden = false;
     var b = el.querySelector('[data-coc]'); if (b) b.onclick = function () { coClaim(b.dataset.coc); };
@@ -1649,24 +1658,24 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
     // days that can still be claimed
     var claimable = [];
     for (var k = 0; k <= cfg().editWindowDays; k++) {
-      var d = addDays(today(), -k), why = coReason(d); if (!why || coItemFor(d)) continue;
-      var hrs = dayHours(d); if (hrs != null && hrs >= min) claimable.push({ d: d, why: why, hrs: hrs });
+      var d = addDays(today(), -k), why = coReason(d); 
+      var hrs = dayHours(d), n = coRest(d, coEarn(d, hrs)); if (n) claimable.push({ d: d, why: why || 'Normal working day', hrs: hrs, days: n });
     }
     // older days that HR filled in recently: the server lists them (claimable for 30 days after HR entered them)
-    (D.late || []).forEach(function (x) { if (!coItemFor(x.d) && !claimable.some(function (c) { return c.d === x.d; })) claimable.push({ d: x.d, why: x.why, hrs: x.hrs }); });
+    (D.late || []).forEach(function (x) { if (coRest(x.d, 9) && !claimable.some(function (c) { return c.d === x.d; })) claimable.push({ d: x.d, why: x.why, hrs: x.hrs, days: x.days }); });
     var h = lvHtml();
     if (claimable.length) h += '<div class="co-sec">Days you can claim</div><div class="card co-list">' + claimable.map(function (c) {
-      return '<div class="co-row"><div class="s"><b>' + esc(pretty(c.d, true)) + '</b>' + esc(c.why) + ' · ' + (Math.round(c.hrs * 100) / 100) + ' h worked</div><button type="button" class="cobtn" data-coc="' + c.d + '"' + (coBusy ? ' disabled' : '') + '>Claim</button></div>'; }).join('') + '</div>';
+      return '<div class="co-row"><div class="s"><b>' + esc(pretty(c.d, true)) + '</b>' + esc(c.why) + ' · ' + (Math.round(c.hrs * 100) / 100) + ' h worked · earns ' + coWord(c.days || 1) + '</div><button type="button" class="cobtn" data-coc="' + c.d + '"' + (coBusy ? ' disabled' : '') + '>Claim' + (c.days > 1 ? ' ' + c.days : '') + '</button></div>'; }).join('') + '</div>';
     var shown = D.items.filter(function (x) { return x.status !== 'Withdrawn'; });
     h += '<div class="co-sec">My comp-offs</div><div class="card co-list">' + (shown.length ? shown.map(function (x) {
       return '<div class="co-row"><div class="s"><b>' + esc(pretty(x.worked, true)) + ' · ' + esc(x.reason.replace(/^Holiday: /, '')) + '</b>' + esc(x.no + ' · ' + coStatusLine(x)) + (x.status === 'Approved' && x.usedDays ? esc(coUsedDays(x)) : '') + '</div>' + coBadge(x) +
         (x.status === 'Pending' ? '<button type="button" class="cobtn alt" data-cow="' + esc(x.no) + '">Withdraw</button>' : '') + '</div>'; }).join('')
-      : '<div class="co-empty">No comp-offs yet. When you work ' + min + ' h or more on a Sunday or a holiday, submit the day and claim it here or on that day’s log.</div>') + '</div>';
+      : '<div class="co-empty">No comp-offs yet. When you work ' + min + ' h or more on a Sunday or a holiday, or ' + coLong() + ' h or more on a normal working day, submit the day and claim it here or on that day’s log.</div>') + '</div>';
     $('coBody').innerHTML = h;
     lvBind();
     Array.prototype.forEach.call($('coBody').querySelectorAll('[data-coc]'), function (b) { b.onclick = function () { coClaim(b.dataset.coc); }; });
     Array.prototype.forEach.call($('coBody').querySelectorAll('[data-cow]'), function (b) { b.onclick = function () { coWithdraw(b.dataset.cow); }; });
-    $('coRules').innerHTML = 'Leave: <b>' + fmtD(lvPol().monthly) + ' days</b> are credited on the 1st of every month and unused leave adds up. On 31 March anything above <b>' + lvPol().cap + ' days</b> is paid out and the balance goes back to ' + lvPol().cap + '. Approved leave uses your comp-offs first (the ones expiring soonest), then the leave balance; days beyond both are leave without pay (LWP). Sundays and holidays inside a leave are not counted.<br><br>Comp-off: work <b>' + min + ' h or more</b> on a Sunday or a holiday to earn <b>1 comp-off</b>. Your manager approves it (HR is copied). Use it within <b>' + exp + ' days</b> of the day worked, as a full day or two half days: on the day off, choose <b>Leave / Comp-Off → Comp-Off</b> and pick which comp-off to use.';
+    $('coRules').innerHTML = 'Leave: <b>' + fmtD(lvPol().monthly) + ' days</b> are credited on the 1st of every month and unused leave adds up. On 31 March anything above <b>' + lvPol().cap + ' days</b> is paid out and the balance goes back to ' + lvPol().cap + '. Approved leave uses your comp-offs first (the ones expiring soonest), then the leave balance; days beyond both are leave without pay (LWP). Sundays and holidays inside a leave are not counted.<br><br>Comp-off: work <b>' + min + ' h or more</b> on a Sunday or a holiday to earn <b>1 comp-off</b>, or <b>' + coLong() + ' h or more</b> to earn <b>2</b>. On a normal working day, <b>' + coLong() + ' h or more</b> earns <b>1</b>. Your manager approves it (HR is copied). Use it within <b>' + exp + ' days</b> of the day worked, as a full day or two half days: on the day off, choose <b>Leave / Comp-Off → Comp-Off</b> and pick which comp-off to use.';
   }
 
   var toastTimer;
