@@ -1396,13 +1396,31 @@ select[data-ltre]{min-width:160px}
   function ltDays(n) { return lN(n) + (lN(n) === 1 ? ' day' : ' days'); }
   function ltMlLow() { var m = LTD.filter(function (t) { return t.id === 'ML'; })[0]; return m && m.on && (+m.days < 182 || !m.cal); }
   function ltCount(x) { var p = []; if (x.own) p.push(ltDays(x.own) + ' from its own allowance'); if (x.coDays) p.push(lN(x.coDays) + ' comp-off'); if (x.paid) p.push(ltDays(x.paid) + ' from leave balance'); if (x.lwp) p.push(lN(x.lwp) + ' LWP'); return p.join(' + '); }
+  /** Maternity and paternity days need approval from two people; the server checks it too. */
+  function ltQuota(L) { return L.filter(function (x) { return (x.id === 'ML' || x.id === 'PT') && x.on; }).map(function (x) { return [x.id, +x.days, !!x.cal].join(); }); }
+  function ltOk(L) { var ok = ltT().ok.map(function (x) { return [x.id, +x.days, !!x.cal].join(); }); return ltQuota(L).every(function (x) { return ok.indexOf(x) >= 0; }); }
+  function ltWait() { var q = ltT().req; return !!q && q.st === 'wait'; }
+  function ltSame() { var q = ltT().req; return ltWait() && ltQuota(LTD).join('|') === ltQuota(q.v.map(function (x) { return { id: x.id, days: x.days, cal: x.cal, on: true }; })).join('|'); }
+  function ltCanSave() { return ltDirty() || (!ltOk(LTD) && !ltWait()); }
+  function ltSaveTxt() { return ltOk(LTD) || ltSame() ? 'Save' : 'Save and send for approval'; }
+  function ltCanLive() { return !ltDirty() && !ltWait() && ltOk(LTD) && !ltT().types.some(function (x) { return x.own && x.on && !x.days; }); }
+  function ltDaysTxt(x) { return ltDays(x.days) + ', Sundays and holidays ' + (x.cal ? 'counted' : 'not counted'); }
+  function ltReqCard() {
+    var t = ltT(), q = t.req, h = '<div class="card" id="ltAp"><h2>Management approval of maternity and paternity days</h2>';
+    if (!q) return h + '<p class="sub" style="margin:0">Not sent yet. When you save the days, Diwakar Joshi and Mugdha Joshi each get an email to approve them. The leave types can be made live only after both have approved.</p></div>';
+    var no = q.people.filter(function (p) { return p.s === 'Rejected'; })[0];
+    h += '<p class="sub">' + esc(q.no) + ', sent by ' + esc(q.by) + ' on ' + esc(q.on) + '</p><div class="tbl"><table><tbody>' + q.v.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td><b>' + esc(ltDaysTxt(x)) + '</b></td></tr>'; }).join('') +
+      q.people.map(function (p) { return '<tr><td>' + esc(p.name) + '</td><td><b>' + (p.s === 'Approved' ? 'Approved' : p.s === 'Rejected' ? 'Not approved' : q.st === 'wait' ? 'Waiting' : 'Not decided') + '</b>' + (p.on ? ' <span class="muted">' + esc(p.on) + '</span>' : '') + (p.note ? '<div class="small muted">' + esc(p.note) + '</div>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    return h + (q.st === 'ok' ? '<div class="msg ok">Both have approved. ' + (t.live ? 'These days are in force.' : 'You can make the leave types live.') + '</div>' : q.st === 'no' ? '<div class="msg err">' + esc(no ? no.name : 'Management') + ' did not approve these days. Change them below and save, and both are asked again.' + (t.live ? ' Until then the days approved earlier stay in force.' : '') + '</div>' : '<div class="msg warn">Waiting for approval. ' + (t.live ? 'Until both approve, the days approved earlier stay in force.' : 'The types cannot be made live yet.') + '</div>') + '</div>';
+  }
   function ltCard() {
     var t = ltT(); if (!t) return ''; if (!LTD) LTD = ltCopy(t.types);
     var d = ltDirty(), own = t.types.filter(function (x) { return x.own && x.on; }), need = own.filter(function (x) { return !x.days; });
-    var h = '<div id="ltTop" class="card ltsw' + (t.live ? ' live' : '') + '"><div class="pyh"><h2>Leave types are ' + (t.live ? 'live' : 'switched off') + '</h2>' + (LTA ? '' : '<button class="btn' + (t.live ? '' : ' pri') + '" data-lt="ask"' + (d || (!t.live && need.length) ? ' disabled' : '') + '>' + (t.live ? 'Switch off' : 'Make live') + '</button>') + '</div>' +
-      '<p class="sub">' + (t.live ? 'They apply to leave from 1 January 2027. If you switch them off, applications already sent keep their type.' : 'Employees see the leave form as it was. Set the types below, save, then make them live when you are ready. They will apply from 1 January 2027.' + (need.length ? ' <b>First enter and save the allowed days for ' + need.map(function (x) { return esc(x.name); }).join(' and ') + '.</b>' : '')) + '</p>' +
+    var h = '<div id="ltTop" class="card ltsw' + (t.live ? ' live' : '') + '"><div class="pyh"><h2>Leave types are ' + (t.live ? 'live' : 'switched off') + '</h2>' + (LTA ? '' : '<button class="btn' + (t.live ? '' : ' pri') + '" data-lt="ask"' + ((t.live ? d : !ltCanLive()) ? ' disabled' : '') + '>' + (t.live ? 'Switch off' : 'Make live') + '</button>') + '</div>' +
+      '<p class="sub">' + (t.live ? 'They apply to leave from 1 January 2027. If you switch them off, applications already sent keep their type.' : 'Employees see the leave form as it was. Set the types below and save. Once management has approved the maternity and paternity days, make the types live when you are ready. They will apply from 1 January 2027.' + (need.length ? ' <b>First enter and save the allowed days for ' + need.map(function (x) { return esc(x.name); }).join(' and ') + '.</b>' : '')) + '</p>' +
       (LTA ? '<div class="msg warn">' + (t.live ? '<b>Switch the leave types off?</b> New applications will have no type.' : '<b>Make the leave types live for all employees?</b> ' + own.map(function (x) { return esc(x.name) + ': ' + ltDays(x.days); }).join(', ') + '. Leave taken since 1 January 2027 is shown as Personal Leave, and you can change it below.') + '</div><div class="row"><button class="btn pri fit" data-lt="go">' + (t.live ? 'Yes, switch off' : 'Yes, make live') + '</button><button class="btn fit" data-lt="no">Not now</button></div>' : '') +
       (t.log.length ? '<p class="muted small" style="margin:6px 0 0">Last change: ' + esc(t.log[0].what) + ' · ' + esc(t.log[0].by) + ' · ' + esc(t.log[0].on) + '</p>' : '') + '<div id="ltSwMsg"></div></div>';
+    h += ltReqCard();
     h += '<div class="card"><h2>Leave types and allowed days</h2><div class="lth"><b>Leave type</b><b>Days come from</b><b>Days allowed in 12 months</b><b>Sundays and holidays</b><b></b></div>';
     LTD.forEach(function (x, i) {
       var fix = /^(PL|SL|ML|PT)$/.test(x.id), sel = function (f, on, a, b) { return '<select id="lt-' + f + i + '" data-ltf="' + f + '" data-i="' + i + '"><option value="1"' + (on ? ' selected' : '') + '>' + a + '</option><option value=""' + (on ? '' : ' selected') + '>' + b + '</option></select>'; };
@@ -1413,7 +1431,7 @@ select[data-ltre]{min-width:160px}
         '<div class="lta"><label class="chk"><input type="checkbox" data-ltf="on" data-i="' + i + '"' + (x.on ? ' checked' : '') + '> Offer</label>' + (fix || t.used[x.id] ? '' : '<button class="btn sm warn" data-ltrm="' + i + '">Remove</button>') + '</div>' +
         (x.id === 'ML' ? '<div class="msg warn w' + (ltMlLow() ? '' : ' hidden') + '" id="ltMl">The law gives 26 weeks (182 days, Sundays included) for the first two children. Please check with your labour law adviser before allowing less.</div>' : '') + '</div>';
     });
-    h += '<div id="ltMsg">' + LTM + '</div><div class="row" style="margin-top:10px"><button class="btn pri fit" id="ltSave" data-lt="save"' + (d ? '' : ' disabled') + '>Save</button><button class="btn fit" data-lt="add">+ Add a leave type</button></div><p class="muted small" style="margin:8px 0 0">A changed limit applies to new applications. Leave already approved stays as it is.</p></div>';
+    h += '<div id="ltMsg">' + LTM + '</div><div class="row" style="margin-top:10px"><button class="btn pri fit" id="ltSave" data-lt="save"' + (ltCanSave() ? '' : ' disabled') + '>' + ltSaveTxt() + '</button><button class="btn fit" data-lt="add">+ Add a leave type</button></div><p class="muted small" style="margin:8px 0 0">A change to the maternity or paternity days needs both approvals again. Other changes apply as soon as you save. A changed limit applies to new applications. Leave already approved stays as it is.</p></div>';
     return h;
   }
   function ltSince() {
@@ -1426,7 +1444,7 @@ select[data-ltre]{min-width:160px}
   $('lOut').addEventListener('input', function (ev) {
     var x = ev.target, f = x.dataset.ltf; if (f !== 'name' && f !== 'days') return;
     LTD[+x.dataset.i][f] = f === 'days' ? (x.value === '' ? 0 : +x.value) : x.value; LTA = false;
-    $('ltSave').disabled = !ltDirty(); $('ltMl').classList.toggle('hidden', !ltMlLow()); var b = $('lOut').querySelector('[data-lt="ask"]'); if (b) b.disabled = ltDirty();
+    $('ltSave').disabled = !ltCanSave(); $('ltSave').textContent = ltSaveTxt(); $('ltMl').classList.toggle('hidden', !ltMlLow()); var b = $('lOut').querySelector('[data-lt="ask"]'); if (b) b.disabled = ltT().live ? ltDirty() : !ltCanLive();
   });
   $('lOut').addEventListener('change', function (ev) {
     var x = ev.target, f = x.dataset.ltf;
@@ -1444,7 +1462,7 @@ select[data-ltre]{min-width:160px}
     if (a === 'ask' || a === 'no') { LTA = a === 'ask'; return ltDraw(); }
     if (a === 'add') { LTD.push({ id: 'new' + Date.now(), name: '', own: true, days: 0, cal: false, on: true }); LTM = ''; LTA = false; ltDraw(); $('lt-name' + (LTD.length - 1)).focus(); return; }
     b.disabled = true;
-    if (a === 'save') { msg('ltMsg', 'info', 'Saving…'); call('edLvTypes', { args: { types: LTD } }).then(function (r) { LTD = null; LTM = '<div class="msg ok">Saved.' + (r.live ? ' New applications follow these settings.' : ' Nothing changes for employees until you make the types live.') + '</div>'; return runLeave(); }).catch(function (e) { b.disabled = false; msg('ltMsg', 'err', esc(e.message)); }); }
+    if (a === 'save') { msg('ltMsg', 'info', 'Saving…'); call('edLvTypes', { args: { types: LTD } }).then(function (r) { LTD = null; LTM = '<div class="msg ok">Saved.' + (r.asked ? ' Diwakar Joshi and Mugdha Joshi have been asked by email to approve the maternity and paternity days.' : '') + (r.live ? r.waiting ? '' : ' New applications follow these settings.' : ' Nothing changes for employees until you make the types live.') + '</div>'; return runLeave(); }).catch(function (e) { b.disabled = false; msg('ltMsg', 'err', esc(e.message)); }); }
     if (a === 'go') call('edLvLive', { args: { on: !ltT().live } }).then(function () { LTA = false; LTM = LTR = ''; return runLeave(); }).catch(function (e) { b.disabled = false; msg('ltSwMsg', 'err', esc(e.message)); });
   });
   $('lTypes').onclick = function () { var c = $('ltTop'); if (c) { var hd = document.querySelector('header'); window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - (hd ? hd.offsetHeight : 0) - 60); } };

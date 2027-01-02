@@ -131,6 +131,33 @@
     }).catch(function (e) { alertMsg(e.message); Array.prototype.forEach.call(document.querySelectorAll('.btns button'), function (b) { b.disabled = false; }); });
   }
   function alertMsg(m) { var b = document.getElementById('errb'); if (!b) { b = document.createElement('div'); b.id = 'errb'; b.className = 'banner err'; main.insertBefore(b, main.firstChild); } b.textContent = m; window.scrollTo(0, 0); }
+  // ----- approval of the maternity and paternity days (leave.html?q=KEY), for the two people who approve them -----
+  function quotaPage() {
+    var v = null, tl = document.getElementById('ttl'); tl.textContent = 'Leave days approval'; document.title = 'QInsight · Leave days approval';
+    function txt(x) { return dw(x.days) + ', Sundays and holidays ' + (x.cal ? 'counted' : 'not counted'); }
+    function show(msg) {
+      var me = v.people.filter(function (p) { return p.id === v.me; })[0], o = v.people.filter(function (p) { return p.id !== v.me; })[0], h = '';
+      document.getElementById('sub').textContent = v.no + ' · ' + me.name;
+      if (msg) h += '<div class="banner ok">' + msg + '</div>';
+      h += '<div class="card"><h2>Maternity and paternity leave days</h2><div class="muted">Allowed in any 12 months. They need approval from you and from ' + esc(o.name) + '.</div><table class="kv" style="margin-top:10px">' + v.v.map(function (x) {
+        var w = v.before.filter(function (y) { return y.id === x.id; })[0]; return '<tr><td>' + esc(x.name) + '</td><td>' + esc(txt(x)) + (w && txt(w) !== txt(x) ? '<div class="muted" style="font-weight:400">Before: ' + esc(txt(w)) + '</div>' : '') + '</td></tr>'; }).join('') +
+        '<tr><td>Paid from</td><td>Their own allowance, not the leave balance</td></tr><tr><td>Sent by</td><td>' + esc(v.by) + '<div class="muted" style="font-weight:400">' + esc(v.on) + '</div></td></tr><tr><td>' + esc(o.name) + '</td><td>' + (o.s === 'Approved' ? 'Approved' : o.s ? 'Did not approve' + (o.note ? ': ' + esc(o.note) : '') : 'Not decided yet') + '</td></tr></table></div>';
+      if (me.s === 'Approved') h += '<div class="banner ok">You approved these days on ' + esc(me.on) + '.' + (v.st === 'ok' ? ' Both approvals are in, and the admin has been told by email.' : v.st === 'wait' ? ' Waiting for ' + esc(o.name) + '.' : '') + '</div>';
+      else if (me.s) h += '<div class="banner err">You did not approve these days: ' + esc(me.note) + '. The admin has been told by email.</div>';
+      else if (v.st === 'no') h += '<div class="banner warn">' + esc(o.name) + ' did not approve, so there is nothing to decide now. You will be asked again after the admin changes the days.</div>';
+      else h += '<div class="card act"><h3>Your decision</h3><label class="f"><span>Note (needed if you do not approve)</span><textarea id="note" maxlength="300"></textarea></label><div class="btns"><button type="button" class="approve" id="ap">Approve</button><button type="button" class="reject" id="rj">Do not approve</button></div>' +
+        '<p class="muted" style="margin:10px 0 0">' + (v.live ? 'Until both of you approve, the days approved earlier stay in force.' : 'The leave types can go live only after both of you approve. The admin then switches them on.') + '</p></div>';
+      main.innerHTML = h; var ap = document.getElementById('ap'), rj = document.getElementById('rj');
+      if (ap) ap.onclick = function () { send('Approved'); }; if (rj) rj.onclick = function () { send('Rejected'); };
+    }
+    function send(d) {
+      var n = document.getElementById('note'), t = n.value.trim(), B = document.querySelectorAll('.btns button'), dis = function (x) { Array.prototype.forEach.call(B, function (b) { b.disabled = x; }); };
+      if (d === 'Rejected' && !t) { n.focus(); return alertMsg('Please write a short reason.'); }
+      dis(true); api('lmQuotaSet', { decision: d, note: t }).then(function (r) { v = r.quota; show('Your decision is saved.'); }).catch(function (e) { alertMsg(e.message); dis(false); });
+    }
+    api('lmQuota').then(function (r) { v = r.quota; show(); }).catch(function (e) { main.innerHTML = '<div class="center">' + esc(e.message) + '</div>'; });
+  }
+  var qk = new URLSearchParams(location.search).get('q'); if (qk) { key = qk; quotaPage(); return; }
   if (!key) { main.innerHTML = '<div class="center">This link is incomplete. Open it again from the email.</div>'; return; }
   api('lmGet').then(function (r) { V = r.view; render(); }).catch(function (e) { main.innerHTML = '<div class="center">' + esc(e.message) + '</div>'; });
 })();

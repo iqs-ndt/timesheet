@@ -36,7 +36,7 @@
     '.tk-day{font-weight:700;color:#0e2841;margin:12px 0 2px;padding:3px 8px;border-radius:6px;background:#eef1f5;font-size:14px}.tk-day.today{background:#e97132;color:#0e2841}.tk-day.od{background:#fbe6e3;color:#9c2f23}.tk-ci{display:flex;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid #eef1f5}.tk-ci.a{cursor:pointer}.tk-ci .tk-x{flex:1;min-width:0}' +
     '.tk-up{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid #eef1f5}.tk-up:last-child{border:0}.tk-up .tk-x{flex:1;min-width:0}' +
     '.tk-t.info.cxc{opacity:.78;background:#f6f8fa}.tk-t.info.cxc b{color:#5a6a7a}.tk-p.cn{background:#e3e7ec;color:#4a5866}.tk-p.cw{background:#fbe6e3;color:#9c2f23}.tk-dept{font-size:13px;font-weight:700;color:#5a6a7a;text-transform:uppercase;letter-spacing:.04em;margin:12px 0 2px}.tk-t.info{cursor:default}.tk-t.info:hover{background:none}';
-  var MOD = { TK: 'Task', CX: 'Cons.', VR: 'NDT', C2: 'C II', LV: 'Leave', CO: 'C-off', CL: 'Claim', AD: 'Adv.', TS: 'Log' };
+  var MOD = { TK: 'Task', CX: 'Cons.', VR: 'NDT', C2: 'C II', LV: 'Leave', LQ: 'Leave', CO: 'C-off', CL: 'Claim', AD: 'Adv.', TS: 'Log' };
   var SV = function (d) { return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; };
   var IC = { ok: SV('M5 12.5l4.5 4.5L19 7.5'), no: SV('M6 6l12 12M18 6L6 18'), open: SV('M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5'),
     cal: SV('M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z'), msg: SV('M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z'),
@@ -60,7 +60,7 @@
     if (t.approval) {
       var who2 = opt.showOwner || !t.canAct ? ' · with ' + esc(t.ownerName || t.owner || 'manager') : '', open = V.note === t.id && !opt.showOwner;
       return '<div class="tk-t ap" data-ap="' + esc(t.id) + '">' + mod + '<div class="tk-x"><div><b>' + esc(t.title) + '</b></div><div class="tk-m">' + esc(t.ref) + ' · ' + esc(t.detail || '') + who2 + '</div>' +
-        (open ? '<div class="tk-note"><input id="tk-nt" placeholder="' + (V.noteFor === 'Rejected' ? 'Reason for rejecting (the employee sees it)' : 'Note (optional)') + '"><button class="tk-btn sm ' + (V.noteFor === 'Rejected' ? 'no' : 'ok') + '" data-go="' + V.noteFor + '">' + (V.noteFor === 'Rejected' ? 'Reject' : 'Approve') + '</button><button class="tk-btn sm ghost" data-cancel>Cancel</button></div>' : '') + '</div>' +
+        (open ? '<div class="tk-note"><input id="tk-nt" placeholder="' + (V.noteFor === 'Rejected' ? 'Reason for rejecting (the ' + (t.module === 'LQ' ? 'admin' : 'employee') + ' sees it)' : 'Note (optional)') + '"><button class="tk-btn sm ' + (V.noteFor === 'Rejected' ? 'no' : 'ok') + '" data-go="' + V.noteFor + '">' + (V.noteFor === 'Rejected' ? 'Reject' : 'Approve') + '</button><button class="tk-btn sm ghost" data-cancel>Cancel</button></div>' : '') + '</div>' +
         '<div class="tk-acts">' + due(t) + (t.canAct && !open && !opt.showOwner ? '<button class="tk-btn sm ok tk-ic" data-dec="Approved" title="Approve" aria-label="Approve">' + IC.ok + '</button><button class="tk-btn sm no tk-ic" data-dec="Rejected" title="Reject" aria-label="Reject">' + IC.no + '</button>' : '') +
         (t.link ? '<a class="tk-btn sm ghost tk-ic" target="_blank" rel="noopener" href="' + esc(t.link) + '" title="Open the full request" aria-label="Open the full request">' + IC.open + '</a>' : '') + '</div></div>';
     }
@@ -237,7 +237,7 @@
   function decide(id, decision, note, btn) {
     if (btn) { btn.disabled = true; btn.textContent = decision === 'Approved' ? 'Approving…' : 'Rejecting…'; }
     return Q.api('tkDecide', { args: { id: id, decision: decision, note: note || '' } }).then(function (r) {
-      V.note = ''; D = fresh(r.mine); badge(D.counts); render(); Q.toast((decision === 'Approved' ? 'Approved: ' : 'Rejected: ') + r.done.title + '. The employee has been emailed.');
+      V.note = ''; D = fresh(r.mine); badge(D.counts); render(); Q.toast((decision === 'Approved' ? 'Approved: ' : 'Rejected: ') + r.done.title + (/^LQ:/.test(r.done.id) ? '.' : '. The employee has been emailed.'));
     }).catch(function (x) { if (btn) { btn.disabled = false; btn.textContent = decision === 'Approved' ? 'Approve' : 'Reject'; } Q.toast(x.message); if (x.code === 'TK_GONE') { V.note = ''; load(); } });
   }
   var lastLoad = 0;
