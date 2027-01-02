@@ -22,7 +22,7 @@
     ['C2', 'Consultancy procedures (C II)'], ['C2-1', 'Customer form link'], ['C2-2', 'Drafts & customer approval'], ['C2-3', 'Payment & final documents'], ['C2-4', 'Procedures setup (methods, Word drafts)'],
     ['WO', 'Inspection & NDT orders'], ['WO-1', 'Orders & man-days used'], ['WO-2', 'Pre-requisite form & requests to Sales'], ['WO-3', 'Draft for customer PO'], ['WO-4', 'Delegation'],
     ['VR', 'Visits'], ['VR-1', 'Assign visits & visit numbers'], ['VR-2', 'Visit requests from the team'], ['VR-3', 'My visits & team calendar'],
-    ['DR', 'NDT reports & invoicing'], ['DR-1', 'Report forms & uploads'], ['DR-2', 'Report approval & sending to customer'], ['DR-3', 'Log & claim held until the report is in'], ['DR-4', 'Registers (report numbers, instruments, chemicals)'], ['DR-5', 'Visit summary & invoice request'],
+    ['DR', 'NDT reports & invoicing'], ['DR-1', 'Report forms & uploads'], ['DR-2', 'Report approval & sending to customer'], ['DR-3', 'Claim held until the report is in'], ['DR-4', 'Registers (report numbers, instruments, chemicals)'], ['DR-5', 'Visit summary & invoice request'],
     ['AN', 'Inspection & NDT dashboard'], ['AN-1', 'Orders, revenue & monthly targets'], ['AN-2', 'Allotted & consumed man-days'], ['AN-3', 'Team schedule & availability']];
   function ident() {
     var o = {};

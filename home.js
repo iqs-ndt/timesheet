@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   if (window.QTSHome) return;
-  var Q = null, MINE = null, mineAt = 0, busy = false, ov = '', q = '', ex = {}, sure = '', step = '', copied = false, sureT = 0, wired = false, lastTab = '', FULL_W = 1560;
+  var Q = null, MINE = null, mineAt = 0, busy = false, ov = '', q = '', ex = {}, sure = '', step = '', copied = false, sureT = 0, rel = -1, relWhy = '', relBusy = false, wired = false, lastTab = '', FULL_W = 1560;
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fill(p) { return '<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="' + p + '"/></svg>'; }
@@ -114,6 +114,22 @@
       return '<div class="qh-n"><div class="g"><b>' + esc(x.t) + '</b><span>' + esc(x.d) + (x.late ? (x.d ? ' · ' : '') + '<em>' + x.late + '</em>' : '') + '</span></div><button type="button" class="qh-a' + (x.a === 'ok' ? ' ok' : '') + '" data-qh="' + x.a + '" data-id="' + esc(x.id) + '" aria-label="' + esc((on ? 'Confirm approval: ' : x.b + ': ') + x.t) + '">' + (on ? 'Tap to confirm' : x.b) + '</button></div>';
     }).join('') || '<div class="qh-m">' + (wait ? 'Checking…' : MINE ? 'Nothing is waiting for you.' : 'Your tasks show here when you are online.') + '</div>') + (acts().length ? '<button type="button" class="qh-l" data-qh="open" data-id="todo">' + (L.length > n ? 'See all in Mine to do' : 'Open Mine to do') + '</button>' : ''));
   }
+  /* For managers: visit reports missing in their team. They can release the claim with a reason (Amit, 2 Jan 2027) */
+  function missCard() {
+    var L = (S().side || {}).miss || []; if (!L.length) return '';
+    return card('Visit reports missing in my team (' + L.length + ')', L.map(function (x, i) {
+      var k = x.id + '|' + x.visit, on = rel === k;
+      return '<div class="qh-n"><div class="g"><b>' + esc(x.name) + '</b><span>' + esc(x.client + ': ' + x.reports.join(', ')) + '<br>' + esc(x.span) + ' · <em>' + x.late + (x.late === 1 ? ' day' : ' days') + ' late</em>' + (x.rel ? ' · Claim released' : '') + '</span></div>' + (x.rel || on ? '' : '<button type="button" class="qh-a" data-qh="rel" data-id="' + esc(k) + '" aria-label="' + esc('Release the claim of ' + x.name) + '">Release claim</button>') + '</div>' +
+        (on ? '<div class="qh-rel"><label for="qhWhy">Reason for releasing the claim of ' + esc(x.name) + '</label><input type="text" id="qhWhy" maxlength="500" autocomplete="off"><div><button type="button" class="qh-a ok" data-qh="relgo" data-id="' + esc(k) + '"' + (relBusy ? ' disabled' : '') + '>' + (relBusy ? 'Releasing…' : 'Release claim') + '</button><button type="button" class="qh-a" data-qh="relno" data-id="">Cancel</button></div></div>' : '');
+    }).join('') + '<div class="qh-an">Salary can be withheld in the next month if reports remain missing. Please follow up with your team.</div>');
+  }
+  function release(k) {
+    var x = ((S().side || {}).miss || []).filter(function (y) { return y.id + '|' + y.visit === k; })[0]; if (!x || relBusy) return;
+    if (!relWhy.trim()) { Q.toast('Write the reason first.'); var i = $('qhWhy'); if (i) i.focus(); return; }
+    relBusy = true; refresh();
+    Q.api('vrRelease', { args: { memberId: x.id, days: x.days, reason: relWhy.trim() } }).then(function (r) { relBusy = false; rel = -1; relWhy = ''; x.rel = true; if (r.miss) S().side.miss = r.miss; Q.persist(); Q.toast('Claim released. ' + x.name + ' is told.'); refresh(); })
+      .catch(function (e) { relBusy = false; Q.toast(e.message === 'offline' ? 'You are offline. Try again when connected.' : e.message); refresh(); });
+  }
   function numCard() {
     var b = leaveBal(), c = (S().co || {}).balance; if (full()) return '';
     return card('My numbers', '<div class="qh-k"><button type="button" data-qh="open" data-id="co"><b>' + (b == null ? '–' : b) + '</b><span>leave days</span></button><button type="button" data-qh="open" data-id="co"><b>' + (c == null ? '–' : r1(c)) + '</b><span>comp-off</span></button>' + (find('claims') ? '<button type="button" data-qh="open" data-id="claims"><b>' + openClaims() + '</b><span>claims open</span></button>' : '') + '</div>');
@@ -161,12 +177,12 @@
   function hello() { var h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
   function page() {
     var p = S().profile || {}, t = Q.today();
-    return '<div class="qh"><h1>' + hello() + ', ' + esc(String(p.name || '').split(/\s+/)[0]) + '</h1><div class="qh-m">' + esc(Q.pretty(t, true)) + (p.dept ? ' · ' + esc(p.dept) : '') + '</div>' + lookCard() + '<div class="qh-g"><div class="st">' + (noLog() ? '' : dayCard()) + needCard() + '</div><div class="st b">' + list() + '</div><div class="st c">' + numCard() + soonCard() + '<button type="button" class="qh-l" data-qh="set">My settings</button></div></div></div>';
+    return '<div class="qh"><h1>' + hello() + ', ' + esc(String(p.name || '').split(/\s+/)[0]) + '</h1><div class="qh-m">' + esc(Q.pretty(t, true)) + (p.dept ? ' · ' + esc(p.dept) : '') + '</div>' + lookCard() + '<div class="qh-g"><div class="st">' + (noLog() ? '' : dayCard()) + needCard() + missCard() + '</div><div class="st b">' + list() + '</div><div class="st c">' + numCard() + soonCard() + '<button type="button" class="qh-l" data-qh="set">My settings</button></div></div></div>';
   }
   function refresh() {
     if (!Q || !S().profile) return; chrome(); if (Q.tab() !== 'home') return;
     var r = $('tab-home'), a = document.activeElement, k = a && r.contains(a) ? [a.dataset.qh, a.dataset.id, a.dataset.s] : null, h = page();
-    if (r.__h === h) return; r.__h = h; r.innerHTML = h;
+    if (r.__h === h) return; r.__h = h; var w = a && a.id === 'qhWhy'; r.innerHTML = h; if ($('qhWhy')) { $('qhWhy').value = relWhy; if (w) $('qhWhy').focus(); }
     if (k) [].some.call(r.querySelectorAll('[data-qh]'), function (e) { if (e.dataset.qh === k[0] && e.dataset.id === k[1] && e.dataset.s === k[2]) { e.focus({ preventScroll: true }); return true; } });
   }
 
@@ -225,6 +241,9 @@
     if (a === 'look') return look(id);
     if (a === 'ex') { ex[id] = !ex[id]; return refresh(); }
     if (a === 'ok') return approve(id, b);
+    if (a === 'rel') { rel = id; relWhy = ''; refresh(); var y = $('qhWhy'); if (y) y.focus(); return; }
+    if (a === 'relno') { rel = -1; relWhy = ''; return refresh(); }
+    if (a === 'relgo') return release(id);
     if (a === 'fold') { var t = Q.tab(), f = folded(t); if (narrowTab(t)) S().homeRailX = f; else S().homeRail = f; Q.persist(); chrome(); return Q.resize(); }
     if (a === 'shut') return shut();
     if (a === 'find' || a === 'all' || a === 'set') { ov = ov === a ? '' : a; q = ''; sheet(); chrome(); var i = $('qhQ'); if (i) i.focus(); }
@@ -238,6 +257,7 @@
   function attach(bridge) {
     if (Q) return; Q = bridge; if (wired) return; wired = true;
     ['tab-home', 'qhBot', 'qhSide', 'qhOv'].forEach(function (i) { $(i).addEventListener('click', onClick); }); [].forEach.call(document.querySelectorAll('header [data-qh]'), function (b) { b.addEventListener('click', onClick); });
+    $('tab-home').addEventListener('input', function (e) { if (e.target.id === 'qhWhy') relWhy = e.target.value; });
     $('qhOv').addEventListener('input', function (e) { if (e.target.id === 'qhQ') { q = e.target.value; $('qhRes').innerHTML = found(); } });
     $('qhOv').addEventListener('change', function (e) { if (e.target.id === 'qhLog') { S().homeLog = e.target.checked; if (!e.target.checked) { S().homeStart = 'home'; if (/^(log|hist)$/.test(Q.tab())) Q.go('home'); ov = 'set'; } Q.persist(); sheet(); refresh(); } if (e.target.id === 'qhStart') { S().homeStart = e.target.value; Q.persist(); Q.toast('Saved'); } });
     document.addEventListener('keydown', function (e) {

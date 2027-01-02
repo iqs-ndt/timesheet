@@ -698,12 +698,15 @@ canvas{max-width:100%}
       'Every ' + c.blockSize + ' Office days with no in-punch in the month = ' + c.blockLeave + ' day of leave.' + (c.countLone ? ' A single punch at or after ' + hm(c.loneFrom) + ' with no out-punch counts as no in-punch and is shown for review.' : ''),
       'First half on leave: in by ' + hm(c.secondHalfIn) + ' is on time, later is a late mark. The half day is not deducted a second time.', 'Second half on leave: the normal in-times apply, and out is expected at ' + hm(c.firstHalfOut) + '.',
       'Out before ' + hm(c.outBy) + ' is shown as an early out, and under ' + Math.floor(c.shortMin / 60) + ' h ' + c.shortMin % 60 + ' min between in and out as short hours. Both are for information only; they deduct nothing.',
-      'Late marks and missing punches that do not complete a block are not carried to the next month.', 'Deductions come from the leave balance first. Anything beyond the balance becomes leave without pay (LWP).'];
+      'Late marks and missing punches that do not complete a block are not carried to the next month.', 'A day with a missing visit report is counted like any other day. The missing reports are listed for information only.', 'Deductions come from the leave balance first. Anything beyond the balance becomes leave without pay (LWP).'];
   }
   function pyRun() {
     PY.res = PayRules.compute({ wdr: PY.wdr, people: PY.people, entries: PY.entries, holidays: PY.holidays, cfg: PY.cfg, map: PY.map, fixes: PY.fixes, accepted: PY.ok, cons: PY.cons, over: PY.over });
-    PY.rows = PY.res.sum.map(function (s) { var d = PY.dec[s.id] || {}; return { s: s, x: PayRules.split(s, d.ded == null ? s.total : d.ded), note: d.note || '', lines: PayRules.explain(s, PY.cfg) }; });
+    PY.rows = PY.res.sum.map(function (s) { var d = PY.dec[s.id] || {}; return { s: s, x: PayRules.split(s, d.ded == null ? s.total : d.ded), note: d.note || '', lines: PayRules.explain(s, PY.cfg).concat(pyRep(s.id).map(function (x) { return { t: 'Visit report missing: ' + x.days.map(PayRules.dm).join(', ') + ', ' + x.client + ' (' + x.reports.join(', ') + '). These days are counted this month. Salary can be withheld in the next month if reports remain missing.', v: null }; })) }; });
   }
+  // visit reports still missing, per person: information only, no figure uses it (Amit, 2 Jan 2027)
+  function pyRep(id) { return (PY.reports || {})[id] || []; }
+  function pyRepDays(id) { var o = {}; pyRep(id).forEach(function (x) { x.days.forEach(function (d) { o[d] = 1; }); }); return Object.keys(o).sort().map(PayRules.dm).join(', '); }
   // HR's work is kept on the server while the month is open, so closing the page loses nothing
   function pyKeep() {
     if (!PY || PY.done) return; clearTimeout(PYT); PY.dirty = true; pyState('Saving…');
@@ -725,7 +728,7 @@ canvas{max-width:100%}
     if (w.errors.length) { msg('pyMsg', 'err', esc(w.errors.join(' '))); return; }
     msg('pyMsg', 'info', 'Fetching the timesheet, leave and holidays for ' + esc(MON[w.month]) + ' ' + w.year + '…');
     return call('edPyMonth', { args: { month: w.year + '-' + ('0' + (w.month + 1)).slice(-2) } }).then(function (r) {
-      msg('pyMsg'); PY = { wdr: w, grid: grid, merges: merges || [], file: name, label: MON[w.month] + ' ' + w.year, people: r.people, entries: r.entries, holidays: r.holidays, cfg: Object.assign({}, PayRules.DEF, r.cfg), map: r.map || {}, fixes: r.fixes || {}, ok: r.seen || {}, cons: r.cons || [], dec: r.dec || {}, over: {}, done: r.done || null, dirty: false };
+      msg('pyMsg'); PY = { wdr: w, grid: grid, merges: merges || [], file: name, label: MON[w.month] + ' ' + w.year, people: r.people, entries: r.entries, holidays: r.holidays, reports: r.reports || {}, cfg: Object.assign({}, PayRules.DEF, r.cfg), map: r.map || {}, fixes: r.fixes || {}, ok: r.seen || {}, cons: r.cons || [], dec: r.dec || {}, over: {}, done: r.done || null, dirty: false };
       PYS.step = 2; PYS.q = ''; PYS.f = 'all'; PYS.state = Object.keys(PY.fixes).length + PY.cons.length + Object.keys(PY.ok).length + Object.keys(PY.dec).length && !PY.done ? 'Your earlier work on this month is loaded' : ''; pyRun(); pyDraw();
     }).catch(function (x) { msg('pyMsg', 'err', esc(x.message)); });
   }
@@ -814,14 +817,14 @@ canvas{max-width:100%}
   function pyStep3() {
     var lock = !!PY.done, h = '<div class="card"><div class="pyh"><h2 data-ck="Step 3: final payroll data">Final payroll data, ' + esc(PY.label) + '</h2><button class="btn" data-a="x2" data-ck="Excel 2: final payroll data">Download final payroll data (Excel)</button>' + (lock ? '<button class="btn warn" data-a="reopen" data-ck="Reopen the month">Reopen the month</button>' : '<button class="btn pri" data-a="sub" data-ck="Submit">Submit and update leave</button>') + '</div>' +
       (lock ? '<div class="msg ok"><b>Submitted by ' + esc(PY.done.by) + '.</b> ' + PY.done.changed + (PY.done.changed === 1 ? ' leave record' : ' leave records') + ' updated and ' + PY.done.mails + (PY.done.mails === 1 ? ' note' : ' notes') + ' sent.' + (PY.done.failed && PY.done.failed.length ? ' <b>No email could be sent to ' + esc(PY.done.failed.join(', ')) + '.</b> They can see the note in the app.' : '') + ' To change anything, reopen the month: that gives the leave back first.</div>' : '<p class="sub">Check the days to deduct. Change a number where needed and write why; the employee sees that note. Nothing reaches the leave record until you submit.</p>') + '<div id="pyTot">' + pyTot() + '</div></div>';
-    h += '<div class="card"><h2 data-ck="Payroll table">Deductions and payable days</h2><p class="sub">Payable days = days in the month less leave without pay. Open "Note" to read exactly what the employee gets.</p><div class="tbl" style="max-height:none"><table class="pyt"><thead><tr><th>Employee</th><th class="n">Calculated</th><th class="n">Deduct (days)</th><th>Note to the employee</th><th class="n">From balance</th><th class="n">As LWP</th><th class="n">Balance before</th><th class="n">Balance after</th><th class="n">LWP total</th><th class="n">Payable days</th><th></th></tr></thead><tbody>' + PY.rows.map(function (r) { return '<tr data-id="' + esc(r.s.id) + '">' + pyCells(r, lock) + '</tr>'; }).join('') + '</tbody></table></div></div>';
+    h += '<div class="card"><h2 data-ck="Payroll table">Deductions and payable days</h2><p class="sub">Payable days = days in the month less leave without pay. Open "Note" to read exactly what the employee gets.</p><div class="tbl" style="max-height:none"><table class="pyt"><thead><tr><th>Employee</th><th class="n">Calculated</th><th class="n">Deduct (days)</th><th>Note to the employee</th><th class="n">From balance</th><th class="n">As LWP</th><th class="n">Balance before</th><th class="n">Balance after</th><th class="n">LWP total</th><th class="n">Payable days</th><th>Visit reports missing</th><th></th></tr></thead><tbody>' + PY.rows.map(function (r) { return '<tr data-id="' + esc(r.s.id) + '">' + pyCells(r, lock) + '</tr>'; }).join('') + '</tbody></table></div></div>';
     return h;
   }
   function pyCells(r, lock) {
     var s = r.s, x = r.x;
     return '<td><button class="nmb" data-a="who" data-id="' + esc(s.id) + '">' + esc(s.name) + '</button></td><td class="n">' + s.total + '</td><td class="n' + (x.ded !== s.total ? ' chg' : '') + '">' + (lock ? '<b>' + x.ded + '</b>' : '<input type="number" min="0" max="31" step="0.25" class="dD" value="' + x.ded + '" aria-label="Days to deduct for ' + esc(s.name) + '">') + '</td><td>' + (lock ? esc(r.note) : '<input type="text" class="dN" maxlength="300" value="' + esc(r.note) + '" placeholder="' + (x.ded !== s.total ? 'Why was it changed?' : 'Optional') + '" aria-label="Note to ' + esc(s.name) + '">') + '</td>' + pyNums(r);
   }
-  function pyNums(r) { var s = r.s, x = r.x; return '<td class="n">' + PYN(x.paid) + '</td><td class="n">' + PYN(x.lwp) + '</td><td class="n">' + s.bal + '</td><td class="n">' + x.after + '</td><td class="n">' + PYN(x.lwpAll) + '</td><td class="n big">' + x.payable + '</td><td><button class="btn sm" data-a="note" data-id="' + esc(s.id) + '">Note</button></td>'; }
+  function pyNums(r) { var s = r.s, x = r.x; return '<td class="n">' + PYN(x.paid) + '</td><td class="n">' + PYN(x.lwp) + '</td><td class="n">' + s.bal + '</td><td class="n">' + x.after + '</td><td class="n">' + PYN(x.lwpAll) + '</td><td class="n big">' + x.payable + '</td><td>' + (esc(pyRepDays(s.id)) || PYN(0)) + '</td><td><button class="btn sm" data-a="note" data-id="' + esc(s.id) + '">Note</button></td>'; }
   function pyTot() {
     var t = function (f) { return PayRules.r2(PY.rows.reduce(function (a, r) { return a + f(r); }, 0)); };
     return '<div class="kpis">' + [[t(function (r) { return r.x.ded; }), 'Days deducted'], [t(function (r) { return r.x.paid; }), 'From leave balance'], [t(function (r) { return r.x.lwp; }), 'As leave without pay'], [PY.rows.filter(pyMail).length, 'Employees who get a note'], [PY.rows.filter(function (r) { return r.x.ded !== r.s.total; }).length, 'Changed by HR']].map(function (k) { return '<div class="kpi"><b>' + k[0] + '</b><span>' + k[1] + '</span></div>'; }).join('') + '</div>';
@@ -847,7 +850,7 @@ canvas{max-width:100%}
 
   // actions
   function pyExcel(kind) {
-    var P = { res: PY.res, rows: PY.rows, cfg: PY.cfg, label: PY.label, grid: PY.grid, merges: PY.merges, wdr: PY.wdr, rules: pyRules(PY.cfg), submitted: !!PY.done };
+    var P = { res: PY.res, rows: PY.rows, cfg: PY.cfg, label: PY.label, missing: pyRepDays, grid: PY.grid, merges: PY.merges, wdr: PY.wdr, rules: pyRules(PY.cfg), submitted: !!PY.done };
     try { Promise.resolve(saveBlob(kind === 1 ? PayXlsx.checker(P) : PayXlsx.payroll(P), (kind === 1 ? 'Late punch checker ' : 'Final payroll data ') + PY.label + '.xlsx')).catch(function (x) { msg('pyMsg', 'err', esc(x.message)); }); } catch (x) { msg('pyMsg', 'err', esc(x.message)); }
   }
   function pyAgain() { pyKeep(); pyRun(); var y = window.scrollY; pyDraw(); window.scrollTo(0, y); if (PYS.who) pyWho(); }

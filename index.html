@@ -469,7 +469,7 @@ main#tab-home{max-width:1180px;margin:0 auto;padding:16px 16px 90px}
 .qh .g{flex:1;min-width:0;overflow-wrap:anywhere}.qh-day{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.qh-ring{width:58px;height:58px;flex:none}.qh-day .g{flex:1 1 150px}.qh-day b{display:block;font-size:15px;color:#0e2841}.qh-day span{color:#5d6b7a}
 .qh-go{border:0;background:#0e2841;color:#fff;border-radius:10px;min-height:40px;padding:0 16px;font-weight:700;font-size:14px;cursor:pointer}
 .qh-n{display:flex;gap:10px;align-items:center;border-top:1px solid #eceef2;padding:8px 0}.qh-n:first-of-type{border-top:0}.qh-n b{display:block;font-size:14px}.qh-n span{font-size:13px;color:#5d6b7a}.qh-n em{font-style:normal;font-weight:700;color:#c0392b}
-.qh-a{border:1px solid #cfd6df;background:#fff;border-radius:9px;min-height:36px;padding:0 12px;font-weight:700;font-size:13px;color:#0e2841;white-space:nowrap;cursor:pointer;flex:none}.qh-a.ok{background:#1f8a5b;border-color:#1f8a5b;color:#fff}.qh-a:disabled{opacity:.6}
+.qh-a{border:1px solid #cfd6df;background:#fff;border-radius:9px;min-height:36px;padding:0 12px;font-weight:700;font-size:13px;color:#0e2841;white-space:nowrap;cursor:pointer;flex:none}.qh-a.ok{background:#1f8a5b;border-color:#1f8a5b;color:#fff}.qh-a:disabled{opacity:.6}.qh-rel{padding:0 0 10px}.qh-rel label{display:block;margin-bottom:4px}.qh-rel input{width:100%;min-height:40px;border:1px solid #cfd6df;border-radius:9px;padding:6px 10px;margin-bottom:8px}.qh-rel>div{display:flex;gap:8px;flex-wrap:wrap}
 .qh-l{border:0;background:none;padding:8px 0;min-height:36px;color:#156082;font-weight:700;font-size:13.5px;justify-self:start;cursor:pointer}
 .qh-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px}.qh-k button{border:0;background:#f2f2f7;border-radius:10px;padding:8px 6px;cursor:pointer;color:inherit}.qh-k b{display:block;font-size:19px;color:#0e2841}.qh-k span{font-size:12.5px;color:#5d6b7a}
 .qh-u{display:grid;grid-template-columns:56px minmax(0,1fr);gap:6px 8px}.qh-u>b{color:#c9500f}.qh-an{background:#fff6ee;border-radius:10px;padding:8px 11px;margin-top:10px;overflow-wrap:anywhere}
@@ -557,6 +557,7 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
     <div class="card pv" id="pvLog" hidden></div>
     <div class="card hero" id="hero" hidden></div>
     <div id="notice" class="notice"></div>
+    <div id="heldNote" class="notice n-wait"></div>
     <div class="card cocard lvcard" id="lvCard" hidden></div>
     <div class="card cocard" id="coCard" hidden></div>
     <button type="button" class="copyprev" id="copyPrev" hidden>⧉ Copy previous day</button>
@@ -1131,17 +1132,19 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
     });
   }
 
+  function renderHeld() {   // shown beside the notice of the day, also after it is submitted
+    var n = $('heldNote'), L = heldOn(cur); n.classList.toggle('show', !!L.length); if (!L.length) { n.innerHTML = ''; return; }
+    n.innerHTML = '<b>Visit report not submitted yet:</b> ' + esc(heldText(L)) + ' <button type="button" class="cobtn alt" id="heldGo">Open the report</button>';
+    $('heldGo').onclick = function () { if (window.QTSNdt) QTSNdt.open('visit|' + L[0].visit); };
+  }
   function renderNotice() {
     if (tab === 'log') renderCopy();
+    renderHeld();
     var e = entry(cur), n = $('notice'), cls = '', msg = '';
     if (e && e.state === 'synced') { cls = 'n-ok'; msg = '✓ Submitted' + (e.updatedAt ? ' · ' + stamp(e.updatedAt) : '') + '. Change anything and submit again to update it.'; }
     else if (e && e.state === 'pending' && window.QTSPrivate && QTSPrivate.locked()) { cls = 'n-wait'; msg = 'Saved on this device. Type your private phrase above to send it.'; }
     else if (e && e.state === 'pending') { cls = 'n-wait'; msg = navigator.onLine ? 'Sending…' : 'Saved on this device. It will be sent automatically when you are back online.'; }
     else if (e && e.state === 'error') { cls = 'n-err'; msg = 'Could not submit: ' + (e.error || 'error') + ''; }
-    else if (heldOn(cur).length) {
-      n.className = 'notice n-wait show'; n.innerHTML = esc(heldText(heldOn(cur))) + ' <button type="button" class="cobtn alt" id="heldGo">Open the report</button>';
-      $('heldGo').onclick = function () { if (window.QTSNdt) QTSNdt.open('visit|' + heldOn(cur)[0].visit); }; return;
-    }
     else if (e && e.state === 'draft' && e.srvAt) {
       n.className = 'notice n-wait show';
       n.innerHTML = 'This day was already submitted from another device (' + esc(stamp(e.srvAt)) + '). This device has a draft with later changes: tap Submit day to replace it, or <button type="button" class="cobtn alt" id="useSrv">Use submitted version</button>';
@@ -1268,8 +1271,8 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
 
   // ---------- visit reports still missing: { day: [{ visit, client, reports }] } ----------
   function heldOn(d) { return ((S.side && S.side.held) || {})[d] || []; }
-  function heldLoad() { return navigator.onLine ? api('side').then(function (r) { if (S.side) S.side.held = r.held || {}; persist(); }).catch(function () {}) : Promise.resolve(); }
-  function heldText(L) { return 'Visit report not submitted yet: ' + L.map(function (x) { return x.client + ' (' + x.reports.join(', ') + ')'; }).join('; ') + '. You can fill and save this day. It can be submitted after the report.'; }
+  function heldLoad() { return navigator.onLine ? api('side').then(function (r) { if (S.side) { S.side.held = r.held || {}; S.side.miss = r.miss || []; } persist(); }).catch(function () {}) : Promise.resolve(); }
+  function heldText(L) { return L.map(function (x) { return x.client + ' (' + x.reports.join(', ') + ')'; }).join('; ') + '. You can submit this day. Claims for it stay blocked until the report is in. Salary can be withheld in the next month if reports remain missing.'; }
 
   // ---------- submit & sync ----------
   function submit() {
@@ -1293,10 +1296,6 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
     if (coNeeded(e) && !coLegacy(cur) && !coAvail(cur, e.half ? 0.5 : 1).length) return toast('No approved comp-off is available for this day. Choose Leave, or wait for your manager to approve a comp-off.');
     if (coNeeded(e) && !e.coAgainst) { var av0 = coAvail(cur, e.half ? 0.5 : 1); e.coAgainst = av0.length ? av0[0].no : 'pre'; }
     if (entry(cur) && entry(cur).state === 'synced') return toast('Already submitted. Edit something to update it.');
-    if (working && heldOn(cur).length) {   // report first (Amit, 31 Dec 2026): the day can be filled and saved, not submitted
-      var hx = S.entries[cur] || (S.entries[cur] = e); if (hx.state !== 'synced') { hx.state = 'draft'; } persist(); renderLog(); toast('Submit the visit report first. Your log is saved.');
-      var hd = cur; return heldLoad().then(function () { if (!heldOn(hd).length && cur === hd) submit(); else renderNotice(); });
-    }
     var x = S.entries[cur] || (S.entries[cur] = e);
     x.state = 'pending'; x.editedAt = Date.now(); delete x.srvAt; persist();
     renderLog(); renderPill();
@@ -1774,7 +1773,7 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
   function sideLoad(force) {
     if (!navigator.onLine || !S.token || (!force && Date.now() - sideLast < 600000)) return;
     sideLast = Date.now();
-    api('side').then(function (r) { S.side = { leave: r.leave, claims: r.claims || [], adv: r.adv || [], events: r.events || [], ann: r.ann || null, streak: r.streak || null, held: r.held || {}, at: r.today }; renderHero(); persist(); renderSide(); }).catch(function () { sideLast = 0; });
+    api('side').then(function (r) { S.side = { leave: r.leave, claims: r.claims || [], adv: r.adv || [], events: r.events || [], ann: r.ann || null, streak: r.streak || null, held: r.held || {}, miss: r.miss || [], at: r.today }; renderHero(); persist(); renderSide(); if (tab === 'log') renderNotice(); else if (tab === 'home') QTSHome.refresh(); }).catch(function () { sideLast = 0; });
   }
   function sideInit() {
     sideHeader(); renderSide(); sideLoad(true);
