@@ -220,7 +220,7 @@ canvas{max-width:100%}
         <div class="row">
           <div><label>Email (for link, reminders, weekly summary)</label><input type="email" id="aEmail"></div>
           <div><label>Manager email (gets challenge alerts)</label><input type="email" id="aMgr"></div>
-          <div><label>Designation</label><select id="aDesig"><option value="">Not set</option><option>Manager</option><option>Asst Manager</option><option>Sr. Engineer</option><option>Engineer</option><option>Associate</option><option>Team Member</option><option>Consultant</option></select></div>
+          <div><label>Designation</label><select id="aDesig"></select></div>
         </div>
         <div class="row">
           <div><label>Birthday</label><input type="date" id="aBday"></div>
@@ -911,7 +911,7 @@ canvas{max-width:100%}
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('pyV') && !$('ov')) pyShut(); });
   // ---------------- team ----------------
   function loadTeam() {
-    return Promise.all([call('edTeam'), call('tkDesig').catch(function () { return { desig: {} }; })]).then(function (x) { var r = x[0]; S.desig = x[1].desig || {}; S.team = r.team; renderTeam(); fillMemberSelects(); lMembers(); }).catch(function (x) { msg('teamMsg', 'err', esc(x.message)); });
+    return Promise.all([call('edTeam'), call('tkDesig').catch(function () { return { desig: {} }; })]).then(function (x) { var r = x[0]; S.desig = x[1].desig || {}; takeDesig(x[1]); S.team = r.team; renderTeam(); fillMemberSelects(); lMembers(); }).catch(function (x) { msg('teamMsg', 'err', esc(x.message)); });
   }
   function renderTeam() {
     var q = $('teamSearch').value.trim().toLowerCase();
@@ -931,8 +931,44 @@ canvas{max-width:100%}
     }).join('') || '<p class="muted">No team members match.</p>';
   }
   var PANEL = { id: '', mode: '' };
-  var DESIG = ['Manager','Asst Manager','Sr. Engineer','Engineer','Associate','Team Member','Consultant'];
-  function desigOpts(cur) { return '<option value="">Not set</option>' + DESIG.map(function (d) { return '<option' + (d === cur ? ' selected' : '') + '>' + d + '</option>'; }).join(''); }
+  var DESIG = ['Manager', 'Asst Manager', 'Sr. Engineer', 'Engineer', 'Associate', 'Team Member', 'Consultant', 'Intern'], DADDED = [];   // the server sends the full list, with the ones HR added
+  function desigOpts(cur) {
+    return '<option value="">Not set</option>' + DESIG.concat(cur && DESIG.indexOf(cur) < 0 ? [cur] : []).map(function (d) { return '<option' + (d === cur ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') + '<option value="+">+ Add new designation…</option>';
+  }
+  /** New list from the server: refresh both pickers in place, so nothing typed in the forms is lost. */
+  function takeDesig(r) {
+    if (r && r.list) { DESIG = r.list; DADDED = r.added || []; }
+    ['aDesig', 'eDesig'].forEach(function (id) { var e = $(id); if (e) { var v = DESIG.indexOf(e.value) < 0 ? '' : e.value; e.innerHTML = desigOpts(v); e.dataset.was = v; } });
+  }
+  function dgShut() { var b = $('dgBox'); if (b) b.remove(); }
+  function dgOpen(sel) {
+    dgShut();
+    var used = {}; Object.keys(S.desig || {}).forEach(function (k) { used[S.desig[k]] = (used[S.desig[k]] || 0) + 1; });
+    var b = document.createElement('div'); b.id = 'dgBox'; b.dataset.sel = sel.id; b.style.cssText = 'position:absolute;z-index:20;top:100%;' + (sel.getBoundingClientRect().left + 250 > innerWidth ? 'right' : 'left') + ':0;width:100%;min-width:230px;box-sizing:border-box;margin-top:4px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(14,40,65,.18)'; sel.parentNode.style.position = 'relative';
+    b.innerHTML = '<input type="text" id="dgName" maxlength="40" aria-label="New designation" placeholder="e.g. Trainee"><div class="row" style="margin-top:6px"><button type="button" class="btn sm pri fit" id="dgAdd">Add</button><button type="button" class="btn sm fit" id="dgCancel">Close</button></div>' +
+      (DADDED.length ? '<div class="small muted" style="margin-top:6px">Added by HR: ' + DADDED.map(function (d) { return '<span style="white-space:nowrap">' + esc(d) + ' ' + (used[d] ? '(' + used[d] + ')' : '<button type="button" class="btn sm" data-dgdel="' + esc(d) + '">Remove</button>') + '</span>'; }).join(' · ') + '</div>' : '') + '<div id="dgMsg"></div>';
+    sel.parentNode.appendChild(b); $('dgName').focus();
+  }
+  function dgSend(action, name) {
+    var b = $('dgBox'), id = b.dataset.sel; $('dgAdd').disabled = true;
+    call(action, { args: { name: name } }).then(function (r) {
+      takeDesig(r); var sel = $(id); if (!sel || !$('dgBox')) return;
+      if (action === 'tkDesigAdd') { sel.value = sel.dataset.was = DADDED[DADDED.length - 1]; dgShut(); } else dgOpen(sel);
+    }).catch(function (x) { if ($('dgAdd')) { $('dgAdd').disabled = false; msg('dgMsg', 'err', esc(x.message)); } });
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (t.id !== 'aDesig' && t.id !== 'eDesig') return;
+    if (t.value === '+') { var o = t.querySelector('option[selected]'); t.value = t.dataset.was !== undefined ? t.dataset.was : o ? o.value : ''; dgOpen(t); } else { t.dataset.was = t.value; dgShut(); }
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (!t.closest || !t.closest('#dgBox')) return;
+    if (t.id === 'dgCancel') dgShut();
+    else if (t.id === 'dgAdd') dgSend('tkDesigAdd', $('dgName').value.trim());
+    else if (t.dataset.dgdel) { if (t.dataset.sure) dgSend('tkDesigDel', t.dataset.dgdel); else { t.dataset.sure = '1'; t.textContent = 'Sure? Remove'; } }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.id === 'dgName') { e.preventDefault(); $('dgAdd').click(); }
+  });
   function saveDesig(id, d) { if (((S.desig || {})[id] || '') === (d || '')) return Promise.resolve(); return call('tkDesigSet', { args: { id: id, desig: d || '' } }).then(function (r) { S.desig = r.desig || S.desig; }); }
   function dayMon(d) { var p = d.split('-'); return (+p[2]) + ' ' + MON[+p[1] - 1]; }
   function memberPanel(m) {
@@ -957,7 +993,7 @@ canvas{max-width:100%}
     var v = { name: $('aName').value.trim(), dept: $('aDept').value.trim(), email: $('aEmail').value.trim(), mgr: $('aMgr').value.trim(), send: $('aSend').checked, bday: $('aBday').value, doj: $('aDoj').value, bio: $('aBio').value.trim() };
     if (!v.name || !v.dept) return msg('teamMsg', 'err', 'Name and department are required.');
     $('aSave').disabled = true; msg('teamMsg', 'info', 'Adding…');
-    call('edAdd', { args: v }).then(function (r) { var dg = $('aDesig').value; $('aDesig').value = ''; return (dg ? saveDesig(r.member.id, dg).catch(function () {}) : Promise.resolve()).then(function () { return r; }); }).then(function (r) {
+    call('edAdd', { args: v }).then(function (r) { var dg = $('aDesig').value; $('aDesig').value = ''; $('aDesig').dataset.was = ''; return (dg ? saveDesig(r.member.id, dg).catch(function () {}) : Promise.resolve()).then(function () { return r; }); }).then(function (r) {
       $('aSave').disabled = false; S.team = r.team; renderTeam(); fillMemberSelects(); sideLoad();
       ['aName', 'aEmail', 'aMgr', 'aBday', 'aDoj', 'aBio'].forEach(function (id) { $(id).value = ''; });
       msg('teamMsg', 'ok', '<b>' + esc(v.name) + '</b> added as ' + esc(r.member.id) + (r.member.sent ? ' · link emailed to ' + esc(v.email) : v.send && !v.email ? ' · no email given, so the link was not sent' : '') +
