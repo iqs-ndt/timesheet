@@ -23,7 +23,8 @@
   function full() { return !!(S().homeMe && S().homeMe.full); }                                   // Leadership or HelpDesk, as Mine to do knows them
   function isHD() { return /help\s*desk/i.test(((S().profile || {}).name || '') + ' ' + ((S().profile || {}).email || '')); }
   function lead() { return full() && !isHD(); }
-  function noLog() { return full() && !S().homeLog; }
+  function priv() { return !!(S().profile || {}).priv; }
+  function noLog() { var v = S().homeLog; return full() && !(v === undefined ? priv() : v); }   // private logs (QT-1): shown unless switched off
   function people() { return full() || /admin|\bhr\b|human resource/i.test(dept()); }              // may see birthdays and anniversaries
 
   // ---------- menus: [tab] or [link], section = [name, selector to press inside that menu] ----------
@@ -38,6 +39,7 @@
     add('co', 'Leave & Comp-off', 'me', full() || bal == null ? 'Apply and see balance' : bal + ' leave day' + (bal === 1 ? '' : 's') + ' left', 'holiday absent apply leave compoff balance');
     add('claims', 'Claims', 'me', cl ? cl + ' waiting for approval or payment' : 'Travel, expenses, advances', 'conveyance outstation expense money daily allowance bill travel advance', [['My claims', ''], ['Monthly conveyance', '#tab-claims [data-act="new"][data-kind="local"]'], ['Outstation conveyance', '#tab-claims [data-act="new"][data-kind="outstation"]'], ['Advance request', '#tab-claims [data-act="new"][data-kind="advance"]']]);
     if (!noLog()) add('hist', 'My history', 'me', 'My last 30 days', 'past days timesheet');
+    if (priv()) add('priv', 'Our logs', 'me', 'Private: only the two of you', 'private log colleague days');
     add('consultancy', 'Consultancy', 'biz', lead() ? 'Dashboard' : 'Work orders and procedures', 'level iii asme procedure work order', lead() ? [] : [['Dashboard', cx('dash')], ['Work orders', cx('wo')], ['Templates', cx('tpl')], ['Level III', cx('l3')]]);
     add('ndt', 'Inspection & NDT', 'biz', s.vrRole === 'lead' ? 'Dashboard' : s.vrRole === 'member' ? 'My visits and reports' : 'Visits, reports, invoicing', 'ndt visit report inspection invoice schedule delegate calibration ut mt pt vt', vrSec(s.vrRole));
     var tv = !window.QTSTraining || QTSTraining.viewOnly(), tl = function (l) { return '#tab-training [data-act="calv"][data-l="' + l + '"]'; };
@@ -194,7 +196,7 @@
     if (!ov) { e.hidden = true; e.innerHTML = ''; return; }
     if (ov === 'find') b = top('Find a menu') + '<input id="qhQ" type="text" autocomplete="off" placeholder="Type leave, claim, report…" aria-label="Find a menu" value="' + esc(q) + '"><div id="qhRes">' + found() + '</div>';
     if (ov === 'all') b = top('All menus') + '<button type="button" class="qh-fb" data-qh="find">' + I.find + 'Find a menu</button>' + groups().map(function (g) { var l = menus().filter(function (m) { return m.g === g; }); return l.length ? '<div class="sg">' + GR[g] + '</div><div class="qh-t">' + l.map(function (m) { return '<button type="button" data-qh="open" data-id="' + m.id + '">' + icon(m) + '<b>' + esc(m.n) + '</b></button>'; }).join('') + '</div>' : ''; }).join('') + '<button type="button" class="qh-l" data-qh="set">My settings</button>';
-    if (ov === 'set') b = top('My settings') + (full() ? '<label class="ck"><input type="checkbox" id="qhLog"' + (S().homeLog ? ' checked' : '') + '> Show Log my day and My history</label>' : '') + (noLog() ? '<div class="qh-m">The app opens on Home.</div>' : '<label class="sl">When I open the app, start on<select id="qhStart"><option value="home">Home</option><option value="log"' + (S().homeStart === 'log' ? ' selected' : '') + '>Log my day</option></select></label>') + '<div class="qh-m" style="margin-top:10px">These settings are kept on this device.</div>';
+    if (ov === 'set') b = top('My settings') + (full() ? '<label class="ck"><input type="checkbox" id="qhLog"' + (!noLog() ? ' checked' : '') + '> Show Log my day and My history</label>' : '') + (noLog() ? '<div class="qh-m">The app opens on Home.</div>' : '<label class="sl">When I open the app, start on<select id="qhStart"><option value="home">Home</option><option value="log"' + (S().homeStart === 'log' ? ' selected' : '') + '>Log my day</option></select></label>') + '<div class="qh-m" style="margin-top:10px">These settings are kept on this device.</div>';
     e.innerHTML = '<div class="sh" role="dialog" aria-modal="true">' + b + '</div>'; e.hidden = false;
   }
   function shut() { ov = ''; q = ''; sheet(); chrome(); }

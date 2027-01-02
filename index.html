@@ -513,6 +513,13 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
 .qh-lk .bt{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.qh-lk button{min-height:42px;border-radius:10px;padding:0 16px;font-weight:700;border:1px solid #8fa3bb;background:none;color:#fff;cursor:pointer}.qh-lk .pri{background:#ffc873;border-color:#ffc873;color:#1c2436}
 @media print{.qh-side,.qh-bot,.qh-ov{display:none!important}body.qh-rail #app{padding-left:0}}
 </style>
+<style>
+.pv{padding:12px 14px;margin-bottom:12px;background:#fff6ec;border-color:#f1d3bd}.pv h3{margin:0 0 4px}.pv p{margin:6px 0}.pv label{display:block;font-weight:700;margin:10px 0 4px}
+.pv-in{width:100%;border:1px solid #cfd8de;border-radius:10px;padding:10px;background:#fff;-webkit-text-security:disc}.pv-in.on{-webkit-text-security:none}
+.pv .pv-ck{font-weight:500;display:flex;gap:8px;align-items:center;min-height:36px}.pv-er{color:#a3271a;font-weight:700}
+.pv-l{padding:4px 14px;margin:10px 0}.pv-d{border-top:1px solid var(--line);padding:4px 0}.pv-d:first-child{border-top:0}.pv-d summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-height:42px}
+.pv-w{background:#e3ecfa;border-radius:99px;padding:1px 10px}.pv-w.me{background:#fde6d8}.pv-s{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;padding:6px 0;border-top:1px dashed var(--line)}.pv-s span{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
 <link rel="stylesheet" href="type.css">
 <script src="tables.js" defer></script>
 <script src="daylogo.js" defer></script>
@@ -531,7 +538,7 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
         <button class="pill" id="pill" title="Tap to sync now"><i></i><span>…</span></button>
         <button type="button" class="qh-me" id="qhMe" data-qh="set" aria-label="My settings" title="My settings"></button>
       </div>
-      <nav class="tabs"><button data-tab="log" class="on"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 10.4V6h-2v7.2l5 3 1-1.7-4-2.1Z"/></svg><span class="tl">Log my day</span><span class="ts">Today</span></button><button data-tab="hist"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg><span class="tl">My history</span><span class="ts">History</span></button><button data-tab="co"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 7h14v10H5V9Z"/></svg><span class="tl">Leave &amp; Comp-off</span><span class="ts">Leave</span></button><button data-tab="todo" id="todoTab"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6v2h4v17H5V5h4V3Zm2 2v2h2V5h-2ZM7 7v13h10V7h-2v2H9V7H7Zm9.1 3.6-4.6 4.9-2.6-2.4-1.1 1.2 3.8 3.5 5.7-6.1-1.2-1.1Z"/></svg><span class="tl">Mine to do</span><span class="ts">To do</span></button><button data-tab="claims" id="claimsTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Zm2 2v2h14V8H5Zm2 6v2h5v-2H7Z"/></svg><span class="tl">Claims</span><span class="ts">Claims</span></button><button data-tab="training" id="trainTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3Zm-7 9.2V16c0 1.7 3.1 4 7 4s7-2.3 7-4v-3.8l-7 3.8-7-3.8Z"/></svg><span class="tl">Training</span><span class="ts">Training</span></button><button data-tab="orders" id="ordersTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 2h14v20l-2.3-1.6L14.3 22 12 20.4 9.7 22l-2.4-1.6L5 22V2Zm3 5v2h8V7H8Zm0 4v2h8v-2H8Zm0 4v2h5v-2H8Z"/></svg><span class="tl">Orders</span><span class="ts">Orders</span></button><button data-tab="consultancy" id="consultancyTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 4a2 2 0 0 0-2 2v1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-3V6a2 2 0 0 0-2-2H9Zm0 2h6v1H9V6Zm-4 3h14v3h-6v-1h-2v1H5V9Zm0 5h6v1h2v-1h6v4H5v-4Z"/></svg><span class="tl">Consultancy</span><span class="ts">Consult.</span></button><button data-tab="ndt" id="ndtTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M9 3h6v2h4v16H5V5h4V3Zm1.2 13.6 6-6-1.5-1.5-4.5 4.5-2-2-1.5 1.5 3.5 3.5Z"/></svg><span class="tl">Inspection &amp; NDT</span><span class="ts">I&amp;NDT</span></button></nav>
+      <nav class="tabs"><button data-tab="log" class="on"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 10.4V6h-2v7.2l5 3 1-1.7-4-2.1Z"/></svg><span class="tl">Log my day</span><span class="ts">Today</span></button><button data-tab="hist"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg><span class="tl">My history</span><span class="ts">History</span></button><button data-tab="priv" id="privTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1Zm2 0h6V7a3 3 0 0 0-6 0v3Zm3 4a1.5 1.5 0 0 0-1 2.6V19h2v-2.4A1.5 1.5 0 0 0 12 14Z"/></svg><span class="tl">Our logs</span><span class="ts">Our logs</span></button><button data-tab="co"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 7h14v10H5V9Z"/></svg><span class="tl">Leave &amp; Comp-off</span><span class="ts">Leave</span></button><button data-tab="todo" id="todoTab"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3h6v2h4v17H5V5h4V3Zm2 2v2h2V5h-2ZM7 7v13h10V7h-2v2H9V7H7Zm9.1 3.6-4.6 4.9-2.6-2.4-1.1 1.2 3.8 3.5 5.7-6.1-1.2-1.1Z"/></svg><span class="tl">Mine to do</span><span class="ts">To do</span></button><button data-tab="claims" id="claimsTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Zm2 2v2h14V8H5Zm2 6v2h5v-2H7Z"/></svg><span class="tl">Claims</span><span class="ts">Claims</span></button><button data-tab="training" id="trainTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3Zm-7 9.2V16c0 1.7 3.1 4 7 4s7-2.3 7-4v-3.8l-7 3.8-7-3.8Z"/></svg><span class="tl">Training</span><span class="ts">Training</span></button><button data-tab="orders" id="ordersTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 2h14v20l-2.3-1.6L14.3 22 12 20.4 9.7 22l-2.4-1.6L5 22V2Zm3 5v2h8V7H8Zm0 4v2h8v-2H8Zm0 4v2h5v-2H8Z"/></svg><span class="tl">Orders</span><span class="ts">Orders</span></button><button data-tab="consultancy" id="consultancyTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 4a2 2 0 0 0-2 2v1H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-3V6a2 2 0 0 0-2-2H9Zm0 2h6v1H9V6Zm-4 3h14v3h-6v-1h-2v1H5V9Zm0 5h6v1h2v-1h6v4H5v-4Z"/></svg><span class="tl">Consultancy</span><span class="ts">Consult.</span></button><button data-tab="ndt" id="ndtTab" hidden><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M9 3h6v2h4v16H5V5h4V3Zm1.2 13.6 6-6-1.5-1.5-4.5 4.5-2-2-1.5 1.5 3.5 3.5Z"/></svg><span class="tl">Inspection &amp; NDT</span><span class="ts">I&amp;NDT</span></button></nav>
     </div>
   </header>
 
@@ -547,6 +554,7 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
       <label class="date"><span id="dateTxt"></span><span class="today" id="todayTag" hidden>TODAY</span><input type="date" id="dateIn" aria-label="Pick a date"></label>
       <button class="nav" id="next" aria-label="Next day">›</button>
     </div>
+    <div class="card pv" id="pvLog" hidden></div>
     <div class="card hero" id="hero" hidden></div>
     <div id="notice" class="notice"></div>
     <div class="card cocard lvcard" id="lvCard" hidden></div>
@@ -556,16 +564,22 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
     <div class="card inv" id="inv" hidden></div>
     <div class="card slots" id="slots"></div>
     <div class="card blk">
-      <label for="summary">Any challenge, bottleneck or dependency? <span>Optional · goes straight to your manager when you submit</span></label>
+      <label for="summary">Any challenge, bottleneck or dependency? <span id="sumHint">Optional · goes straight to your manager when you submit</span></label>
       <textarea id="summary" rows="2" placeholder="e.g. Waiting for client drawings to start the UT report"></textarea>
     </div>
     <p class="muted foot">Your entries save on this device as you type. You can edit any day from the last <span class="win">30</span> days.</p>
   </main>
 
   <main id="tab-hist" class="wrap" hidden>
+    <div class="card pv" id="pvHist" hidden></div>
     <div class="histhead" id="histHead"></div>
     <div class="card hist" id="histList"></div>
-    <p class="muted foot">Only you can see this. Tap any day to view or edit it.</p>
+    <p class="muted foot"><span id="histWho">Only you can see this.</span> Tap any day to view or edit it.</p>
+  </main>
+
+  <main id="tab-priv" class="wrap" hidden>
+    <div class="card pv" id="pvOur" hidden></div>
+    <div id="pvList"></div>
   </main>
 
   <main id="tab-co" class="wrap" hidden>
@@ -608,6 +622,7 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
 
 <script src="nyscan.js"></script>
 <script src="home.js"></script>
+<script src="private.js"></script>
 <script src="tips.js"></script>
 <script>
 (function () {
@@ -647,7 +662,8 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
   function nSlots() { return cfg().slots.length; }
 
   // ---------- network ----------
-  function api(action, extra) {
+  function api(action, extra) { return window.QTSPrivate ? QTSPrivate.api(action, extra, rawApi) : rawApi(action, extra); }   // private logs are locked and opened there
+  function rawApi(action, extra) {
     var slow = extra && extra.slow, body = Object.assign({ action: action, token: S.token }, extra || {}); delete body.slow;   // slow: report files, up to 3 minutes
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, slow ? 180000 : 30000);
@@ -710,8 +726,9 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
     return api('hello').then(function (r) {
       if (S.prevProfileId && S.prevProfileId !== r.profile.id) { S.entries = {}; S.history = null; }
       delete S.prevProfileId;
-      S.profile = r.profile; S.config = r.config; if (r.compOff) S.co = r.compOff; if (r.leaveDays) S.lvDays = r.leaveDays; persist();
+      var wasPriv = !!(S.profile && S.profile.priv); S.profile = r.profile; S.config = r.config; if (r.profile.priv && !wasPriv) S.history = null; if (r.compOff) S.co = r.compOff; if (r.leaveDays) S.lvDays = r.leaveDays; persist();
       if (tab === 'co') renderCo(); else if (tab === 'log' && started) { renderCoCard(); renderLvCard(); }
+      if (r.profile.priv && window.QTSPrivate) { renderHeader(); QTSPrivate.start(); if (!wasPriv) { sync(); loadHistory(); } }
       return r;
     });
   }
@@ -868,7 +885,8 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
     if (!S.profile) return;
     $('who').textContent = S.profile.name + ' · ' + S.profile.dept;
     document.querySelectorAll('.win').forEach(function (n) { n.textContent = cfg().editWindowDays; });
-    $('claimsTab').hidden = !cfg().claimsOn;
+    $('claimsTab').hidden = !cfg().claimsOn; $('privTab').hidden = !S.profile.priv;
+    if (S.profile.priv) { $('sumHint').textContent = 'Optional · only you and ' + QTSPrivate.partner() + ' can see it'; $('histWho').textContent = 'Only you and ' + QTSPrivate.partner() + ' can see this.'; }
     renderPill();
   }
 
@@ -900,7 +918,7 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
       var b = document.createElement('button');
       if (off) {
         offDone = true;
-        b.textContent = isOff(e.type) ? (e.half ? '½ ' : '') + e.type.replace('Comp Off', 'Comp-Off') + ' ▾' : 'Leave / Comp-Off';
+        b.textContent = isOff(e.type) ? (e.half ? '½ ' : '') + e.type.replace('Comp Off', 'Comp-Off') + ' ▾' : offTypes().length > 1 ? 'Leave / Comp-Off' : 'Leave';
         b.className = isOff(e.type) ? 'on' : '';
         b.onclick = function () {
           if (!isOff(viewEntry().type)) { touch(function (x) { x.workType = x.type; x.type = offTypes()[0]; }); renderLog(); }
@@ -1117,6 +1135,7 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
     if (tab === 'log') renderCopy();
     var e = entry(cur), n = $('notice'), cls = '', msg = '';
     if (e && e.state === 'synced') { cls = 'n-ok'; msg = '✓ Submitted' + (e.updatedAt ? ' · ' + stamp(e.updatedAt) : '') + '. Change anything and submit again to update it.'; }
+    else if (e && e.state === 'pending' && window.QTSPrivate && QTSPrivate.locked()) { cls = 'n-wait'; msg = 'Saved on this device. Type your private phrase above to send it.'; }
     else if (e && e.state === 'pending') { cls = 'n-wait'; msg = navigator.onLine ? 'Sending…' : 'Saved on this device. It will be sent automatically when you are back online.'; }
     else if (e && e.state === 'error') { cls = 'n-err'; msg = 'Could not submit: ' + (e.error || 'error') + ''; }
     else if (heldOn(cur).length) {
@@ -1194,7 +1213,7 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
   }
 
   function renderLog() {
-    renderDate(); renderHero(); renderCopy(); renderLvCard(); renderCoCard(); renderTypes(); renderSlots(); refreshSameButtons();
+    if (window.QTSPrivate) QTSPrivate.paint(); renderDate(); renderHero(); renderCopy(); renderLvCard(); renderCoCard(); renderTypes(); renderSlots(); refreshSameButtons();
     var s = $('summary'); s.value = viewEntry().summary || ''; autosize(s);
     renderNotice(); renderBar();
   }
@@ -1281,6 +1300,7 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
     var x = S.entries[cur] || (S.entries[cur] = e);
     x.state = 'pending'; x.editedAt = Date.now(); delete x.srvAt; persist();
     renderLog(); renderPill();
+    if (window.QTSPrivate && QTSPrivate.locked()) { toast('Saved on this device. Type your private phrase to send it.'); $('pvLog').scrollIntoView({ block: 'center' }); }
     if (!navigator.onLine) toast('Saved offline. It will send when you are connected.');
     sync(true);
   }
@@ -1298,7 +1318,7 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
         if (stop) return;
         var e = normalize(S.entries[d]), sentEdit = e.editedAt;
         var work = e.invoiceable === 'Yes' ? (e.work || []).filter(function (x) { return Number(x.md) || String(x.note || '').trim(); }) : [];
-        return api('save', { entry: { date: d, type: e.type, half: e.half || '', workType: e.half ? effType(e) : '', block: blk(e), map: e.map, dayText: dayMode(e) ? (e.dayText || '') : '', summary: e.summary, invoiceable: e.invoiceable || '', work: work, manDays: workTotal({ work: work }) || '', client: work.map(function (x) { return x.note; }).join('; '), lunch: lunchOf(e), coAgainst: normType(e.type) === 'Comp Off' ? (e.coAgainst || '') : '' } }).then(function (r) {
+        return api('save', { entry: { date: d, type: e.type, half: e.half || '', workType: e.half ? effType(e) : '', block: blk(e), map: e.map, dayText: dayMode(e) ? (e.dayText || '') : '', summary: e.summary, invoiceable: e.invoiceable || '', work: work, manDays: workTotal({ work: work }) || '', client: work.map(function (x) { return x.note; }).join('; '), lunch: lunchOf(e), coAgainst: normType(e.type) === 'Comp Off' ? (e.coAgainst || '') : '', hours: isOff(e.type) && !e.half ? 0 : +fmtH(workMinutes(e)) } }).then(function (r) {
           var now = S.entries[d];
           if (r.compOff) S.co = r.compOff;
           if (r.coUsed) { if (now) now.coAgainst = r.coUsed; toast('Comp-off settled against ' + r.coUsed + '. Your manager and HR are informed.'); }
@@ -1307,7 +1327,7 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
           if (r.notified) toast('Submitted. Your note was sent to your manager.');
           if (S.history) S.history[d] = { type: e.type, half: e.half || '', workType: e.half ? effType(e) : '', hours: r.hours, summary: e.summary, updatedAt: r.updatedAt, map: e.map, dayText: e.dayText };
         }).catch(function (err) {
-          if (err.network) { stop = true; return; }
+          if (err.network || /^PV_(ONLY|LOCKED)$/.test(err.code)) { stop = true; return; }   // private log: waits for the phrase
           var now = S.entries[d]; if (now) { now.state = 'error'; now.error = err.message; }
         });
       });
@@ -1340,6 +1360,7 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
   }
 
   function renderHist() {
+    if (window.QTSPrivate) QTSPrivate.paint();
     var list = $('histList'); list.innerHTML = '';
     var h = S.history || {}, hol = cfg().holidays || {};
     var logged = 0, hours = 0, missing = 0;
@@ -1392,11 +1413,11 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
   function setTab(t) {
     tab = t;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === t); });
-    $('tab-home').hidden = t !== 'home'; $('tab-log').hidden = t !== 'log'; $('tab-hist').hidden = t !== 'hist'; $('tab-claims').hidden = t !== 'claims'; $('tab-co').hidden = t !== 'co'; $('tab-training').hidden = t !== 'training'; $('tab-orders').hidden = t !== 'orders'; $('tab-todo').hidden = t !== 'todo'; $('tab-consult').hidden = t !== 'consult'; $('tab-consultancy').hidden = t !== 'consultancy'; $('tab-ndt').hidden = t !== 'ndt';
-    $('ttl').textContent = t === 'home' ? 'Home' : t === 'hist' ? 'My history' : t === 'claims' ? 'Claims' : t === 'co' ? 'Leave & Comp-off' : t === 'training' ? 'Training' : t === 'orders' ? 'Orders' : t === 'todo' ? 'Mine to do' : t === 'consult' ? 'Procedures' : t === 'consultancy' ? 'Consultancy' : t === 'ndt' ? 'Inspection & NDT' : 'Daily log';
+    $('tab-home').hidden = t !== 'home'; $('tab-log').hidden = t !== 'log'; $('tab-hist').hidden = t !== 'hist'; $('tab-priv').hidden = t !== 'priv'; $('tab-claims').hidden = t !== 'claims'; $('tab-co').hidden = t !== 'co'; $('tab-training').hidden = t !== 'training'; $('tab-orders').hidden = t !== 'orders'; $('tab-todo').hidden = t !== 'todo'; $('tab-consult').hidden = t !== 'consult'; $('tab-consultancy').hidden = t !== 'consultancy'; $('tab-ndt').hidden = t !== 'ndt';
+    $('ttl').textContent = t === 'home' ? 'Home' : t === 'hist' ? 'My history' : t === 'priv' ? 'Our logs' : t === 'claims' ? 'Claims' : t === 'co' ? 'Leave & Comp-off' : t === 'training' ? 'Training' : t === 'orders' ? 'Orders' : t === 'todo' ? 'Mine to do' : t === 'consult' ? 'Procedures' : t === 'consultancy' ? 'Consultancy' : t === 'ndt' ? 'Inspection & NDT' : 'Daily log';
     if (t !== 'claims' && window.QTSClaims) QTSClaims.hide();
     if (t !== 'training' && window.QTSTraining) QTSTraining.hide(); if (t !== 'orders' && window.QTSOrders) QTSOrders.hide(); if (t !== 'todo' && window.QTSTodo) QTSTodo.hide(); if (t !== 'consult' && window.QTSConsult) QTSConsult.hide(); if (t !== 'consultancy' && window.QTSConsultancy) QTSConsultancy.hide(); if (t !== 'ndt' && window.QTSNdt) QTSNdt.hide();
-    if (t === 'home') { /* drawn by home.js below */ } else if (t === 'hist') { renderHist(); loadHistory(); } else if (t === 'co') { renderCo(); lvRefresh(true); loadHistory(); } else if (t === 'claims') { if (window.QTSClaims) QTSClaims.show(); else toast('Claims are loading… try again in a moment.'); } else if (t === 'todo') { if (window.QTSTodo) QTSTodo.show(); else toast('Mine to do is loading… try again in a moment.'); } else if (t === 'consult') { if (window.QTSConsult) QTSConsult.show(); else toast('Procedures are loading… try again in a moment.'); } else if (t === 'consultancy') { if (window.QTSConsultancy) QTSConsultancy.show(); else toast('Consultancy is loading… try again in a moment.'); } else if (t === 'ndt') { if (window.QTSNdt) QTSNdt.show(); else toast('Inspection & NDT is loading… try again in a moment.'); } else if (t === 'orders') { if (window.QTSOrders) QTSOrders.show(); else toast('Orders are loading… try again in a moment.'); } else if (t === 'training') { if (window.QTSTraining) QTSTraining.show(); else toast('Training is loading… try again in a moment.'); } else renderLog();
+    if (t === 'home') { /* drawn by home.js below */ } else if (t === 'hist') { renderHist(); loadHistory(); } else if (t === 'priv') { QTSPrivate.show(); } else if (t === 'co') { renderCo(); lvRefresh(true); loadHistory(); } else if (t === 'claims') { if (window.QTSClaims) QTSClaims.show(); else toast('Claims are loading… try again in a moment.'); } else if (t === 'todo') { if (window.QTSTodo) QTSTodo.show(); else toast('Mine to do is loading… try again in a moment.'); } else if (t === 'consult') { if (window.QTSConsult) QTSConsult.show(); else toast('Procedures are loading… try again in a moment.'); } else if (t === 'consultancy') { if (window.QTSConsultancy) QTSConsultancy.show(); else toast('Consultancy is loading… try again in a moment.'); } else if (t === 'ndt') { if (window.QTSNdt) QTSNdt.show(); else toast('Inspection & NDT is loading… try again in a moment.'); } else if (t === 'orders') { if (window.QTSOrders) QTSOrders.show(); else toast('Orders are loading… try again in a moment.'); } else if (t === 'training') { if (window.QTSTraining) QTSTraining.show(); else toast('Training is loading… try again in a moment.'); } else renderLog();
     renderBar(); QTSHome.onTab(t); sideHeader(); renderSide(); window.scrollTo(0, 0);
   }
 
@@ -1473,7 +1494,7 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
   function renderCoCard() {
     var el = $('coCard'); if (!el) return;
     var d = cur, why = coReason(d), it = coItemFor(d), min = coCfg().minHours, e = entry(d);
-    if (!why || (!it && e && isOff(e.type) && !e.half)) { el.hidden = true; return; }
+    if (!why || (S.profile && S.profile.priv) || (!it && e && isOff(e.type) && !e.half)) { el.hidden = true; return; }
     var hrs = dayHours(d), h;
     if (it) {
       h = '<div class="t">🔁 <b>Comp-off ' + esc(it.no) + '</b> ' + coBadge(it) + '<small>' + esc(coStatusLine(it)) + '</small></div>' +
@@ -1909,6 +1930,8 @@ body.qh-home .side,body.qh-wide .side,body.qh-nolog .side{display:none!important
   }
 
   // bridge for the Claims tab (claims.js)
+  if (window.QTSPrivate) QTSPrivate.attach({ raw: rawApi, S: function () { return S; }, toast: toast, today: today, addDays: addDays, pretty: pretty, tab: function () { return tab; }, openDay: function (d) { setTab('log'); openDate(d); },
+    unlocked: function () { sync().then(function () { loadHistory(); if (tab === 'log') openDate(cur); }); } });
   window.QTS = { api: api, sync: sync, S: function () { return S; }, persist: persist, toast: toast, today: today, addDays: addDays, pretty: pretty, stamp: stamp, tab: function () { return tab; },
     go: setTab, openDay: function (d) { setTab('log'); openDate(d); }, resize: function () { sideHeader(); renderSide(); }, day: homeDay, missing: homeMissing, held: function () { return (S.side && S.side.held) || {}; }, heldLoad: heldLoad,
     soon: function () { return upcoming().map(function (u) { return { w: u.d === today() ? 'Today' : pretty(u.d).replace(/^(\w{3}), (\d+) (\w{3})$/, '$2 $3'), h: u.h }; }); } };
