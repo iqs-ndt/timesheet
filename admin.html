@@ -160,6 +160,30 @@ select[data-ltre]{min-width:160px}
 .pydrop{border:2px dashed #b9c6d3;border-radius:12px;padding:22px 14px;text-align:center;background:#fbfcfd}.pydrop.over{border-color:var(--orange);background:#fff6ee}
 .lay.on.py #sideR,.lay.on.py #sideL{display:none}@media (min-width:1280px){.lay.on.py{display:block}}
 @media (max-width:600px){.pyf .wd{grid-column:auto}.pyr .a .btn{min-height:38px}}
+/* Team page panes and team table (Amit, 2 Jan 2027) */
+#sideL .dt{width:84px}#sideL .pp .top{flex-wrap:wrap}.side .sd{min-width:0;overflow-wrap:anywhere}#sideR .prev{margin:2px 0 6px}#sideR textarea{width:100%;box-sizing:border-box}
+.lay:not(.tm) .tmo,.lay:not(.tm)>#sideL{display:none!important}
+#lay.on.tm>.side{display:flex;flex-direction:column;gap:12px}
+@media (max-width:899px){#lay.on.tm{display:flex;flex-direction:column}#lay.on.tm>.side{padding:12px 12px 0}#lay.on.tm>main{order:9;width:100%;box-sizing:border-box}#lay.on.tm>#sideR>:not(.tmo){display:none}}
+@media (min-width:900px){
+  #lay.on.tm{display:grid;grid-template-columns:250px minmax(0,1fr)!important;grid-template-rows:auto 1fr;gap:0 18px;padding:0 14px;align-items:start}
+  #lay.on.tm>main{grid-column:2;grid-row:1/span 2;order:0;max-width:none!important;margin:0;padding-left:0;padding-right:0;min-width:0}
+  #lay.on.tm>#sideL{grid-column:1;grid-row:1;padding:12px 2px 0}#lay.on.tm>#sideR{grid-column:1;grid-row:2;padding:12px 2px 24px}
+}
+@media (min-width:1280px){
+  .lay.on{grid-template-columns:minmax(0,1fr) minmax(240px,310px)}.lay.on.cx{grid-template-columns:minmax(0,1fr)}.lay.on.tt-lay>#sideR{grid-column:1/-1}
+  #lay.on.tm{grid-template-columns:minmax(230px,280px) minmax(0,1fr) minmax(240px,310px)!important;grid-template-rows:auto}
+  #lay.on.tm>main{grid-row:1}#lay.on.tm>#sideR{grid-column:3;grid-row:1}#lay.on.tm>#sideL{padding-bottom:24px}
+  #lay.on.tm>.side{position:sticky!important;max-height:calc(100vh - var(--hh,100px) - 8px)!important}
+}
+@media (min-width:1800px){.lay.on.tt-lay>#sideR{grid-column:auto}}
+.tmt{width:100%;border-collapse:collapse}.tmt th{position:sticky;top:var(--hh,100px);z-index:2;background:var(--navy);color:#fff;text-align:left;white-space:nowrap;padding:7px 10px;font-weight:700}
+.tmt td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}.tmt .num{text-align:right}
+.tmt button.tgl{all:unset;cursor:pointer;font-weight:700;color:var(--navy)}.tmt button.tgl::before{content:'\25B8';display:inline-block;width:16px;color:var(--teal)}.tmt button.tgl[aria-expanded=true]::before{content:'\25BE'}
+.tmt button.tgl:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.tmt .dp td{background:var(--soft);cursor:pointer}.tmt .mr{cursor:pointer}.tmt .mr td:first-child{padding-left:20px}.tmt .mr:hover td{background:#f6f8fa}.tmt .md>td{background:#fbfcfd;padding:8px 10px 12px 36px;overflow-wrap:anywhere}
+.tmt .acts{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}.tmt .nw{white-space:nowrap}
+@media (max-width:600px){.tmt .x1{display:none}.tmt th,.tmt td{padding:7px 6px}.tmt .mr td:first-child{padding-left:8px}.tmt .md>td{padding-left:8px}}
 </style>
 <link rel="stylesheet" href="type.css">
 <script src="tables.js" defer></script>
@@ -189,7 +213,7 @@ select[data-ltre]{min-width:160px}
   </div>
 </header>
 <div class="lay" id="lay">
-<aside class="side" id="sideL" aria-label="People"></aside>
+<aside class="side" id="sideL" aria-label="Celebrations, holidays and new joiners"></aside>
 <main class="wrap">
   <!-- sign in -->
   <section id="login" class="center hidden">
@@ -214,6 +238,7 @@ select[data-ltre]{min-width:160px}
   <section id="tab-team" class="hidden">
     <div class="card">
       <div class="row"><div><h2 style="margin:0">Team members</h2><div class="sub" id="teamCount" style="margin:2px 0 0"></div></div>
+        <button class="btn fit" id="teamFold">Close all</button>
         <input type="text" id="teamSearch" placeholder="Search name, ID, department or email" style="max-width:320px">
         <button class="btn pri fit" id="addToggle">+ Add member</button></div>
       <div id="addForm" class="hidden" style="margin-top:10px;padding-top:6px;border-top:1px solid var(--line)">
@@ -384,7 +409,7 @@ select[data-ltre]{min-width:160px}
     <div id="lOut"></div>
   </section>
 </main>
-<aside class="side" id="sideR" aria-label="Certifications and holidays"></aside>
+<aside class="side" id="sideR" aria-label="Announcement and certifications"></aside>
 </div>
 <datalist id="deptList"></datalist>
 <datalist id="schemeList"><option value="ISO 9712"><option value="ASNT SNT-TC-1A"><option value="ASNT ACCP"><option value="PCN"><option value="EN 4179 / NAS 410"></datalist>
@@ -479,14 +504,14 @@ select[data-ltre]{min-width:160px}
     if (t === 'leave' && S.cfg && !LVD) setTimeout(runLeave, 0);
     [].forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.tab === t); if (b.dataset.tab === t) b.parentNode.scrollLeft = b.offsetLeft - b.parentNode.offsetLeft - 60; });
     ['team', 'fill', 'upload', 'reports', 'leave', 'pay', 'certs', 'hols'].forEach(function (x) { show('tab-' + x, x === t); });
-    $('lay').classList.toggle('cx', t === 'certs'); $('lay').classList.toggle('py', t === 'pay'); if (t === 'pay' && !$('pyBody').innerHTML) pyOpen();
+    $('lay').classList.toggle('tm', t === 'team'); $('lay').classList.toggle('cx', t === 'certs'); $('lay').classList.toggle('py', t === 'pay'); if (t === 'pay' && !$('pyBody').innerHTML) pyOpen();
     if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
   }
   $('tabs').onclick = function (ev) { var b = ev.target.closest('button'); if (b) tab(b.dataset.tab); };
 
 
   // ---------------- side panels (wide screens) ----------------
-  var SIDE = null, CERT = { all: false, edit: null, where: 'side' }, ANN_DRAFT = null;
+  var SIDE = null, CERT = { all: false, edit: null, where: 'side' }, ANN_DRAFT = null, GL = {};
   var METHODS = ['UT', 'PAUT', 'TOFD', 'MT', 'PT', 'RT', 'VT', 'ET', 'LT', 'Other'];
   function sideHH() { var h = document.querySelector('header'); if (h) document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px'); }
   function sideStart() { $('lay').classList.add('on'); document.body.classList.add('wide'); sideHH(); window.addEventListener('resize', sideHH); sideLoad(); }
@@ -495,27 +520,35 @@ select[data-ltre]{min-width:160px}
   function dWk(d) { var w = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(d + 'T00:00:00Z').getUTCDay()]; return w + ' ' + (+d.slice(8)); }
   function renderSide() {
     if (!SIDE) return;
-    var t = SIDE.today, h = '';
-    // celebrations
-    h += '<div class="sd"><h4><span>Celebrations · next 30 days</span></h4>' + (SIDE.events.length ? SIDE.events.slice(0, 8).map(function (e) {
-      return '<div class="ln"><span class="dt' + (e.date === t ? ' t' : '') + '">' + (e.date === t ? 'Today' : esc(dWk(e.date))) + '</span><span>' + (e.kind === 'bday' ? '🎂 <b>' + esc(e.name) + '</b> · birthday' : '🎉 <b>' + esc(e.name) + '</b> · ' + e.years + ' year' + (e.years === 1 ? '' : 's')) + '</span></div>';
-    }).join('') : '<div class="small muted">No birthdays or work anniversaries in the next 30 days.</div>') +
-      '<div class="nt">Emails go out automatically at about 8 am on the day.' + (SIDE.events.length ? '' : ' Add birthdays and joining dates under Team → Edit details.') + '</div></div>';
-    // joiners & probation
+    // left pane, Team page only
+    var t = SIDE.today, h = '', wkMon = function (d) { return esc(dWk(d)) + ' ' + MON[+d.slice(5, 7) - 1]; };
+    var few = function (key, rows, n) {   // the first n rows, the rest on request
+      if (rows.length <= n) return rows.join('');
+      return (GL[key] ? rows : rows.slice(0, n)).join('') + '<a class="lk" role="button" tabindex="0" data-gl="' + key + '">' + (GL[key] ? 'Show fewer' : 'Show all ' + rows.length) + '</a>';
+    };
+    h += '<div class="sd"><h4><span>Celebrations · next 30 days</span></h4>' + (few('ev', SIDE.events.map(function (e) {
+      return '<div class="ln"><span class="dt' + (e.date === t ? ' t' : '') + '">' + (e.date === t ? 'Today' : wkMon(e.date)) + '</span><span>' + (e.kind === 'bday' ? '🎂 <b>' + esc(e.name) + '</b> · birthday' : '🎉 <b>' + esc(e.name) + '</b> · ' + e.years + ' year' + (e.years === 1 ? '' : 's')) + '</span></div>';
+    }), 4) || '<div class="small muted">No birthdays or work anniversaries in the next 30 days.</div>') +
+      '<div class="nt">Emails go out automatically at about 8 am on the day.' + (SIDE.events.length ? '' : ' Add birthdays and joining dates with Edit details in the team table.') + '</div></div>';
+    h += '<div class="sd"><h4><span>Holidays · next 3 months</span></h4>' + (few('ho', SIDE.holidays.map(function (x) {
+      return '<div class="ln"><span class="dt' + (x.date === t ? ' t' : '') + '">' + (x.date === t ? 'Today' : wkMon(x.date)) + '</span><span>' + esc(x.name) + '</span></div>'; }), 4) || '<div class="small muted">No holidays in the next 3 months.</div>') +
+      '<div><a class="lk" id="hGo" role="button" tabindex="0">Edit holidays</a></div></div>';
     var jp = SIDE.joiners.map(function (j) { return '<span class="pp"><span class="top"><b>' + esc(j.name) + '</b><span class="tg b">Joins ' + esc(dShort(j.doj)) + '</span></span><span class="small muted">' + esc(j.dept) + (j.mgr ? ' · manager ' + esc(j.mgr) : '') + '</span></span>'; })
       .concat(SIDE.probation.map(function (p) {
         var past = p.end < t, soon = !past && p.end <= addDaysStr(t, 21);
         return '<span class="pp"><span class="top"><b>' + esc(p.name) + '</b><span class="tg ' + (past || soon ? 'o' : 'g') + '">Probation ' + (past ? 'ended ' : 'ends ') + esc(dShort(p.end)) + '</span></span><span class="small muted">' + esc(p.dept) + ' · ' +
-          (p.set ? 'confirm or extend' : SIDE.probMonths + ' months from joining') + ' · <a class="lk" data-edit="' + esc(p.id) + '">Edit</a></span></span>';
+          (p.set ? 'confirm or extend' : SIDE.probMonths + ' months from joining') + ' · <a class="lk" role="button" tabindex="0" data-edit="' + esc(p.id) + '">Edit</a></span></span>';
       }));
-    h += '<div class="sd"><h4><span>New joiners &amp; probation</span></h4>' + (jp.length ? jp.join('') : '<div class="small muted">Nobody joining, and no probation ending in the next 60 days.</div>') + '</div>';
-    // announcement
-    var cur = SIDE.ann, draft = ANN_DRAFT !== null ? ANN_DRAFT : (cur ? cur.text : '');
-    h += '<div class="sd"><h4><span>Announcement</span></h4><label class="small" for="annIn" style="margin:0 0 3px">Shown in everyone’s app (laptop view)</label><textarea id="annIn" maxlength="400" rows="3" placeholder="e.g. Office closed on Fri 25 Dec for Christmas.">' + esc(draft) + '</textarea>' +
-      '<div class="small muted" style="margin-top:6px;font-weight:700">What employees will see</div><div class="prev" id="annPrev">' + (draft.trim() ? '📢 ' + esc(draft.trim()) : '<span class="muted">Your message appears here.</span>') + '</div>' +
-      '<div class="row" style="margin-top:8px"><button class="btn pri fit" id="annPost">' + (cur ? 'Update' : 'Post to everyone') + '</button>' + (cur ? '<button class="btn fit warn" id="annDel">Remove</button>' : '') + '</div>' +
-      (cur ? '<div class="nt">Posted ' + esc(cur.at) + (cur.by ? ' by ' + esc(cur.by) : '') + '</div>' : '') + '<div id="annMsg"></div></div>';
+    h += '<div class="sd"><h4><span>New joiners &amp; probation</span></h4>' + (few('jp', jp, 4) || '<div class="small muted">Nobody joining, and no probation ending in the next 60 days.</div>') + '</div>';
     $('sideL').innerHTML = h;
+    // right pane: announcement (Team page only), then certifications
+    var cur = SIDE.ann, draft = ANN_DRAFT !== null ? ANN_DRAFT : (cur ? cur.text : ''), ao = GL.ann || ANN_DRAFT !== null;
+    var annH = '<div class="sd tmo"><h4><span>Announcement</span></h4>' + (ao ?
+      '<label class="small" for="annIn" style="margin:0 0 3px">Shown in everyone’s app</label><textarea id="annIn" maxlength="400" rows="3" placeholder="e.g. Office closed on Fri 25 Dec for Christmas.">' + esc(draft) + '</textarea>' +
+      '<div class="small muted" style="margin-top:6px;font-weight:700">What employees will see</div><div class="prev" id="annPrev">' + annPrev(draft) + '</div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn pri fit" id="annPost">' + (cur ? 'Update' : 'Post to everyone') + '</button><button class="btn fit" id="annNo">Cancel</button></div>' :
+      (cur ? '<div class="prev">📢 ' + esc(cur.text) + '</div><div class="nt">Posted ' + esc(cur.at) + (cur.by ? ' by ' + esc(cur.by) : '') + '</div>' : '<div class="small muted">Nothing is posted now.</div>') +
+      '<div class="row" style="margin-top:8px"><button class="btn fit" id="annEd">' + (cur ? 'Change' : 'Write an announcement') + '</button>' + (cur ? '<button class="btn fit warn" id="annDel">Remove</button>' : '') + '</div>') + '<div id="annMsg"></div></div>';
     // right: certifications
     var list = SIDE.certs.filter(function (c) { return CERT.all || (c.left !== null && c.left <= 60); });
     var r = '<div class="sd"><h4><span>Certifications &amp; eye tests</span><button class="btn sm" id="cAdd">+ Add</button></h4>' +
@@ -528,10 +561,7 @@ select[data-ltre]{min-width:160px}
           '<div class="w"><span class="tg ' + cls + '">' + tag + '</span><div>' + (c.expires ? esc(prettyDate(c.expires)) : '') + '</div></div></div>';
       }).join('') : '<div class="small muted" style="padding:6px 0">' + (SIDE.certs.length ? 'Nothing expires in the next 60 days.' : 'No certificates yet. Use + Add to record each person’s NDT certificates and eye tests.') + '</div>') +
       '<a class="lk" id="cGo">Search and filter all</a><div class="nt">The employee, their manager and HR are emailed 60 and 30 days before each expiry, and on the day.</div></div>';
-    r += '<div class="sd"><h4><span>Holidays · next 3 months</span></h4>' + (SIDE.holidays.length ? SIDE.holidays.map(function (x) {
-      return '<div class="ln"><span class="dt" style="width:84px">' + esc(dWk(x.date)) + ' ' + MON[+x.date.slice(5, 7) - 1] + '</span><span>' + esc(x.name) + '</span></div>'; }).join('') : '<div class="small muted">No holidays in the next 3 months.</div>') +
-      '<a class="lk" id="hGo">Edit holidays</a></div>';
-    $('sideR').innerHTML = r;
+    $('sideR').innerHTML = annH + r;
     renderCerts();
     bindSide();
   }
@@ -552,19 +582,25 @@ select[data-ltre]{min-width:160px}
     var v = function (id) { return $(id) ? $(id).value.trim() : ''; };
     return { row: CERT.edit.row || 0, oldId: CERT.edit.origId || '', id: v('cfId'), kind: v('cfKind'), method: v('cfMethod'), level: v('cfLevel'), scheme: v('cfScheme'), no: v('cfNo'), issued: v('cfIssued'), expires: v('cfExp'), notes: v('cfNotes') };
   }
+  function annPrev(s) { return s.trim() ? '📢 ' + esc(s.trim()) : '<span class="muted">Your message appears here.</span>'; }
   function bindSide() {
     var ann = $('annIn');
-    ann.oninput = function () { ANN_DRAFT = ann.value; $('annPrev').innerHTML = ann.value.trim() ? '📢 ' + esc(ann.value.trim()) : '<span class="muted">Your message appears here.</span>'; };
-    var annSend = function (text) {
-      $('annPost').disabled = true;
-      call('edAnnounce', { args: { text: text } }).then(function (r) { SIDE.ann = r.ann; ANN_DRAFT = null; renderSide(); msg('annMsg', 'ok', r.ann ? 'Posted. Everyone sees it in their app.' : 'Removed.'); })
-        .catch(function (x) { $('annPost').disabled = false; msg('annMsg', 'err', esc(x.message)); });
+    if (ann) ann.oninput = function () { ANN_DRAFT = ann.value; $('annPrev').innerHTML = annPrev(ann.value); };
+    var annSend = function (b, text) {
+      b.disabled = true;
+      call('edAnnounce', { args: { text: text } }).then(function (r) { SIDE.ann = r.ann; ANN_DRAFT = null; GL.ann = false; renderSide(); msg('annMsg', 'ok', r.ann ? 'Posted. Everyone sees it in their app.' : 'Removed.'); })
+        .catch(function (x) { b.disabled = false; msg('annMsg', 'err', esc(x.message)); });
     };
-    $('annPost').onclick = function () { if (!ann.value.trim()) return msg('annMsg', 'err', 'Type the announcement first.'); annSend(ann.value); };
-    if ($('annDel')) $('annDel').onclick = function () { annSend(''); };
+    if (ann) {
+      $('annPost').onclick = function () { if (!ann.value.trim()) return msg('annMsg', 'err', 'Type the announcement first.'); annSend(this, ann.value); };
+      $('annNo').onclick = function () { ANN_DRAFT = null; GL.ann = false; renderSide(); };
+    } else $('annEd').onclick = function () { GL.ann = true; renderSide(); $('annIn').focus(); };
+    if ($('annDel')) $('annDel').onclick = function () { var b = this; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Remove'; return; } annSend(b, ''); };
+    [].forEach.call($('sideL').querySelectorAll('[data-gl]'), function (a) { a.onclick = function () { GL[a.dataset.gl] = !GL[a.dataset.gl]; renderSide(); }; });
+    [].forEach.call($('sideL').querySelectorAll('a[role=button]'), function (a) { a.onkeydown = function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); a.click(); } }; });
     [].forEach.call($('sideL').querySelectorAll('[data-edit]'), function (a) { a.onclick = function () {
       var m = S.team.filter(function (x) { return x.id === a.dataset.edit; })[0]; if (!m) return;
-      tab('team'); $('teamSearch').value = m.name; PANEL = { id: m.id, mode: 'edit' }; renderTeam(); var e = $('eProb'); if (e) { e.scrollIntoView({ block: 'center' }); e.focus(); }
+      tab('team'); $('teamSearch').value = ''; PANEL = { id: m.id, mode: 'edit' }; TO.m[m.id] = 1; delete TO.d[m.dept || 'No department']; renderTeam(); var e = $('eProb'); if (e) { e.scrollIntoView({ block: 'center' }); e.focus(); }
     }; });
     $('cDue').onclick = function () { CERT.all = false; renderSide(); };
     $('cAll').onclick = function () { CERT.all = true; renderSide(); };
@@ -926,18 +962,28 @@ select[data-ltre]{min-width:160px}
     var list = S.team.filter(function (m) { return !q || [m.name, m.id, m.dept, m.email].join(' ').toLowerCase().indexOf(q) >= 0; })
       .sort(function (a, b) { return a.dept < b.dept ? -1 : a.dept > b.dept ? 1 : a.name < b.name ? -1 : 1; });
     $('teamCount').textContent = S.team.filter(function (m) { return m.active; }).length + ' active · ' + S.team.length + ' in total';
-    $('teamList').innerHTML = list.map(function (m) {
-      return '<div class="member"><div class="grow"><div class="nm">' + esc(m.name) + (m.active ? '' : ' <span class="chip off">switched off</span>') + '</div>' +
-        '<div class="small muted">' + esc(m.id) + ' · ' + esc(m.dept) + ((S.desig || {})[m.id] ? ' · <b>' + esc(S.desig[m.id]) + '</b>' : '') + (m.email ? ' · ' + esc(m.email) : ' · <i>no email</i>') + '</div>' +
-        '<div class="small muted">Last logged: ' + (m.last && m.last !== '—' ? esc(prettyDate(m.last)) : '—') + ' · days logged in last 30: ' + m.days30 + '</div>' +
-        '<div class="small muted">' + [m.bday ? '🎂 ' + esc(dayMon(m.bday)) : '<i>no birthday</i>', m.doj ? 'joined ' + esc(prettyDate(m.doj)) : '<i>no joining date</i>', m.bio ? 'biometric ID ' + esc(m.bio) : '<i>no biometric ID</i>'].concat(m.prob && m.prob >= S.today ? ['probation till ' + esc(prettyDate(m.prob))] : []).join(' · ') + '</div></div>' +
+    var by = {}, order = [];
+    list.forEach(function (m) { var d = m.dept || 'No department'; if (!by[d]) { by[d] = []; order.push(d); } by[d].push(m); });
+    var line = function (m, hid) {
+      var on = !!TO.m[m.id], dg = (S.desig || {})[m.id], last = m.last && m.last !== '—' ? esc(prettyDate(m.last)) : '—';
+      return '<tr class="mr" data-id="' + esc(m.id) + '"' + (hid ? ' hidden' : '') + '><td><button type="button" class="tgl" aria-expanded="' + on + '">' + esc(m.name) + '</button>' + (m.active ? '' : ' <span class="chip off">switched off</span>') + '</td>' +
+        '<td class="nw x1">' + esc(m.id) + '</td><td>' + (dg ? esc(dg) : '<span class="muted">Not set</span>') + '</td><td class="nw">' + last + '</td><td class="num x1">' + m.days30 + '</td></tr>' +
+        '<tr class="md" data-id="' + esc(m.id) + '"' + (hid || !on ? ' hidden' : '') + '><td colspan="5"><div>' + esc(m.id) + ' · ' + (m.email ? esc(m.email) : '<i>no email</i>') + ' · days logged in last 30: ' + m.days30 + '</div>' +
+        '<div class="muted">' + [m.bday ? '🎂 ' + esc(dayMon(m.bday)) : '<i>no birthday</i>', m.doj ? 'joined ' + esc(prettyDate(m.doj)) : '<i>no joining date</i>', m.bio ? 'biometric ID ' + esc(m.bio) : '<i>no biometric ID</i>'].concat(m.prob && m.prob >= S.today ? ['probation till ' + esc(prettyDate(m.prob))] : []).join(' · ') + '</div>' +
         '<div class="acts">' + (m.link ? '<button class="btn sm" data-a="copy" data-id="' + esc(m.id) + '">Copy link</button>' +
         '<button class="btn sm" data-a="mail" data-id="' + esc(m.id) + '"' + (m.email ? '' : ' disabled title="No email in the Team tab"') + '>Email link</button>' : '') +
         '<button class="btn sm warn" data-a="new" data-id="' + esc(m.id) + '">' + (m.link ? 'New link' : 'Make link') + '</button>' +
         '<button class="btn sm" data-a="edit" data-id="' + esc(m.id) + '">Edit details</button>' +
-        '<button class="btn sm' + (m.active ? ' warn' : '') + '" data-a="status" data-id="' + esc(m.id) + '">' + (m.active ? 'Mark inactive' : 'Mark active') + '</button></div>' + memberPanel(m) + '</div>';
-    }).join('') || '<p class="muted">No team members match.</p>';
+        '<button class="btn sm' + (m.active ? ' warn' : '') + '" data-a="status" data-id="' + esc(m.id) + '">' + (m.active ? 'Mark inactive' : 'Mark active') + '</button></div>' + memberPanel(m) + '</td></tr>';
+    };
+    $('teamList').innerHTML = list.length ? '<table class="tmt no-tt"><thead><tr><th>Name</th><th class="x1">ID</th><th>Designation</th><th>Last logged</th><th class="num x1">Days in last 30</th></tr></thead>' + order.map(function (d) {
+      var open = !!q || !TO.d[d] || by[d].some(function (m) { return m.id === PANEL.id; });
+      return '<tbody data-d="' + esc(d) + '"><tr class="dp"><td colspan="5"><button type="button" class="tgl" aria-expanded="' + open + '">' + esc(d) + ' (' + by[d].length + ')</button></td></tr>' + by[d].map(function (m) { return line(m, !open); }).join('') + '</tbody>';
+    }).join('') + '</table>' : '<p class="muted">No team members match.</p>';
+    foldLabel();
   }
+  // departments the admin closed stay closed on this computer; people open and close for this visit only
+  var TO = { m: {}, d: {} }; try { TO.d = JSON.parse(localStorage.getItem('qiAdminDepts') || '{}') || {}; } catch (e) {}
   var PANEL = { id: '', mode: '' };
   var DESIG = ['Manager', 'Asst Manager', 'Sr. Engineer', 'Engineer', 'Associate', 'Team Member', 'Consultant', 'Intern'], DADDED = [];   // the server sends the full list, with the ones HR added
   function desigOpts(cur) {
@@ -995,6 +1041,20 @@ select[data-ltre]{min-width:160px}
       '<button class="btn pri fit" data-a="ssave" data-id="' + esc(m.id) + '" style="align-self:flex-end">' + (m.active ? 'Mark inactive' : 'Mark active') + '</button><button class="btn fit" data-a="ecancel" data-id="' + esc(m.id) + '" style="align-self:flex-end">Cancel</button></div></div>';
   }
   $('teamSearch').oninput = renderTeam;
+  function foldKeep() { try { localStorage.setItem('qiAdminDepts', JSON.stringify(TO.d)); } catch (e) {} }
+  function foldBody(b, open) {   // only shows and hides rows, so nothing typed in an open form is lost
+    b.querySelector('.dp .tgl').setAttribute('aria-expanded', open);
+    [].forEach.call(b.querySelectorAll('.mr'), function (r) { r.hidden = !open; }); [].forEach.call(b.querySelectorAll('.md'), function (r) { r.hidden = !open || !TO.m[r.dataset.id]; });
+    if (open) delete TO.d[b.dataset.d]; else TO.d[b.dataset.d] = 1;
+  }
+  function foldLabel() { $('teamFold').textContent = document.querySelector('#teamList .dp .tgl[aria-expanded=true]') ? 'Close all' : 'Open all'; }
+  function teamFold(ev) {
+    var r = ev.target.closest('tr.dp, tr.mr'); if (!r) return false;
+    if (r.classList.contains('dp')) { foldBody(r.parentNode, r.querySelector('.tgl').getAttribute('aria-expanded') !== 'true'); foldKeep(); foldLabel(); return true; }
+    var d = r.nextElementSibling, open = d.hidden; d.hidden = !open; r.querySelector('.tgl').setAttribute('aria-expanded', open);
+    if (open) TO.m[r.dataset.id] = 1; else delete TO.m[r.dataset.id]; return true;
+  }
+  $('teamFold').onclick = function () { var open = this.textContent === 'Open all'; [].forEach.call(document.querySelectorAll('#teamList tbody'), function (b) { foldBody(b, open); }); foldKeep(); foldLabel(); };
   $('addToggle').onclick = function () { show('addForm', $('addForm').classList.contains('hidden')); $('aName').focus(); };
   $('aCancel').onclick = function () { show('addForm', false); };
   $('aSave').onclick = function () {
@@ -1010,6 +1070,7 @@ select[data-ltre]{min-width:160px}
   };
   var armed = null;
   $('teamList').onclick = function (ev) {
+    if (teamFold(ev)) return;
     var b = ev.target.closest('button[data-a]'); if (!b) return;
     var m = S.team.filter(function (x) { return x.id === b.dataset.id; })[0]; if (!m) return;
     if (b.dataset.a === 'copy') {
@@ -1020,7 +1081,7 @@ select[data-ltre]{min-width:160px}
       call('edEmailLink', { args: { id: m.id } }).then(function (r) { b.disabled = false; msg('teamMsg', r.sent ? 'ok' : 'err', r.sent ? 'Link emailed to <b>' + esc(r.to) + '</b>.' : 'The email could not be sent.'); })
         .catch(function (x) { b.disabled = false; msg('teamMsg', 'err', esc(x.message)); });
     } else if (b.dataset.a === 'edit' || b.dataset.a === 'status') {
-      PANEL = PANEL.id === m.id && PANEL.mode === b.dataset.a ? { id: '', mode: '' } : { id: m.id, mode: b.dataset.a }; renderTeam();
+      PANEL = PANEL.id === m.id && PANEL.mode === b.dataset.a ? { id: '', mode: '' } : { id: m.id, mode: b.dataset.a }; TO.m[m.id] = 1; renderTeam();
     } else if (b.dataset.a === 'ecancel') {
       PANEL = { id: '', mode: '' }; renderTeam();
     } else if (b.dataset.a === 'esave' || b.dataset.a === 'ssave') {
@@ -1303,7 +1364,7 @@ select[data-ltre]{min-width:160px}
     if (!n) return msg('hMsg', 'err', 'Please add a description.');
     $('hAdd').disabled = true;
     call('edHolidaySave', { args: { date: d, name: n } }).then(function (r) {
-      $('hAdd').disabled = false; HOL = r.holidays; $('hYear').value = d.slice(0, 4); renderHols(); $('hDate').value = ''; $('hName').value = '';
+      $('hAdd').disabled = false; HOL = r.holidays; sideLoad(); $('hYear').value = d.slice(0, 4); renderHols(); $('hDate').value = ''; $('hName').value = '';
       msg('hMsg', r.sunday ? 'warn' : 'ok', esc(fmtD(d)) + ' added: ' + esc(n) + '.' + (r.sunday ? ' Note: it falls on a Sunday, which is off anyway.' : '') + keptNote(r));
     }).catch(function (x) { $('hAdd').disabled = false; msg('hMsg', 'err', esc(x.message)); });
   };
@@ -1320,12 +1381,12 @@ select[data-ltre]{min-width:160px}
     else if (a === 'cancel') { HEDIT = ''; renderHols(); }
     else if (a === 'save') {
       b.disabled = true;
-      call('edHolidaySave', { args: { old: d, date: $('heDate').value, name: $('heName').value.trim() } }).then(function (r) { HOL = r.holidays; HEDIT = ''; renderHols(); msg('hMsg', 'ok', 'Holiday updated.' + keptNote(r)); })
+      call('edHolidaySave', { args: { old: d, date: $('heDate').value, name: $('heName').value.trim() } }).then(function (r) { HOL = r.holidays; sideLoad(); HEDIT = ''; renderHols(); msg('hMsg', 'ok', 'Holiday updated.' + keptNote(r)); })
         .catch(function (x) { b.disabled = false; msg('hMsg', 'err', esc(x.message)); });
     } else if (a === 'del') {
       if (hArmed !== b) { hArmed = b; b.textContent = 'Sure?'; setTimeout(function () { if (hArmed === b) { b.textContent = 'Delete'; hArmed = null; } }, 4000); return; }
       hArmed = null; b.disabled = true;
-      call('edHolidayDelete', { args: { date: d } }).then(function (r) { HOL = r.holidays; renderHols(); msg('hMsg', 'ok', esc(fmtD(d)) + ' is no longer a holiday.'); })
+      call('edHolidayDelete', { args: { date: d } }).then(function (r) { HOL = r.holidays; sideLoad(); renderHols(); msg('hMsg', 'ok', esc(fmtD(d)) + ' is no longer a holiday.'); })
         .catch(function (x) { b.disabled = false; msg('hMsg', 'err', esc(x.message)); });
     }
   };
